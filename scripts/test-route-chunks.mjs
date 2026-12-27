@@ -105,7 +105,7 @@ globalThis.__chunkScreen = {
     write: false,
     format: "iife",
     platform: "browser",
-    target: ["chrome56"],
+    target: ["chrome68"],
     minify: true,
     metafile: true,
     absWorkingDir: fixtureDir
@@ -273,9 +273,12 @@ test("built modern artifacts split every route chunk from eager as classic scrip
   assert.doesNotMatch(loaderSource, /\bimport\s*\(/);
   assert.match(loaderSource, /createElement\("script"\)/);
 
-  // Every hoisted overlap and shared registry entry stays in the eager graph;
-  // the chunks still reference the shared registry rather than bundling it.
-  assert.match(eagerSource, /\["js\/ui\/screens\/detail\/seasonNavigation\.js"\]=/);
+  // What several chunks use and the start does not is in the common chunk, which
+  // is loaded before them; the chunks reference the registry rather than bundling it.
+  const commonSource = await readFile(path.join(distDir, "chunks/common.js"), "utf8");
+  chunkBytes += Buffer.byteLength(commonSource);
+  assert.match(commonSource, /\["js\/ui\/screens\/detail\/seasonNavigation\.js"\]=/);
+  assert.doesNotMatch(eagerSource, /\["js\/ui\/screens\/detail\/seasonNavigation\.js"\]=/);
   assert.match(
     chunkSources.get("chunks/detail.js"),
     /__NUVIO_SHARED_REQUIRE__\("js\/ui\/screens\/detail\/seasonNavigation\.js"\)/
@@ -295,7 +298,7 @@ test("built modern artifacts split every route chunk from eager as classic scrip
     write: false,
     format: "iife",
     platform: "browser",
-    target: ["chrome56"],
+    target: ["chrome68"],
     minify: true,
     absWorkingDir: rootDir,
     stdin: {
@@ -316,7 +319,7 @@ test("built modern artifacts split every route chunk from eager as classic scrip
     `eager bundle should shrink meaningfully (${eagerBytes} vs baseline ${baselineBytes})`
   );
   assert.ok(
-    eagerBytes + chunkBytes <= baselineBytes * 1.05,
+    eagerBytes + chunkBytes <= baselineBytes * 1.06,
     `total modern JS should stay close to the unsplit baseline (${eagerBytes + chunkBytes} vs ${baselineBytes})`
   );
 });

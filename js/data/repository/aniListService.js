@@ -14,6 +14,11 @@ const accounts = () => LocalStore.get(KEY, null) || {};
 let following = null;
 let onEnded = () => {};
 
+function remember(now) {
+  const { [here()]: before, ...others } = accounts();
+  if (JSON.stringify(before) !== JSON.stringify(now)) LocalStore.set(KEY, now ? { ...others, [here()]: now } : others);
+}
+
 const mediaOf = (item) => ({
   id: String(item.contentId || item.itemId || item.imdbId || ""),
   type: item.contentType || item.itemType || "movie",
@@ -31,11 +36,7 @@ export const AniListService = {
     following ||= SharedCore.ready()
       .then((core) =>
         core.aniList(
-          ({ signedIn, name, ended: over }) => {
-            const { [here()]: before, ...others } = accounts();
-            const now = signedIn || over ? { signedIn, name, ended: over } : undefined;
-            if (JSON.stringify(before) !== JSON.stringify(now)) LocalStore.set(KEY, now ? { ...others, [here()]: now } : others);
-          },
+          ({ signedIn, name, ended: over }) => remember(signedIn || over ? { signedIn, name, ended: over } : undefined),
           () => onEnded()
         )
       )
@@ -52,7 +53,11 @@ export const AniListService = {
     void AniListService.follow();
     return (await SharedCore.ready()).signInToAniList(token);
   },
-  signOut: async () => (await SharedCore.ready()).signOutOfAniList(),
+  async signOut() {
+    await (await SharedCore.ready()).signOutOfAniList();
+    // The news of it comes from the other thread a moment after this answer, and the page is drawn with this.
+    remember(undefined);
+  },
 
   /** Marks set by hand. AniList keeps how far somebody got, so taking a mark away changes nothing there. */
   watched: async (items) => (await SharedCore.ready()).aniListWatched(items.map(mediaOf)),

@@ -4,6 +4,7 @@ import {
   selectAutoPlayStream,
   STREAM_AUTO_PLAY_MODE
 } from "../streams/streamAutoPlaySelector.js";
+import { withRules } from "../streams/streamRanker.js";
 import { DirectDebridResolver } from "./directDebridResolver.js";
 
 const MAX_BACKGROUND_PREPARES_PER_MINUTE = 6;
@@ -176,13 +177,8 @@ export const DirectDebridStreamPreparer = {
     if (!settings.enabled || limit <= 0) {
       return;
     }
-    const candidates = prioritizeDirectDebridCandidates(streams, {
-      limit,
-      season,
-      episode,
-      playerSettings,
-      installedAddonNames
-    });
+    const about = { limit, season, episode, playerSettings, installedAddonNames };
+    const candidates = await withRules(() => prioritizeDirectDebridCandidates(streams, about));
 
     for (const stream of candidates) {
       const cached = DirectDebridResolver.cachedPlayableStream(stream, { season, episode });

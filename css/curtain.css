@@ -16,7 +16,7 @@
 .cp-stage.empty .cp-frame, .cp-stage.empty .cp-details { visibility: hidden; }
 .cp-view { position: absolute; top: calc(132 * var(--cp)); left: 0; width: 100vw; height: calc(1308 * var(--cp)); overflow: hidden; }
 .cp-rows, .cp-track { will-change: transform; }
-.cp-row { position: absolute; top: 0; left: 0; will-change: transform; }
+.cp-row { position: absolute; top: 0; left: 0; will-change: transform; contain: layout style; }
 .cp-row-title {
   position: absolute; top: 0; left: calc(48 * var(--cp)); width: calc(2400 * var(--cp)); height: calc(50 * var(--cp));
   font-size: calc(38 * var(--cp)); line-height: calc(50 * var(--cp)); font-weight: 600;
@@ -118,6 +118,12 @@
 .cp-arrow { margin-left: calc(10 * var(--cp)); border: calc(9 * var(--cp)) solid transparent; border-top-color: currentColor; border-bottom: 0; }
 .cp-clock { margin-left: calc(18 * var(--cp)); font-size: calc(33 * var(--cp)); font-weight: 600; }
 .cp-note { white-space: pre-line; position: absolute; top: 40%; left: 20%; width: 60%; text-align: center; font-size: calc(38 * var(--cp)); line-height: calc(56 * var(--cp)); color: #b3b3b3; }
+
+/* Home as it looked last time, while the app is being read (boot-guard.js). */
+#nuvio-startup-splash.is-home-picture { background: #0d0d0f; transition: none; }
+#nuvio-startup-splash.is-home-picture > :not(.cp-page) { display: none; }
+#nuvio-startup-splash.is-home-picture .cp-page img { height: 100%; margin: 0; transform: none; top: 0; left: 0; }
+#nuvio-startup-splash.is-home-picture .cp-page .cp-logo { top: auto; left: calc(32 * var(--cp)); height: calc(207 * var(--cp)); }
 
 /* For you */
 .fy-pictures, .fy-picture, .fy-shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }

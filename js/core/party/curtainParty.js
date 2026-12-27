@@ -12,6 +12,29 @@ let core = null;
 let opening = null;
 let state = NONE;
 let openTitle = () => {};
+/** Which files are what the party watches, as far as the shared code has said so. */
+let matches = { of: null, known: new Map() };
+let toMatch = null;
+let matched = 0;
+
+function askMatch(key, file) {
+  if (toMatch) {
+    toMatch.set(key, file);
+    return;
+  }
+  toMatch = new Map([[key, file]]);
+  void Promise.resolve()
+    .then(() => {
+      const [{ known }, asked] = [matches, [...toMatch]];
+      toMatch = null;
+      return core.partyMatches(asked.map(([, one]) => one)).then((words) => asked.forEach(([one], at) => known.set(one, words[at] || "UNKNOWN")));
+    })
+    .then(() => {
+      matched += 1;
+      listeners.forEach((tell) => tell(state));
+    })
+    .catch(() => {});
+}
 
 function look() {
   const id = String(ProfileManager.getActiveProfileId() || "1");
@@ -92,6 +115,18 @@ export const CurtainParty = {
     const same = String(media.videoId || media.contentId) === String(videoId) && media.season === optional(season) && media.episode === optional(episode);
     return same ? media : null;
   },
-  /** "SAME_FILE", "LIKELY_SAME", "DIFFERENT" or "UNKNOWN". */
-  match: (stream) => (state.active && core ? core.partyMatches([fileOf(stream)])[0] : "UNKNOWN") || "UNKNOWN"
+  /** "SAME_FILE", "LIKELY_SAME", "DIFFERENT" or "UNKNOWN", also until it is found out; then who listens is told, and [matched] is another. */
+  match(stream) {
+    if (!state.active || !core) return "UNKNOWN";
+    const of = JSON.stringify([state.code, state.media?.file]);
+    if (matches.of !== of) matches = { of, known: new Map() };
+    const file = fileOf(stream);
+    const key = JSON.stringify(file);
+    if (!matches.known.has(key)) {
+      matches.known.set(key, null);
+      askMatch(key, file);
+    }
+    return matches.known.get(key) || "UNKNOWN";
+  },
+  matched: () => matched
 };

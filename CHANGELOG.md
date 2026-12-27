@@ -2,6 +2,14 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.3.4
+
+- Home is there at once: the app starts with Home as it was last time, and what is pressed before it is ready is not lost.
+- The first start shows its posters in less than half the time.
+- Curtain's shared code runs on a thread of its own, so it no longer holds up the picture.
+- Moving through the rows, opening a title, Settings, Search and starting to play answer sooner. Pages are read ahead while Home stands still.
+- Nothing looks or works differently.
+
 ## 0.3.3
 
 - Play starts sooner. The app already looks for sources while the page of a title is open. You can turn that off in Settings, Playback ("Search sources before Play").

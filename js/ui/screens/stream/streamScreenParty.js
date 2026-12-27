@@ -1,5 +1,6 @@
 /** A guest choosing a source for the party's title: the host's link, when it is shared, and which source is the host's. */
 import { CurtainParty } from "../../../core/party/curtainParty.js";
+import { onRules } from "../../../core/streams/streamRanker.js";
 
 export function createStreamScreenPartyMethods() {
   return {
@@ -27,9 +28,10 @@ export function createStreamScreenPartyMethods() {
     },
     bindStreamParty() {
       this.unbindStreamParty();
-      const seen = () => JSON.stringify([this.partyTitle()]);
+      const seen = () => JSON.stringify([this.partyTitle(), CurtainParty.matched()]);
       let before = seen();
-      this.stopStreamParty = CurtainParty.subscribe(() => {
+      const stopRules = onRules(() => this.requestRender());
+      const stopParty = CurtainParty.subscribe(() => {
         const now = seen();
         if (now === before) return;
         const had = this.partyShared;
@@ -38,6 +40,10 @@ export function createStreamScreenPartyMethods() {
         if (this.getPartySharedEntry() && !had && !this.streamUserMovedFocus) this.focusState = { zone: "card", row: 0, action: "play" };
         this.requestRender();
       });
+      this.stopStreamParty = () => {
+        stopRules();
+        stopParty();
+      };
     },
     unbindStreamParty() {
       this.stopStreamParty?.();

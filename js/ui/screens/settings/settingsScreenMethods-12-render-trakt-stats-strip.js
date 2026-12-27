@@ -280,15 +280,18 @@ export function createSettingsScreenMethods12() {
       const contentSlot = this.container.querySelector("[data-settings-content]");
       const dialogSlot = this.container.querySelector("[data-settings-dialog]");
 
-      const rootSidebarHtml = renderRootSidebar({
-        selectedRoute: "settings",
-        profile: this.sidebarProfile,
-        layout: this.layoutPrefs,
-        expanded: Boolean(this.sidebarExpanded),
-        pillIconOnly: Boolean(this.pillIconOnly)
-      });
-      if (rootSidebarSlot && rootSidebarSlot.innerHTML !== rootSidebarHtml) {
-        rootSidebarSlot.innerHTML = rootSidebarHtml;
+      // Curtain's top menu stands in for the bar at the side.
+      if (rootSidebarSlot && !this.container.classList?.contains("cp-under-menu")) {
+        const rootSidebarHtml = renderRootSidebar({
+          selectedRoute: "settings",
+          profile: this.sidebarProfile,
+          layout: this.layoutPrefs,
+          expanded: Boolean(this.sidebarExpanded),
+          pillIconOnly: Boolean(this.pillIconOnly)
+        });
+        if (rootSidebarSlot.innerHTML !== rootSidebarHtml) {
+          rootSidebarSlot.innerHTML = rootSidebarHtml;
+        }
       }
 
       const navSignature = `${this.visibleSections.map((item) => item.id).join(",")}|${this.model?.theme?.language || ""}|${this.model?.experience?.mode || ""}`;

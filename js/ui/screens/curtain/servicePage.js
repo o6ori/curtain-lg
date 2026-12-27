@@ -1,6 +1,6 @@
 /** What opens from a card of "Streaming services": rows of posters like Home's, under the name of the service. */
 import { ProfileGuard } from "../../../core/profile/profileGuard.js";
-import { readSource, tile } from "../../../core/shared/tileCatalog.js";
+import { readSource, tile, tilesKnown } from "../../../core/shared/tileCatalog.js";
 import { I18n } from "../../../i18n/index.js";
 import { createCurtainPage } from "./curtainPage.js";
 import { RowShelf } from "./rowShelf.js";
@@ -27,8 +27,8 @@ const rows = {
   },
   need: (keys) => shelf.need(keys),
   more: (key) => shelf.more(key),
-  /** A row that turned out empty, or that nobody answered for, isn't there. */
-  page: () => shelf.all().filter((row) => row.items.length || row.state === "unread" || row.state === "asked")
+  /** A row that turned out empty, or that nobody answered for, isn't there; null while the service itself isn't known. */
+  page: () => (shelf.all().length ? shelf.all().filter((row) => row.items.length || row.state === "unread" || row.state === "asked") : null)
 };
 
 /** The service's name where the other pages have their menu. There is nothing in it to choose. */
@@ -57,13 +57,20 @@ export const ServicePage = {
       this.node?.remove();
       this.node = null;
       shelf = newShelf();
-      const folder = tile(COLLECTION, service);
-      const words = (key, fallback) => I18n.t(key, {}, { fallback });
-      if (folder) shelf.set(serviceRows(folder, new Date().toISOString().slice(0, 10), words));
       page.build.call(this);
-      this.menu.node.textContent = folder?.title || "";
+      if (!this.fill()) void tilesKnown.then(() => this.service === service && this.fill());
     }
     page.mount.call(this);
+  },
+
+  /** The rows and the name of the service, once it is known. */
+  fill() {
+    const folder = tile(COLLECTION, this.service);
+    if (!folder) return false;
+    const words = (key, fallback) => I18n.t(key, {}, { fallback });
+    shelf.set(serviceRows(folder, new Date().toISOString().slice(0, 10), words));
+    this.menu.node.textContent = folder.title || "";
+    return true;
   },
 
   consumeBackRequest: () => false

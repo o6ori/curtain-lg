@@ -38,6 +38,12 @@ export const ROUTE_CHUNK_DEFINITIONS = Object.freeze([
     exportName: "LibraryScreen"
   },
   {
+    routeName: "continueWatching",
+    entry: "js/routes/continueWatchingChunk.js",
+    output: "chunks/continueWatching.js",
+    exportName: "ContinueWatching"
+  },
+  {
     routeName: "calendar",
     entry: "js/routes/calendarChunk.js",
     output: "chunks/calendar.js",
@@ -367,7 +373,8 @@ export async function collectSharedModuleExportNeeds({
   rootDir,
   sharedModuleIds,
   chunkInputs,
-  importMap
+  importMap,
+  lazyModuleIds = []
 }) {
   const resolveSource = (importerId, request) =>
     importMap.get(`${importerId}\0${request}`) || fallbackResolveRelative(importerId, request);
@@ -391,6 +398,9 @@ export async function collectSharedModuleExportNeeds({
     return true;
   };
 
+  for (const id of lazyModuleIds) {
+    markNeed(id, ALL_EXPORTS);
+  }
   for (const [importerId, inputInfo] of chunkInputs) {
     if (sharedModuleIds.has(importerId)) {
       continue;
@@ -527,6 +537,21 @@ export async function collectSharedModuleExportNeeds({
   return neededByModule;
 }
 
+/**
+ * One import("...") anywhere makes esbuild wrap every module of a bundle in a function of its own, and an engine then
+ * reads the whole bundle twice. A module that is in the bundle anyway is taken from the registry instead.
+ */
+const LAZY_IMPORT = /(?<![\w.$])import\(\s*"([^"]+)"\s*\)/g;
+
+export function rewriteLazyImports(source, resolve) {
+  return source.replace(LAZY_IMPORT, (whole, request) => {
+    const id = resolve(request);
+    return id
+      ? `Promise.resolve().then(() => globalThis.__NUVIO_SHARED_REQUIRE__(${JSON.stringify(id)}))`
+      : whole;
+  });
+}
+
 function createExposeRegistration(id, source, resolveSource, neededExports) {
   const metadata = parseModuleMetadata(id, source, resolveSource);
   if (metadata.format !== "esm") {
@@ -586,18 +611,27 @@ export async function createSharedModuleExposePlugin({
   rootDir,
   exposedModuleIds,
   importMap,
-  neededExportsByModule
+  neededExportsByModule,
+  lazyModuleIds = new Set()
 }) {
   return {
     name: "nuvio-expose-shared-modules",
     setup(build) {
       prependBanner(build, SHARED_MODULE_EXPOSE_BANNER);
+      prependBanner(build, SHARED_MODULE_IMPORT_BANNER);
       build.onLoad({ filter: /\.js$/ }, async (args) => {
         const id = toChunkModuleId(rootDir, args.path);
-        if (!id || !exposedModuleIds.has(id)) {
+        if (!id) {
           return null;
         }
-        const source = await readFile(args.path, "utf8");
+        const written = await readFile(args.path, "utf8");
+        const source = rewriteLazyImports(written, (request) => {
+          const target = importMap.get(`${id}\0${request}`);
+          return target && lazyModuleIds.has(target) ? target : "";
+        });
+        if (!exposedModuleIds.has(id)) {
+          return source === written ? null : { contents: source, loader: "js", resolveDir: path.dirname(args.path) };
+        }
         const contents = createExposeRegistration(
           id,
           source,

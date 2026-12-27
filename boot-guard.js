@@ -158,7 +158,83 @@
     return "static";
   }
 
+  // Home as it looked last time (js/ui/screens/curtain/homePicture.js keeps it). It stands on the splash until the
+  // real Home is drawn beneath it; what is pressed meanwhile is handed over to that.
+  var homePicture = null;
+
+  function keepHomePictureKey(event) {
+    var key = event.keyCode;
+    if (key !== 13 && (key < 37 || key > 40)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.type === "keydown" && homePicture.keys.length < 12) {
+      homePicture.keys.push(key);
+    }
+  }
+
+  // A TV that dropped the app a moment ago goes back to the page it was on (router: WEBOS_RESUME_ROUTE_TTL_MS).
+  function resumesElsewhere(storage) {
+    var last = JSON.parse(storage.getItem("webos_last_resume_route") || "null");
+    return !!(
+      last &&
+      last.route &&
+      last.route !== "home" &&
+      new Date().getTime() - Number(last.savedAt || 0) < 20 * 60 * 1000
+    );
+  }
+
+  function showHomePicture() {
+    if (!splash || !splash.insertAdjacentHTML || launchOpensContent()) {
+      return;
+    }
+    try {
+      var storage = window.localStorage;
+      var kept = JSON.parse(storage.getItem("nuvio.homePicture") || "null");
+      if (
+        !kept ||
+        kept.format !== 1 ||
+        kept.width !== window.innerWidth ||
+        !kept.html ||
+        kept.profile !== String(JSON.parse(storage.getItem("activeProfileId") || "null")) ||
+        resumesElsewhere(storage)
+      ) {
+        return;
+      }
+      splash.className = "is-home-picture";
+      splash.insertAdjacentHTML("beforeend", kept.html);
+      homePicture = { keys: [] };
+      var clock = splash.querySelector(".cp-clock");
+      if (clock) {
+        clock.textContent = new Date().toLocaleTimeString(kept.locale, {
+          hour: "numeric",
+          minute: "2-digit"
+        });
+      }
+      window.addEventListener("keydown", keepHomePictureKey, true);
+      window.addEventListener("keyup", keepHomePictureKey, true);
+    } catch (error) {
+      // Without it the splash stands as before.
+    }
+  }
+
+  function leaveHomePicture() {
+    var keys = homePicture ? homePicture.keys : [];
+    if (homePicture) {
+      homePicture = null;
+      window.removeEventListener("keydown", keepHomePictureKey, true);
+      window.removeEventListener("keyup", keepHomePictureKey, true);
+      removeSplash();
+    }
+    return keys;
+  }
+
   function hideSplash() {
+    if (homePicture) {
+      leaveHomePicture();
+      return;
+    }
     splash.style.opacity = "0";
     window.setTimeout(removeSplash, 400);
   }
@@ -242,6 +318,10 @@
 
   function removeSplash() {
     clearLaunchIntro();
+    if (homePicture) {
+      leaveHomePicture();
+      return;
+    }
     if (splash && splash.parentNode) {
       splash.parentNode.removeChild(splash);
     }
@@ -343,7 +423,7 @@
 
   // Must match compatibilityPolicy.chromiumVersion. Older engines cannot
   // parse the modern bundle, so they get the ES5 build instead.
-  var MODERN_BUNDLE_MIN_CHROMIUM = 56;
+  var MODERN_BUNDLE_MIN_CHROMIUM = 68;
 
   function isLegacyBundleRuntimeFromChrome() {
     var chromeMajor = parseChromeMajor();
@@ -1188,6 +1268,12 @@
       return !!splash && splash.style.opacity !== "0";
     },
 
+    isHomePicture: function isHomePicture() {
+      return !!homePicture;
+    },
+
+    takeHomePicture: leaveHomePicture,
+
     isStartupSplashEnabled: function isStartupSplashEnabled() {
       return launchMode !== "off";
     },
@@ -1234,6 +1320,7 @@
 
   window.NuvioBootGuard = guard;
   startLaunchIntro();
+  showHomePicture();
 
   var previousOnError = window.onerror;
   window.onerror = function onBootError(message, source, line, column, error) {

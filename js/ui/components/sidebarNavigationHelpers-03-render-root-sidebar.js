@@ -87,7 +87,8 @@ export function bindRootSidebarEvents(container, { currentRoute = "", onExpandSi
 
 export function setLegacySidebarExpanded(container, expanded) {
   const sidebar = container?.querySelector(".home-sidebar");
-  if (!sidebar) {
+  // Under Curtain's top menu the bar is never seen, so nothing has to be measured for it.
+  if (!sidebar || container.classList?.contains("cp-under-menu")) {
     return;
   }
   if (sidebar._legacyCloseFrame) {

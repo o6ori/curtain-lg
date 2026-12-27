@@ -3,12 +3,17 @@ const BASE = "curtain-tile:";
 
 let core = null;
 let tiles = new Map();
+let tell = null;
+/** Home shows last time's tiles before the shared code runs, so one can be opened before it is known what is in it. */
+export const tilesKnown = new Promise((resolve) => (tell = resolve));
+const LONGEST_WAIT_MS = 10000;
 
 export const isTileBase = (url) => String(url || "").startsWith(BASE);
 
 export function setTiles(running, collections) {
   core = running;
   tiles = new Map(collections.flatMap((collection) => (collection.folders || []).map((folder) => [`${collection.id}/${folder.id}`, folder])));
+  tell();
 }
 
 /** One tile of a collection as it is now, or null. */
@@ -30,6 +35,7 @@ export const tileParams = (collection, folder) => ({
 
 /** [pages] pages in: one page of every source of the tile, their titles taken in turn. */
 export async function readTile(id, pages = 0) {
+  if (!core) await Promise.race([tilesKnown, new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT_MS))]);
   const folder = tiles.get(id);
   if (!core || !folder) return { status: "error", message: "not ready" };
   const read = await Promise.all((folder.sources || []).map((source) => core.source(source, pages + 1).catch(() => null)));

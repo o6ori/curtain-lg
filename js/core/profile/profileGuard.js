@@ -13,14 +13,15 @@ const notes = () => LocalStore.get(KEY, null) || {};
 const active = () => String(ProfileManager.getActiveProfileId() || "1");
 const noteOf = (id) => notes()[String(id)] || {};
 
-function note(core) {
-  const pins = core.pins();
+async function note(core) {
+  const pins = await core.pins();
   const next = {};
-  for (const id of Object.keys(pins)) {
-    const { toOpen, atStart } = core.pinAsk(Number(id));
-    const limit = core.limit(Number(id)).now || null;
-    if (pins[id] || limit) next[id] = { pin: pins[id], toOpen, atStart, limit };
-  }
+  await Promise.all(
+    Object.keys(pins).map(async (id) => {
+      const [{ toOpen, atStart }, { now }] = await Promise.all([core.pinAsk(Number(id)), core.limit(Number(id))]);
+      if (pins[id] || now) next[id] = { pin: pins[id], toOpen, atStart, limit: now || null };
+    })
+  );
   if (JSON.stringify(next) !== JSON.stringify(notes())) LocalStore.set(KEY, next);
 }
 
@@ -28,7 +29,7 @@ function note(core) {
 async function change(act) {
   const core = await SharedCore.ready();
   const answer = await act(core);
-  note(core);
+  await note(core);
   return answer;
 }
 

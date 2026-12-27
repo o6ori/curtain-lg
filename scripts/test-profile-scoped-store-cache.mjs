@@ -82,9 +82,9 @@ test("repeated reads of unchanged storage do not reparse or re-normalize", () =>
     normalizeForFirstRead,
     "cached reads must not run the normalizer again"
   );
-  // Each cached read still costs one getItem (to detect external writes) plus
-  // one single-profile clone (one JSON.parse) for the caller's independent copy.
-  assert.equal(parseCalls - parsesForFirstRead, 50, "cached reads only clone the one profile");
+  // Each cached read still costs one getItem (to detect external writes); the
+  // caller's independent copy is made without a trip through JSON.
+  assert.equal(parseCalls - parsesForFirstRead, 0, "cached reads parse nothing");
   assert.ok(getItemCalls >= 51, "every read checks the raw stored string");
   assert.equal(
     storage.get(KEY),

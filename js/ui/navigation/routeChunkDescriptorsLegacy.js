@@ -1,4 +1,5 @@
 import { PlayerScreen } from "../screens/player/playerScreen.js";
+import { ContinueWatching } from "../screens/curtain/continueWatching.js";
 import { SettingsScreen } from "../screens/settings/settingsScreen.js";
 import { TraktScreen } from "../screens/trakt/traktScreen.js";
 import { SupportersContributorsScreen } from "../screens/supporters/supportersContributorsScreen.js";
@@ -24,6 +25,10 @@ import { LicensesAttributionsScreen } from "../screens/settings/licensesAttribut
 
 export function createPlayerRoute() {
   return PlayerScreen;
+}
+
+export function createContinueWatchingRoute() {
+  return ContinueWatching;
 }
 
 export function createSettingsRoute() {

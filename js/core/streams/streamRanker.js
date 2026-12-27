@@ -1,8 +1,20 @@
 /**
- * Curtain's own source rules (shared/, the Fire TV app's) behind the source list and auto play. The screens ask without
- * waiting, so this answers null for as long as the shared code isn't running, and they keep to add-on order.
+ * Curtain's own source rules (shared/, the Fire TV app's) behind the source list and auto play. For as long as the shared
+ * code isn't running there are none, and the screens keep to add-on order. It runs beside the page, so its answer comes a
+ * moment later: what needs it goes through [withRules] or [afterRules], and what is drawn meanwhile hears of [onRules].
  */
+import { streamOf } from "../shared/sharedShapes.js";
+
+const KEPT = 16;
+const MOST_ROUNDS = 6;
 let ask = null;
+/** The answers that came, by what was asked, and those on their way. */
+const answers = new Map();
+const coming = new Map();
+/** What [withRules] is waiting for while it tries. */
+let missing = null;
+let missed = 0;
+const listeners = new Set();
 let last = { from: new Set(), title: "", ordered: [], great: false };
 // Why a source stands where it does, for as long as the source is there.
 const said = new WeakMap();
@@ -12,6 +24,8 @@ const whole = (value) => (value == null || value === "" || !Number.isFinite(Numb
 /** Given by the shared code when it runs, and called again when a setting changed what it would answer. */
 export function useStreamRules(sources) {
   ask = sources;
+  answers.clear();
+  coming.clear();
   last = { from: new Set(), title: "", ordered: [], great: false };
 }
 
@@ -33,13 +47,64 @@ export function titleOfScreen(params = {}, episode = null) {
 
 function rules(streams, title, question) {
   if (!ask) return null;
-  try {
-    return ask(streams, title, question);
-  } catch (error) {
-    console.warn("The source rules did not answer", error);
-    return null;
+  const list = streams.map(streamOf);
+  const key = JSON.stringify([list, title, question]);
+  if (answers.has(key)) return answers.get(key);
+  if (!coming.has(key)) {
+    let given;
+    try {
+      given = ask(list, title, question);
+    } catch (error) {
+      console.warn("The source rules did not answer", error);
+      return null;
+    }
+    if (typeof given?.then !== "function") return given;
+    const answered = given
+      .catch((error) => {
+        console.warn("The source rules did not answer", error);
+        return null;
+      })
+      .then((answer) => {
+        // Another setting, and the question is a new one.
+        if (coming.get(key) !== answered) return;
+        coming.delete(key);
+        answers.set(key, answer);
+        if (answers.size > KEPT) answers.delete(answers.keys().next().value);
+        if (answered.drawn) listeners.forEach((tell) => tell());
+      });
+    coming.set(key, answered);
   }
+  missed += 1;
+  if (missing) missing.add(coming.get(key));
+  else coming.get(key).drawn = true;
+  return null;
 }
+
+/** Grows whenever something was asked that has no answer yet: what was made meanwhile should not be kept. */
+export const missedRules = () => missed;
+
+/** [tell] is told when an answer came that something was drawn without. */
+export function onRules(tell) {
+  listeners.add(tell);
+  return () => listeners.delete(tell);
+}
+
+/** Runs [run] until the rules have answered all it asks, then hands [then] what came of it; at once when they have already. */
+export function afterRules(run, then, rounds = MOST_ROUNDS) {
+  const before = missing;
+  const mine = (missing = new Set());
+  let made;
+  try {
+    made = run();
+  } finally {
+    missing = before;
+  }
+  if (!mine.size || rounds <= 1) return then(made);
+  return Promise.all(mine).then(() => afterRules(run, then, rounds - 1));
+}
+
+/** What [run] makes of the rules' answers. */
+export const withRules = async (run) => afterRules(run, (made) => made);
 
 /**
  * [streams] with the best first, then the same file from other add-ons, then what the rules would hide. Null without rules.
@@ -53,7 +118,8 @@ export function rankStreams(streams, title, sort = null) {
     return last.ordered.slice();
   }
   const answer = rules(streams, title, sort ? { purpose: "LIST", sort } : { purpose: "LIST" });
-  if (!answer) return null;
+  // Until it is there the list stays as it was put in order before.
+  if (!answer) return last.title === key ? streams.slice() : null;
   const places = new Set();
   const tell = (one) => said.set(streams[one.at], { tier: one.tier, reasons: [...(one.reasons || [])], alsoOn: one.also?.length || 0 });
   answer.shown.forEach((one) => one.also.forEach((at) => said.set(streams[at], { tier: "OTHER", reasons: [], alsoOn: 0 })));

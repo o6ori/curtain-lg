@@ -41,7 +41,7 @@ function getRegisteredScreen(routeName, exportName) {
     return null;
   }
   const screen = moduleExports[exportName] || moduleExports.default || null;
-  return screen && typeof screen.mount === "function" ? screen : null;
+  return screen && [screen.mount, screen.read].some((one) => typeof one === "function") ? screen : null;
 }
 
 function loadChunkScript(route, source) {
@@ -131,11 +131,14 @@ function loadChunkScript(route, source) {
   return loadPromise;
 }
 
-async function loadRouteChunk(routeName, chunkSrc, exportName) {
+async function loadRouteChunk(routeName, chunkSrc, exportName, before) {
   const route = String(routeName || "").trim();
   const source = String(chunkSrc || "").trim();
   if (!route || !source) {
     throw new Error(`Invalid route chunk request for "${route}"`);
+  }
+  if (before) {
+    await loadChunkScript("common", before);
   }
   const scriptPromise = loadChunkScript(route, source);
   const script = await scriptPromise;
@@ -155,14 +158,15 @@ async function loadRouteChunk(routeName, chunkSrc, exportName) {
   return screen;
 }
 
-export function createChunkedRoute(routeName, chunkSrc, exportName = "default") {
+/** [before] is a script the chunk needs in front of it. */
+export function createChunkedRoute(routeName, chunkSrc, exportName = "default", before = "") {
   return {
     __nuvioChunkedRoute: true,
     routeName,
     chunkSrc,
     exportName,
     load() {
-      return loadRouteChunk(routeName, chunkSrc, exportName);
+      return loadRouteChunk(routeName, chunkSrc, exportName, before);
     }
   };
 }

@@ -20,6 +20,9 @@ export function createSettingsScreenMethods13() {
     isAppearanceThemeFocusKey
   } = internals;
 
+  const NAV_DRAWN_MS = 20;
+  const NAV_QUICK_MS = 160;
+
   return {
     applyFocus() {
       this.container.querySelectorAll(".focusable.focused").forEach((node) => node.classList.remove("focused"));
@@ -151,17 +154,36 @@ export function createSettingsScreenMethods13() {
       this.navIndex = clamp(index, 0, this.visibleSections.length - 1);
       const section = this.visibleSections[this.navIndex];
       if (section && this.activeSection !== section.id) {
-        void this.activateNavSelection().catch((error) => console.warn("Settings section could not open", error));
+        // The line moves with the press; what it opens is written once that has been drawn, and only for the
+        // line somebody stops at.
+        this.chooseNavSection(section);
+        this.applyFocus();
+        const quick = Date.now() - (this.navMovedAt || 0) < NAV_QUICK_MS;
+        this.navMovedAt = Date.now();
+        clearTimeout(this.sectionTimer);
+        this.sectionTimer = setTimeout(() => void this.showChosenSection(), quick ? NAV_QUICK_MS : NAV_DRAWN_MS);
       } else this.applyFocus();
+    },
+    /** Writes the section that was only chosen so far. */
+    async showChosenSection() {
+      if (!this.sectionTimer) return;
+      clearTimeout(this.sectionTimer);
+      this.sectionTimer = null;
+      await this.render({ refreshModel: false }).catch((error) => console.warn("Settings section could not open", error));
+    },
+    chooseNavSection(section) {
+      this.setActiveSection(section.id);
+      this.integrationView = "hub";
+      this.contentFocusKey = section.id === "appearance" ? this.getAppearanceThemeFocusKey() : null;
     },
     async activateNavSelection() {
       const section = this.visibleSections[this.navIndex];
       if (!section) {
         return;
       }
-      this.setActiveSection(section.id);
-      this.integrationView = "hub";
-      this.contentFocusKey = section.id === "appearance" ? this.getAppearanceThemeFocusKey() : null;
+      this.chooseNavSection(section);
+      clearTimeout(this.sectionTimer);
+      this.sectionTimer = null;
       await this.render({ refreshModel: false });
     },
     syncNavFocusToActive() {

@@ -5,6 +5,7 @@
 import { I18n } from "../../../i18n/index.js";
 import { PosterWall } from "../../../core/profile/posterWall.js";
 import { PosterOptionsDialogController } from "../../components/posterOptionsMenu.js";
+import { HomePicture } from "./homePicture.js";
 import { KidsNote } from "./kidsNote.js";
 import { CurtainRows } from "./curtainRows.js";
 import { RowStage } from "./rowStage.js";
@@ -46,12 +47,14 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       });
       this.menu = makeMenu();
       this.node.append(this.stage.node, this.note, this.menu.node);
+      if (page === "home") CurtainRows.onSaved = (rows, changed) => HomePicture.keep(rows, this.menu.node, changed);
     },
 
     showRows() {
       if (!this.open) return;
       const rows = source.page(page);
-      this.isInitialHomeLoading = page === "home" && !rows?.some((row) => row.items.length);
+      const loaded = rows?.some((row) => row.items.length);
+      this.isInitialHomeLoading = page === "home" && (!loaded || HomePicture.standing());
       if (!rows) return;
       this.stage.setRows(rows);
       if (page === "home") PosterWall.remember(rows);
@@ -64,8 +67,24 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       // The page starts in its rows, also when they come later than the first press could.
       if (!rows.length) this.toMenu();
       else if (!this.stirred && this.menu.focused) this.toRows();
+      if (loaded && page === "home" && HomePicture.standing()) return this.takeOver();
       const guard = globalThis.NuvioBootGuard;
       if ((!rows.length || !this.isInitialHomeLoading) && guard?.isSplashVisible?.() && !guard.isActive()) guard.ready();
+    },
+
+    /** From the picture of last time to this page, with what was pressed on it. */
+    takeOver() {
+      if (this.takingOver) return;
+      this.takingOver = true;
+      HomePicture.handOver(this.stage, (keys) => {
+        this.isInitialHomeLoading = false;
+        globalThis.NuvioBootGuard.ready();
+        if (!this.open) return;
+        keys.forEach((keyCode) => {
+          this.onKeyDown({ keyCode });
+          this.onKeyUp({ keyCode });
+        });
+      });
     },
 
     rested(item) {

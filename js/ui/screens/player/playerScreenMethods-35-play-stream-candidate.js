@@ -1,4 +1,4 @@
-import { titleOfScreen } from "../../../core/streams/streamRanker.js";
+import { titleOfScreen, withRules } from "../../../core/streams/streamRanker.js";
 import { newerServerResume } from "../../../data/mediaserver/mediaServerUserState.js";
 import { WatchProgressStore } from "../../../data/local/watchProgressStore.js";
 import { MediaServerRepository, canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
@@ -590,7 +590,7 @@ export function createPlayerScreenMethods35() {
             return;
           }
           while (this.sourceFallbackAttempts < maxSources) {
-            const next = nextSourceFallbackCandidate({
+            const candidates = {
               streams: this.streamCandidates,
               settings,
               installedAddonNames,
@@ -598,7 +598,11 @@ export function createPlayerScreenMethods35() {
               failedAddonName,
               failedInfoHash,
               title: titleOfScreen(this.params)
-            });
+            };
+            const next = await withRules(() => nextSourceFallbackCandidate(candidates));
+            if (!this.isActiveMountToken(mountToken)) {
+              return;
+            }
             if (!next) {
               break;
             }

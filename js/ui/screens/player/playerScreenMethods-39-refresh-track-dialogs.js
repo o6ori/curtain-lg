@@ -51,7 +51,7 @@ export function createPlayerScreenMethods39() {
         this.applyStartupSubtitlePreference();
       }
       this.refreshSubtitleCueStyles();
-      this.renderControlButtons();
+      this.renderControlButtonsSoon();
       if (this.subtitleDialogVisible) {
         this.restoreSubtitleDialogFocus();
         this.renderSubtitleDialog();
@@ -59,6 +59,18 @@ export function createPlayerScreenMethods39() {
       if (this.audioDialogVisible) {
         this.renderAudioDialog();
       }
+    },
+    /** A start tells of its tracks about ten times in a row; the buttons are only drawn for the last of a frame. */
+    renderControlButtonsSoon() {
+      if (typeof requestAnimationFrame !== "function") {
+        this.renderControlButtons();
+        return;
+      }
+      if (this.controlButtonsFrame) return;
+      this.controlButtonsFrame = requestAnimationFrame(() => {
+        this.controlButtonsFrame = null;
+        if (this.playerRouteActive) this.renderControlButtons();
+      });
     },
     invalidateTrackDialogCaches() {
       this.trackDialogCache = createTrackDialogCache();

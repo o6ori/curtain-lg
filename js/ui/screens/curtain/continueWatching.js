@@ -14,7 +14,7 @@ const helper = Object.create(HomeScreen, { container: { value: null, writable: t
 
 const listOf = (promise) => promise.then((list) => (Array.isArray(list) ? list : []), () => []);
 
-export async function readContinueWatching() {
+async function read() {
   const prefs = LayoutPreferences.get();
   helper.layoutPrefs = prefs;
   if (prefs.continueWatchingEnabled === false) return [];
@@ -32,7 +32,10 @@ export async function readContinueWatching() {
   return selectContinueWatchingDisplayItems(sortContinueWatchingItemsForDisplay(known, prefs.continueWatchingSortMode).slice(0, CW_MAX_VISIBLE_ITEMS));
 }
 
-export function openContinueWatching(entry) {
+function open(entry) {
   helper.layoutPrefs = LayoutPreferences.get();
   return helper.openContinueWatchingSelection(entry);
 }
+
+/** It is large and Home can stand without it, so it is read once the first rows are there; see lateParts.js. */
+export const ContinueWatching = { read, open };

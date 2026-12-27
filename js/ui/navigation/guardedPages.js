@@ -25,8 +25,8 @@ async function question(route, params, isBack) {
   const core = await SharedCore.ready();
   const profiles = await ProfileManager.getProfiles();
   const main = mainName(profiles);
-  const kidsLock = () =>
-    core.kidsLocked() ? { heading: t("kids_lock_heading", [main]), support: t("kids_lock_support"), open: () => core.openKidsLock() } : null;
+  const kidsLock = async () =>
+    (await core.kidsLocked()) ? { heading: t("kids_lock_heading", [main]), support: t("kids_lock_support"), open: () => core.openKidsLock() } : null;
   if (!PLAYING.includes(route)) return params?.forgottenPinOf ? null : kidsLock();
   const id = String(params?.itemId || "");
   if (!id) return null;

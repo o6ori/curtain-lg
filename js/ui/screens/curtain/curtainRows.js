@@ -16,7 +16,9 @@ import { TMDB_KEY } from "../../../data/local/tmdbKeyStore.js";
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 import { catalogRepository } from "../../../data/repository/catalogRepository.js";
 import { I18n } from "../../../i18n/index.js";
-import { readContinueWatching } from "./continueWatching.js";
+import { runAfterFirstHomePaint } from "../../../runtime/startupScheduler.js";
+import { loadContinueWatching } from "../../navigation/lateParts.js";
+import { HomeSnapshot } from "./homeSnapshot.js";
 import { RowShelf, withTypesOnSharedTitles } from "./rowShelf.js";
 import { continueItemOf, itemOf, tileOf } from "./titleItems.js";
 
@@ -31,6 +33,7 @@ let own = null;
 let stopOwn = null;
 let goOn = [];
 let goOnRun = 0;
+let goOnKnown = false;
 let telling = null;
 /** The first list of rows is known, so a page with none really has none. */
 let known = false;
@@ -146,11 +149,75 @@ async function start() {
   };
   LocalStore.watch("activeProfileId", () => {
     goOn = [];
+    goOnKnown = false;
     again();
   });
   // Another limit, or the first key to look ratings up with.
   ProfileGuard.watch(again);
   LocalStore.watch(TMDB_KEY, () => ProfileGuard.isKids() && again());
+}
+
+/** What each page was last given, and which of it stands there: { given, shown, busy, late }. */
+const sorted = new Map();
+const sameRows = (one, other) => one?.length === other.length && one.every((row, at) => ["key", "title", "titleOnItsPage", "items", "loading"].every((name) => row[name] === other[at][name]));
+
+/** The shared code says which rows stand on a page. Until it has, what it said last counts. */
+function sortOut(page, rows, loading) {
+  const now = sorted.get(page) || { given: null, shown: null, busy: false };
+  sorted.set(page, now);
+  const given = rows.map((row) => ({ key: row.key, title: row.title, titleOnItsPage: row.titleOnItsPage || null, items: row.items, loading: loading(row) }));
+  now.late = !sameRows(now.given, given);
+  if (!now.late || now.busy) return now;
+  now.busy = true;
+  const done = (shown) => {
+    Object.assign(now, { busy: false, given }, shown && { shown });
+    listeners.forEach((one) => one());
+  };
+  void core
+    .onPage(
+      page,
+      rows.map((row, at) => ({
+        ...given[at],
+        addonId: row.addonId || null,
+        catalogId: row.catalogId || null,
+        type: row.type,
+        items: row.items.map(({ id, type }) => ({ id, type }))
+      }))
+    )
+    .then(done, () => done(null));
+  return now;
+}
+
+/** [kept] is what the first rows had last time: it stands in for titles that are still on their way. */
+function rowsOf(page, kept = new Map()) {
+  if (!known) return { rows: null };
+  const before = (key, items) => (items.length ? items : kept.get(key)?.items || items);
+  const loading = (row) => !row.items.length && (row.state === "unread" || row.state === "asked");
+  const there = shelf.all().filter((row) => row.items.length || loading(row));
+  const going = goOnKnown ? goOn : before(CONTINUE, goOn);
+  const continued = page === "home" && going.length ? [{ key: CONTINUE, title: t("continue_watching", "Continue Watching"), items: going, hasMore: false }] : [];
+  if (!core) {
+    const kind = { movies: "movie", shows: "series" }[page];
+    return { rows: [...continued, ...there.filter((row) => !kind || row.type === kind)] };
+  }
+  const asked = sortOut(page, there, loading);
+  if (!asked.shown) return { rows: null };
+  const byKey = new Map(there.map((row) => [row.key, row]));
+  const shown = asked.shown.filter(({ key }) => byKey.has(key));
+  // What was sorted out before the rows changed altogether says nothing about these.
+  if (asked.late && !shown.length && there.length) return { rows: null };
+  return {
+    sure: goOnKnown && !asked.late,
+    rows: [
+      ...continued,
+      ...shown.map(({ key, title, items }) => {
+        const row = byKey.get(key);
+        const ids = items.length === row.items.length ? null : new Set(items);
+        const here = ids ? row.items.filter((item) => ids.has(item.id)) : row.items;
+        return { key, title, ranked: row.ranked, hasMore: row.hasMore, items: loading(row) ? before(key, here) : here };
+      })
+    ]
+  };
 }
 
 export const CurtainRows = {
@@ -163,8 +230,9 @@ export const CurtainRows = {
 
   async refreshContinueWatching() {
     const run = (goOnRun += 1);
-    const entries = await readContinueWatching().catch(() => null);
+    const entries = await loadContinueWatching().then((part) => part.read()).catch(() => null);
     if (!entries || run !== goOnRun) return;
+    goOnKnown = true;
     goOn = entries.map((entry) => continueItemOf(entry, t("cw_next_up", "Next Up")));
     tell();
   },
@@ -172,37 +240,15 @@ export const CurtainRows = {
   need: (keys) => shelf.need(keys),
   more: (key) => shelf.more(key),
 
+  /** What to do with the first rows of Home once they have been written down. */
+  onSaved: null,
+
   /** The rows of "home", "shows" or "movies", or null while it isn't known which there are. */
   page(page) {
-    if (!known) return null;
-    const loading = (row) => !row.items.length && (row.state === "unread" || row.state === "asked");
-    const there = shelf.all().filter((row) => row.items.length || loading(row));
-    const continued = page === "home" && goOn.length ? [{ key: CONTINUE, title: t("continue_watching", "Continue Watching"), items: goOn, hasMore: false }] : [];
-    if (!core) {
-      const kind = { movies: "movie", shows: "series" }[page];
-      return [...continued, ...there.filter((row) => !kind || row.type === kind)];
-    }
-    const byKey = new Map(there.map((row) => [row.key, row]));
-    const shown = core.onPage(
-      page,
-      there.map((row) => ({
-        key: row.key,
-        title: row.title,
-        titleOnItsPage: row.titleOnItsPage || null,
-        addonId: row.addonId || null,
-        catalogId: row.catalogId || null,
-        type: row.type,
-        loading: loading(row),
-        items: row.items.map(({ id, type }) => ({ id, type }))
-      }))
-    );
-    return [
-      ...continued,
-      ...shown.map(({ key, title, items }) => {
-        const row = byKey.get(key);
-        const ids = items.length === row.items.length ? null : new Set(items);
-        return { key, title, ranked: row.ranked, hasMore: row.hasMore, items: ids ? row.items.filter((item) => ids.has(item.id)) : row.items };
-      })
-    ];
+    const kept = page === "home" ? HomeSnapshot.rows() : [];
+    const { rows, sure } = rowsOf(page, new Map(kept.map((row) => [row.key, row])));
+    if (!rows) return kept.length ? kept : null;
+    if (sure && page === "home") HomeSnapshot.saveSoon(() => rowsOf("home").rows, (...what) => CurtainRows.onSaved?.(...what));
+    return rows;
   }
 };

@@ -6,6 +6,11 @@ const STEP_X = 413.33;
 const STEP_Y = 604;
 const ROWS_BEFORE = 1;
 const ROWS_AFTER = 3;
+/** What the screen shows from the chosen row on; the others are made when nothing waits for them. */
+const ROWS_SEEN = 2;
+
+/** Longer than the posters glide. */
+const REST_MS = 260;
 
 const make = (className, text) => {
   const node = document.createElement("div");
@@ -70,13 +75,28 @@ export class PosterGrid {
     const first = Math.max(0, (row - ROWS_BEFORE) * ACROSS);
     const last = Math.min(this.items.length, (row + ROWS_AFTER) * ACROSS);
     for (const [at, card] of this.cards) {
-      if (at >= first && at < last && card.item === this.items[at]) continue;
+      if (at >= first && at < last && this.items[at] && this.look(card.item) === this.look(this.items[at])) {
+        card.item = this.items[at];
+        continue;
+      }
       card.node.remove();
       this.cards.delete(at);
     }
-    for (let at = first; at < last; at += 1) if (!this.cards.has(at)) this.build(at);
+    const seen = Math.min(last, (row + ROWS_SEEN) * ACROSS);
+    for (let at = first; at < seen; at += 1) if (!this.cards.has(at)) this.build(at);
+    clearTimeout(this.making);
+    if (seen < last) this.making = setTimeout(() => this.makeUnseen(seen, last), REST_MS);
     for (const [at, card] of this.cards) card.node.classList.toggle("sr-focus", this.focused && at === this.at);
     this.track.style.transform = `translate3d(0,calc(${-row * STEP_Y} * var(--cp)),0)`;
+  }
+
+  /** All a card shows of a title: the same titles come in again with every row that loads. */
+  look(item) {
+    return [item.id, item.type, item.title, item.poster, this.score(item), this.watched(item)].join("|");
+  }
+
+  makeUnseen(from, to) {
+    for (let at = from; at < to; at += 1) if (!this.cards.has(at)) this.build(at);
   }
 
   build(at) {

@@ -37,6 +37,8 @@ export function createMetaDetailsScreenMethods03() {
     buildYoutubeEmbedUrl
   } = internals;
 
+  const PASSING_THROUGH_MS = 700;
+
   return {
     async loadDetail() {
       const token = this.detailLoadToken;
@@ -236,8 +238,20 @@ export function createMetaDetailsScreenMethods03() {
       } else {
         this.seriesRatingsBySeason = {};
       }
-      this.render(meta);
-      this.applyPreferredEpisodeFocus?.();
+      const showPage = () => {
+        this.render(meta);
+        this.applyPreferredEpisodeFocus?.();
+      };
+      // Going on with something half watched only passes through here: the page is built if it is still open after that.
+      const passingThrough =
+        trackingReady && Boolean(this.params?.autoOpenContinueWatching) && !this.autoOpenedContinueWatchingStream && !this.isBackNavigation;
+      if (passingThrough) {
+        setTimeout(() => {
+          if (token === this.detailLoadToken && this.container?.querySelector(".detail-loading-shell")) showPage();
+        }, PASSING_THROUGH_MS);
+      } else {
+        showPage();
+      }
       this.isLoadingDetail = false;
       void this.refreshLibraryMembership(token);
       this.refreshRatingSource();

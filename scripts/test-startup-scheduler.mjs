@@ -64,7 +64,7 @@ test("a failing task does not break the other listeners", async () => {
     });
     runAfterFirstHomePaint(() => calls.push("second"));
     markFirstHomePaint();
-    await flush(0);
+    await flush(20);
   } finally {
     console.warn = originalWarn;
   }

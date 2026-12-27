@@ -7,6 +7,8 @@ export function createSettingsScreenMethods15() {
 
   return {
     cleanup() {
+      clearTimeout(this.sectionTimer);
+      this.sectionTimer = null;
       stopMdbListAuthorization.call(this);
       this.closeCustomPosterPhoneConfig?.();
       this.closeCustomPosterPhoneConfig = null;

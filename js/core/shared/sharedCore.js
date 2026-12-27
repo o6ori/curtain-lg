@@ -1,6 +1,6 @@
 /**
  * Curtain's Android code (shared/) inside the TV app: rows, picks, sports, scores, AllDebrid and which source plays.
- * It is large, so it is only read when first needed, and it is told whatever the page's own stores hold.
+ * It runs beside the page, not in it (coreLink.js), and it is told whatever the page's own stores hold.
  */
 import { I18n } from "../../i18n/index.js";
 import { DebridSettingsStore } from "../../data/local/debridSettingsStore.js";
@@ -14,29 +14,16 @@ import { addonRepository } from "../../data/repository/addonRepository.js";
 import { ProfileManager } from "../profile/profileManager.js";
 import { LocalStore } from "../storage/localStore.js";
 import { useStreamRules } from "../streams/streamRanker.js";
+import { openCore } from "./coreLink.js";
 import { sharedAsk } from "./sharedAsk.js";
-import { manifestOf, progressOf, savedOf, streamOf, watchedOf } from "./sharedShapes.js";
+import { manifestOf, progressOf, savedOf, watchedOf } from "./sharedShapes.js";
 import { openSharedShelf } from "./sharedShelf.js";
 import { readTvFacts } from "./tvFacts.js";
 
-const FOLDER = "assets/curtain/";
 const TELL_AFTER_MS = 300;
 
 let starting = null;
 let writeDown = async () => {};
-
-function loadScript(name) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = `${FOLDER}${name}.js`;
-    script.onload = resolve;
-    script.onerror = () => {
-      script.remove();
-      reject(new Error(`${name}.js did not load`));
-    };
-    document.head.appendChild(script);
-  });
-}
 
 /** Many changes in a row are told once. */
 function soon(tell) {
@@ -65,11 +52,14 @@ function tellProfiles(core) {
   if (!Array.isArray(list) || !list.length) return;
   const here = list.map(({ id, name }) => ({ id: Number(id), name: String(name || "") }));
   core.setProfiles(here);
-  for (let id = 2; id <= ProfileManager.MAX_PROFILES; id += 1) if (!here.some((one) => one.id === id)) core.forgetProfile(id);
+  for (let id = 2; id <= ProfileManager.MAX_PROFILES; id += 1) if (!here.some((one) => one.id === id)) {
+    core.forgetProfile(id);
+    LocalStore.remove(`nuvio.homeRows.${id}`);
+  }
 }
 
 function feed(core) {
-  const rules = () => useStreamRules((streams, title, question) => core.sourcesNow(streams.map(streamOf), title, question));
+  const rules = () => useStreamRules((streams, title, question) => core.sourcesNow(streams, title, question));
   const addons = async () => {
     const list = await addonRepository.getInstalledAddons({ includeDisabled: true });
     core.setAddons(list.map((addon) => ({ url: addon.baseUrl, manifest: manifestOf(addon), enabled: addonRepository.isAddonEnabled(addon.baseUrl) })));
@@ -119,18 +109,9 @@ function feed(core) {
 
 async function start() {
   const language = I18n.getLocale();
-  const [shelf] = await Promise.all([
-    openSharedShelf(),
-    loadScript("core"),
-    loadScript("data"),
-    /^en\b/.test(language) ? null : loadScript("texts")
-  ]);
-  const { texts, assets, pictures } = globalThis.CurtainData;
-  const core = new globalThis.CurtainShared.CurtainCore({
+  const shelf = await openSharedShelf();
+  const core = await openCore({
     saved: shelf.saved,
-    texts: { ...globalThis.CurtainTexts, ...texts },
-    assets,
-    pictures,
     language,
     profile: Number(profileId()) || 1,
     changed: shelf.changed,
@@ -139,8 +120,6 @@ async function start() {
     relays: globalThis.__CURTAIN_TEST_RELAYS__
   });
   writeDown = shelf.flush;
-  delete globalThis.CurtainData;
-  delete globalThis.CurtainTexts;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) void shelf.flush();
   });

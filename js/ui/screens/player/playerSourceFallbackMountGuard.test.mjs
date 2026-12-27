@@ -46,6 +46,7 @@ function createHarness({ nextCandidate = () => null, playStreamCandidate = async
       return nextCandidate();
     },
     titleOfScreen: () => null,
+    withRules: async (run) => run(),
     sourceFallbackKey: (c) => String(c.id || c.url || ""),
     internals: new Proxy(
       {

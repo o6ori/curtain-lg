@@ -34,11 +34,33 @@ function normalizeProfileId(profileId) {
   return raw || "1";
 }
 
-function cloneValue(value) {
-  if (value == null) {
+// Every read of a setting hands out its own copy, dozens of times a second on
+// some pages. Copying the plain values one by one takes a fraction of a trip
+// through JSON and leaves the same: undefined is dropped, what JSON can't hold
+// is null.
+export function cloneValue(value) {
+  if (value == null || typeof value === "string" || typeof value === "boolean") {
     return value;
   }
-  return JSON.parse(JSON.stringify(value));
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => cloneValue(entry) ?? null);
+  }
+  const prototype = typeof value === "object" ? Object.getPrototypeOf(value) : undefined;
+  if (typeof value.toJSON === "function" || (prototype !== Object.prototype && prototype !== null)) {
+    const text = JSON.stringify(value);
+    return text === undefined ? undefined : JSON.parse(text);
+  }
+  const copy = {};
+  for (const key of Object.keys(value)) {
+    const entry = cloneValue(value[key]);
+    if (entry === undefined) continue;
+    if (key === "__proto__") Object.defineProperty(copy, key, { value: entry, enumerable: true, configurable: true, writable: true });
+    else copy[key] = entry;
+  }
+  return copy;
 }
 
 function isProfileScopedEnvelope(value) {

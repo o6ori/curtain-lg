@@ -23,7 +23,6 @@ async function play(tv, name) {
 export default async (tv) => {
   await tv.open();
   await tv.until("document.querySelectorAll('.cp-card.drawn').length > 5", 20000).catch(() => {});
-  await tv.until("typeof window.CurtainShared === 'object' && !window.CurtainData", 20000);
   await tv.wait(1500);
   await tv.key("down", 1);
   await tv.wait(700);

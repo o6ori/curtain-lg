@@ -138,7 +138,7 @@ export function createPhoneSetup({ tell, askAddon, play, forgottenPinOf = null }
     },
 
     async link({ value }) {
-      const link = (await SharedCore.ready()).link(value);
+      const link = await (await SharedCore.ready()).link(value);
       if (link.problem) return link.problem === "TORRENT" ? "TORRENT" : "NOT_A_LINK";
       if (link.video) return play(link.video, link.title), "PLAYING";
       const found = await addonRepository.fetchAddon(link.addon, { force: true });
@@ -163,7 +163,7 @@ export function createPhoneSetup({ tell, askAddon, play, forgottenPinOf = null }
     if (forgottenPinOf) return { services: [], lists: {}, saved: [] };
     const debrid = DebridSettingsStore.get();
     const addons = await addonRepository.getInstalledAddons();
-    const sports = (await SharedCore.ready()).sportsNow();
+    const sports = await (await SharedCore.ready()).sportsNow();
     return {
       services: DebridProviders.visible().map(({ id, displayName }) => ({
         id,

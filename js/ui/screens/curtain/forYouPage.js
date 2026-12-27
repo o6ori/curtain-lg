@@ -314,8 +314,13 @@ export const ForYouPage = {
   consumeBackRequest() {
     if (this.lengths) this.closeLengths();
     else if (this.zone === "menu") backFromMenu("forYou");
-    else if (this.core?.forYouBack()) this.go("tabs");
-    else this.go("menu");
+    else if (!this.core) this.go("menu");
+    else {
+      const { zone } = this;
+      void this.core.forYouBack().then((back) => {
+        if (this.open && this.zone === zone) this.go(back ? "tabs" : "menu");
+      });
+    }
     return true;
   },
 

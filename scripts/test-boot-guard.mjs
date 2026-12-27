@@ -206,13 +206,13 @@ test("engine that can parse the bundle keeps the Try anyway path with visible fo
   assert.equal(tryAnyway.style.transform, "scale(1.1)");
 });
 
-test("bundle selection stays on the ES5 build below Chromium 56", () => {
+test("bundle selection stays on the ES5 build below Chromium 68", () => {
   const cases = [
     ["Chrome/38.0.2125.122", "app.bundle.legacy.js", "core-js.legacy.bundle.js"],
     ["Chrome/47.0.2526.69", "app.bundle.legacy.js", "core-js.legacy.bundle.js"],
     ["Chrome/53.0.2785.21", "app.bundle.legacy.js", "core-js.legacy.bundle.js"],
     ["Chrome/55.0.2883.87", "app.bundle.legacy.js", "core-js.legacy.bundle.js"],
-    ["Chrome/56.0.2924.87", "app.bundle.js", "core-js.bundle.js"],
+    ["Chrome/67.0.3396.99", "app.bundle.legacy.js", "core-js.legacy.bundle.js"],
     ["Chromium/68.0.3440.106", "app.bundle.js", "core-js.bundle.js"],
     ["", "app.bundle.legacy.js", "core-js.legacy.bundle.js"]
   ];
@@ -292,7 +292,7 @@ test("runtime script writer keeps the deferred order for legacy and modern engin
 
   const modern = createHarness({
     platformVersion: "5.0",
-    userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 5.0) Chrome/63.0.3239.132 TV Safari/537.36"
+    userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 5.5) Chrome/69.0.3497.106 TV Safari/537.36"
   });
   modern.guard.writeCoreJsScript(false);
   modern.guard.writeAppBundleScript(false);

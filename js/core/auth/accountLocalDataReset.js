@@ -54,10 +54,12 @@ const ACCOUNT_LOCAL_STORAGE_KEYS = new Set([
   "pluginProviderPlays",
   "profileLockStateCache",
   "nuvioSyncBackoffState",
-  "webos_last_resume_route"
+  "webos_last_resume_route",
+  "nuvio.homePicture"
 ]);
 
 const ACCOUNT_LOCAL_STORAGE_PREFIXES = [
+  "nuvio.homeRows.",
   "cloudLibraryPlaybackSessions:",
   "cloudLibraryPlaybackProgress:",
   "libraryTraktState:",

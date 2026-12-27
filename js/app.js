@@ -19,7 +19,7 @@ import {
   setFramePaceHomeActivityProvider
 } from "./core/diagnostics/framePaceDiagnostics.js";
 import { detailWatchedEnrichmentService } from "./data/repository/detailWatchedEnrichmentService.js";
-import { HomeScreen, NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
+import { NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
 import { FocusEngine } from "./ui/navigation/focusEngine.js";
 import { PlayerController } from "./core/player/playerController.js";
 import { clearTvIfAsked } from "./core/account/clearTv.js";
@@ -38,7 +38,8 @@ import { ProviderCredentialSyncService } from "./core/profile/providerCredential
 import { ThemeManager } from "./ui/theme/themeManager.js";
 import { renderAppShell } from "./bootstrap/renderAppShell.js";
 import { renderAddonRemotePage } from "./bootstrap/renderAddonRemotePage.js";
-import { warmStreamingLibs } from "./runtime/loadStreamingLibs.js";
+import { loadStreamingLibs } from "./runtime/loadStreamingLibs.js";
+import { whenCalm } from "./runtime/whenCalm.js";
 import { runAfterFirstHomePaint } from "./runtime/startupScheduler.js";
 import { Platform } from "./platform/index.js";
 import { TizenCapabilities } from "./platform/tizen/tizenCapabilities.js";
@@ -363,7 +364,7 @@ function watchTvFramePace() {
     return;
   }
   setFramePaceHomeActivityProvider(() =>
-    buildHomeActivitySnapshot(HomeScreen, getHomeArtworkJobStats())
+    buildHomeActivitySnapshot(Router.getCurrentScreen?.() || null, getHomeArtworkJobStats())
   );
   const FAST_BURST_KEY_GAP_MS = 380;
   const FAST_BURST_SUPPRESS_MS = 450;
@@ -908,6 +909,11 @@ function setupPluginServiceLifecycle() {
   });
 }
 
+/** The pages somebody goes to next are read while Home stands still, so that opening one waits for nothing. */
+function readPagesAhead() {
+  ["detail", "stream", "search", "player", "settings"].forEach((route) => whenCalm(() => Router.resolveRouteScreen(route)));
+}
+
 async function bootstrapApp() {
   if (await clearTvIfAsked().catch(() => false)) {
     globalThis.location.reload();
@@ -978,13 +984,13 @@ async function bootstrapApp() {
   // sole main thread. Constrained runtimes load libs lazily on first
   // playback intent instead (see loadStreamingLibs callers).
   if (!getTvRuntimePerformanceProfile().isPerformanceConstrained) {
-    // Avoid parsing optional HLS/DASH scripts during the launch animation.
-    // Playback can still load either library on demand.
-    if (globalThis.NuvioBootGuard?.isSplashVisible?.()) {
-      runAfterFirstHomePaint(() => warmStreamingLibs({ delayMs: 2000 }));
-    } else {
-      warmStreamingLibs({ delayMs: 1400 });
-    }
+    // About 1 MB to parse: once Home stands and nobody presses anything. Playback loads them itself if it comes first.
+    runAfterFirstHomePaint(() => {
+      readPagesAhead();
+      whenCalm(() => loadStreamingLibs());
+    });
+  } else {
+    runAfterFirstHomePaint(readPagesAhead);
   }
   runAfterFirstHomePaint(() => {
     void ProfileGuard.start();

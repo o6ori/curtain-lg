@@ -1,4 +1,4 @@
-import { GREAT_GRACE_MS, titleOfScreen } from "../../../core/streams/streamRanker.js";
+import { GREAT_GRACE_MS, titleOfScreen, withRules } from "../../../core/streams/streamRanker.js";
 import { buildNextFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { scraperIdFromPluginBingeGroup } from "../../../core/streams/pluginBingeGroup.js";
 import { USENET_GROUP_NAME } from "../../../core/usenet/builtInUsenetService.js";
@@ -248,7 +248,7 @@ export function createPlayerScreenMethods23() {
       const expectedFilename = next
         ? buildNextFilename(filename, this.params?.season, this.params?.episode ?? 0, next.season, next.episode ?? 0) || filename
         : filename;
-      return selectAutoPlayStream(streamItems, {
+      const choice = {
         preferredFilename: expectedFilename,
         filenameOnlyFallback: !options.bingeGroupOnly,
         mode: shouldAutoSelectInManualMode && (!bingeGroupOnlyManualMode || preferredBingeGroup) ? "FIRST_STREAM" : mode,
@@ -264,7 +264,8 @@ export function createPlayerScreenMethods23() {
         preferredAddonName,
         bingeGroupOnly: Boolean(options.bingeGroupOnly || bingeGroupOnlyManualMode),
         greatOnly: options.greatOnly === true
-      });
+      };
+      return withRules(() => selectAutoPlayStream(streamItems, choice));
     },
     async resolveNextEpisodeStreamByAutoPlayPolicy(nextEpisode, itemType, settings) {
       streamRepository.setLocalPluginSearchPaused(false);

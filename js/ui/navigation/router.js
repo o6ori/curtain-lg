@@ -5,7 +5,6 @@ import { PhoneSetupScreen } from "../screens/setup/phoneSetupScreen.js";
 import { ForYouPage } from "../screens/curtain/forYouPage.js";
 import { ServicePage } from "../screens/curtain/servicePage.js";
 import { SportsPage } from "../screens/curtain/sportsPage.js";
-import { HomeScreen } from "../screens/home/homeScreen.js";
 import { SignInScreen } from "../screens/account/signInScreen.js";
 import { ProfileSelectionScreen } from "../../core/profile/profileSelectionScreen.js";
 import { ExperienceModeSelectionScreen } from "../screens/onboarding/experienceModeSelectionScreen.js";
@@ -52,7 +51,6 @@ import { openPendingLaunchDeepLink } from "../../core/deeplink/launchDeepLink.js
 export {
   dismissTopDialog,
   Router,
-  HomeScreen,
   SignInScreen,
   ProfileSelectionScreen,
   ExperienceModeSelectionScreen,

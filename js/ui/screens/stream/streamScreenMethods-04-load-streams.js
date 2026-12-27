@@ -1,5 +1,5 @@
 import { FIRST_FILTER } from "./streamGroups.js";
-import { titleOfScreen } from "../../../core/streams/streamRanker.js";
+import { titleOfScreen, withRules } from "../../../core/streams/streamRanker.js";
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods04() {
@@ -158,6 +158,22 @@ export function createStreamScreenMethods04() {
           .sort((left, right) => Number(left.orderIndex ?? Number.MAX_SAFE_INTEGER) - Number(right.orderIndex ?? Number.MAX_SAFE_INTEGER));
       };
 
+      // More sources may come while the rules look at these.
+      const putInOrder = async () => {
+        let from = null;
+        while (from !== this.streams && token === this.loadToken) {
+          from = this.streams;
+          const title = titleOfScreen(this.params);
+          const ordered = await withRules(() => {
+            const best = sortStreamsByAddonOrder(from, this.sourceChips, title);
+            // The list may be shown in another order, which is then known too.
+            if (this.listSort) sortStreamsByAddonOrder(best, this.sourceChips, title, this.listSort);
+            return best;
+          });
+          if (from === this.streams && token === this.loadToken) this.streams = from = ordered;
+        }
+      };
+
       const displayChunkGroups = async (groups = []) => {
         if (token !== this.loadToken) {
           return;
@@ -195,7 +211,10 @@ export function createStreamScreenMethods04() {
             orderIndex: group?.addonOrderIndex
           }))
         );
-        this.streams = sortStreamsByAddonOrder(this.streams, this.sourceChips, titleOfScreen(this.params));
+        await putInOrder();
+        if (token !== this.loadToken) {
+          return;
+        }
         this.scheduleDebridPreparation();
         if (!preserveExistingResults && this.streams.length && !this.streamUserMovedFocus && !this.streamInitialResultFocusAssigned) {
           this.streamInitialResultFocusAssigned = true;
@@ -276,7 +295,10 @@ export function createStreamScreenMethods04() {
           this.streams = mergeStreamItems(this.streams, missingStreams);
         }
         markSuccessfulSources(this.streams.map((stream) => stream.addonName));
-        this.streams = sortStreamsByAddonOrder(this.streams, this.sourceChips, titleOfScreen(this.params));
+        await putInOrder();
+        if (token !== this.loadToken) {
+          return;
+        }
         this.scheduleDebridPreparation();
         if (this.streams.length && showAddonLogo) {
           void preloadAddonLogoImages(this.streams, this.addonLogoLookup).catch((error) => {

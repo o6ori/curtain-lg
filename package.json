@@ -2,7 +2,7 @@
   "name": "curtain-lg",
   "private": true,
   "type": "module",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0"
   },

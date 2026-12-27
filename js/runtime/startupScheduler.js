@@ -1,12 +1,16 @@
 import { hasMarkedFirstHomePaint, onFirstHomePaint } from "../core/diagnostics/bootTiming.js";
+import { whenCalm } from "./whenCalm.js";
 
 // When the session never reaches Home (profile picker, sign-in, a non-Home
 // experience route) the deferred work still has to run; this bounds the wait.
 const DEFAULT_FALLBACK_MS = 2500;
 
+// Somebody who starts browsing at once does so undisturbed, but not for ever.
+const LONGEST_CALM_WAIT_MS = 6000;
+
 // Runs startup work that is not needed for the first Home paint once that
 // paint has happened, or after `fallbackMs`, whichever comes first. The task
-// runs on its own macrotask so the frame that painted Home is not extended.
+// runs by itself between two presses, so neither that frame nor a glide is extended.
 export function runAfterFirstHomePaint(task, { fallbackMs = DEFAULT_FALLBACK_MS } = {}) {
   if (typeof task !== "function") {
     return;
@@ -24,13 +28,7 @@ export function runAfterFirstHomePaint(task, { fallbackMs = DEFAULT_FALLBACK_MS 
       clearTimeout(timer);
       timer = null;
     }
-    setTimeout(() => {
-      try {
-        task();
-      } catch (error) {
-        console.warn("Deferred startup task failed", error);
-      }
-    }, 0);
+    whenCalm(task, { within: LONGEST_CALM_WAIT_MS });
   };
   if (hasMarkedFirstHomePaint()) {
     run();

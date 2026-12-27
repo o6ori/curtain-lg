@@ -8,8 +8,10 @@ import { TitleFrame, ownerOf } from "./titleFrame.js";
 
 const REST_MS = 220;
 const HELD_STEP_MS = 95;
-const ROWS_BEFORE = 1;
-const ROWS_AFTER = 2;
+/** On screen are the chosen row and the one after it; the one before slides out. */
+const ROWS_SEEN = [1, 1];
+/** Made while nothing moves, so that a press finds them there. */
+const ROWS_READY = [1, 2];
 
 const make = (className, text) => {
   const node = document.createElement("div");
@@ -18,12 +20,12 @@ const make = (className, text) => {
   return node;
 };
 
+/** Written out in pixels: a --cp to look up at every step costs more than the step. */
 const place = (node, axis, at) => {
-  const transform = axis === "x" ? `translate3d(calc(${at} * var(--cp)),0,0)` : `translate3d(0,calc(${at} * var(--cp)),0)`;
-  if (node.cpAt !== transform) {
-    node.cpAt = transform;
-    node.style.transform = transform;
-  }
+  if (node.cpAt === at) return;
+  node.cpAt = at;
+  const px = Math.round(at * (globalThis.innerWidth / 2560) * 100) / 100;
+  node.style.transform = axis === "x" ? `translate3d(${px}px,0,0)` : `translate3d(0,${px}px,0)`;
 };
 
 export class RowStage {
@@ -45,6 +47,7 @@ export class RowStage {
     this.timer = null;
     this.steppedAt = 0;
     this.waiting = null;
+    this.toMake = null;
   }
 
   get row() {
@@ -121,6 +124,7 @@ export class RowStage {
     this.steppedAt = Date.now();
     this.touched = true;
     clearTimeout(this.timer);
+    clearTimeout(this.toMake);
     this.draw(true);
     this.timer = setTimeout(() => {
       this.timer = null;
@@ -133,8 +137,13 @@ export class RowStage {
     this.list.classList.toggle("glide", glide);
     this.node.classList.toggle("empty", !this.row);
     place(this.list, "y", rowsAt(this.selected));
-    const [first, last] = cardsNear(this.selected, this.rows.length, ROWS_BEFORE, ROWS_AFTER);
+    const [first, last] = cardsNear(this.selected, this.rows.length, ...ROWS_SEEN);
     for (let at = first; at <= last; at += 1) this.drawRow(at, 2, 5);
+    // Rows out of sight only have to stand right for the next step.
+    for (const [key, built] of this.built) {
+      const at = this.rows.findIndex((row) => row.key === key);
+      if (at > last || (at >= 0 && at < first)) place(built.node, "y", rowAt(at, this.selected));
+    }
     this.frame.show(this.item);
   }
 
@@ -208,13 +217,11 @@ export class RowStage {
 
   /** What can wait until nothing moves: cards and pictures for the next presses, and taking away those far off. */
   rest() {
+    clearTimeout(this.toMake);
     if (!this.rows.length) return;
-    const [first, last] = cardsNear(this.selected, this.rows.length, ROWS_BEFORE, ROWS_AFTER);
-    const near = new Set();
-    for (let at = first; at <= last; at += 1) {
-      near.add(this.rows[at].key);
-      this.drawRow(at, 3, 9);
-    }
+    const [first, last] = cardsNear(this.selected, this.rows.length, ...ROWS_READY);
+    const near = new Set(this.rows.slice(first, last + 1).map((row) => row.key));
+    this.make(this.rows.map((row, at) => at).slice(first, last + 1).sort((one, other) => Math.abs(one - this.selected) - Math.abs(other - this.selected)));
     for (const [key, built] of this.built) {
       if (!near.has(key)) {
         built.node.remove();
@@ -236,6 +243,13 @@ export class RowStage {
     this.onRest?.(item, row);
   }
 
+  /** One row after the other, so that a press never waits for more than one. */
+  make([at, ...others]) {
+    if (!this.rows[at]) return;
+    this.drawRow(at, 3, 9);
+    if (others.length) this.toMake = setTimeout(() => this.make(others), 0);
+  }
+
   /** The titles one press away: next, previous, and the ones below and above. */
   neighbours() {
     const at = (row) => row?.items[Math.min(this.chosen.get(row.key) || 0, row.items.length - 1)];
@@ -250,6 +264,7 @@ export class RowStage {
 
   destroy() {
     clearTimeout(this.timer);
+    clearTimeout(this.toMake);
     this.timer = null;
     this.frame.clear();
     this.node.remove();

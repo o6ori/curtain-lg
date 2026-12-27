@@ -128,6 +128,13 @@ export function fixture(url, req, res) {
     });
   if ((q = p.match(/^img\/(\w+)\/(\d+)\.svg$/))) {
     const w = q[1] === "poster";
+    // perf.mjs wants pictures that cost as much to unpack as real ones.
+    const real = process.env.PICS && `${process.env.PICS}/${w ? "p" : "b"}${q[2] % 24}.jpg`;
+    if (real && fs.existsSync(real)) {
+      res.writeHead(200, { ...cors, "content-type": "image/jpeg", "cache-control": "max-age=999" });
+      res.end(fs.readFileSync(real));
+      return true;
+    }
     res.writeHead(200, {
       ...cors,
       "content-type": "image/svg+xml",

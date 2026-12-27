@@ -173,7 +173,8 @@ export const SearchPage = {
   },
 
   showTitles(items, further = false) {
-    const shown = items.map((item) => customPosterForItem(item, "search"));
+    const layout = LayoutPreferences.get();
+    const shown = items.map((item) => customPosterForItem(item, "search", "poster", layout));
     this.grid.set(further ? [...this.grid.items, ...shown.filter((item) => !this.grid.items.some((one) => one.id === item.id && one.type === item.type))] : shown);
     if (this.zone === "posters" && !shown.length) this.setZone("keys");
     this.showNote();

@@ -19,7 +19,7 @@ await Promise.all([
 ]);
 
 // A packaged TV app can't fetch its own files, so data comes as scripts too. Text in a string is read faster than an object.
-const script = (name, value) => writeFileSync(path.join(out, `${name}.js`), `window.${name === "data" ? "CurtainData" : "CurtainTexts"}=JSON.parse(${JSON.stringify(JSON.stringify(value)).replace(/\u2028|\u2029/g, "")});\n`);
+const script = (name, value) => writeFileSync(path.join(out, `${name}.js`), `self.${name === "data" ? "CurtainData" : "CurtainTexts"}=JSON.parse(${JSON.stringify(JSON.stringify(value)).replace(/\u2028|\u2029/g, "")});\n`);
 const { en, ...others } = JSON.parse(readFileSync(path.join(here, "texts/texts.json"), "utf8"));
 const read = ["scout_awards.json", "scout_keywords.json", "scout_occasions.json"];
 script("data", {

@@ -55,6 +55,7 @@ async function loadMethods(streamRepository, overrides = {}) {
     internals,
     setTimeout,
     clearTimeout,
+    withRules: async (run) => run(),
     USENET_GROUP_NAME: "Built-in Usenet",
     titleOfScreen,
     buildNextFilename: () => null,

@@ -20,9 +20,9 @@ async function ask(target, extraArgs = {}) {
 export async function withNearTitles({ query, rows, targets, addons, itemLimit }) {
   const core = await inTime(SharedCore.ready(), null).catch(() => null);
   if (!core) return rows;
-  const near = (items) => core.nearestTitles(query, items.map((item) => String(item.name || ""))).map((at) => items[at]);
-  if (rows.some((row) => near(row.items).length)) return rows;
-  const looser = core.looserQueries(query);
+  const near = async (items) => (await core.nearestTitles(query, items.map((item) => String(item.name || "")))).map((at) => items[at]);
+  const [looser, ...like] = await Promise.all([core.looserQueries(query), ...rows.map((row) => near(row.items))]);
+  if (like.some((titles) => titles.length)) return rows;
   if (!looser.length) return rows;
   const firstPerType = targets.filter((target, at) => targets.findIndex((other) => other.type === target.type) === at);
   const found = await Promise.all(
@@ -32,7 +32,7 @@ export async function withNearTitles({ query, rows, targets, addons, itemLimit }
         .slice(0, FRONT_PAGES)
         .map((page) => ask({ ...target, catalogId: page.id, catalogName: page.name }));
       const answers = await inTime(Promise.all([...pages, ...looser.map((search) => ask(target, { search }))]), []);
-      const items = near([...new Map(answers.flat().map((item) => [item.id, item])).values()]).slice(0, SHOWN);
+      const items = (await near([...new Map(answers.flat().map((item) => [item.id, item])).values()])).slice(0, SHOWN);
       return items.length ? { target, items } : null;
     })
   );

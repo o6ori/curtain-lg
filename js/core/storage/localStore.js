@@ -21,7 +21,8 @@ const REBUILDABLE_KEYS = [
   "homeContinueWatchingOlderSeedChecks",
   "homeImageCache.v1",
   "nuvio.stream.addonLogoCache.v1",
-  "nuvio_tmdb_negative_v1"
+  "nuvio_tmdb_negative_v1",
+  ...["1", "2", "3", "4", "5", "6"].map((id) => `nuvio.homeRows.${id}`)
 ];
 
 function storedLengthOf(key) {

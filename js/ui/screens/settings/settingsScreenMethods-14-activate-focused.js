@@ -133,6 +133,7 @@ export function createSettingsScreenMethods14() {
       }
     },
     async onKeyDown(event) {
+      if (this.sectionTimer && ![38, 40].includes(Number(event?.keyCode || 0))) await this.showChosenSection();
       if (isReordering(this.mdbReorderSession)) {
         const reorderCode = Number(event?.keyCode || 0);
         const session = this.mdbReorderSession;

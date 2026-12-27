@@ -1,5 +1,5 @@
 import { FIRST_FILTER } from "./streamGroups.js";
-import { GREAT_GRACE_MS, lastListStartsGreat, titleOfScreen } from "../../../core/streams/streamRanker.js";
+import { GREAT_GRACE_MS, afterRules, lastListStartsGreat, missedRules, titleOfScreen } from "../../../core/streams/streamRanker.js";
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { BuiltInUsenetService } from "../../../core/usenet/builtInUsenetService.js";
@@ -241,30 +241,38 @@ export function createStreamScreenMethods05() {
       }
       const waitingForSelectionWindow = !allLoaded && !this.autoPlaySelectionReady;
       const greatOnly = waitingForSelectionWindow && !preferredBingeGroup;
-      if (greatOnly && !this.greatSourceMayPlay(autoPlayMode)) return;
       const installedAddonNames = new Set(
         (addonRepository.getCachedInstalledAddons() || [])
           .map((addon) => String(addon?.displayName || addon?.name || "").trim())
           .filter(Boolean)
       );
-      const selected = selectAutoPlayStream(
-        this.getFilteredStreams().filter((stream) => !stream.partyShared),
-        {
-          mode: settings.streamAutoPlayMode,
-          source: settings.streamAutoPlaySource,
-          regexPattern: settings.streamAutoPlayRegex,
-          installedAddonNames,
-          selectedAddons: settings.streamAutoPlaySelectedAddons,
-          selectedPlugins: settings.streamAutoPlaySelectedPlugins,
-          title: titleOfScreen(this.params),
-          preferredBingeGroup,
-          preferredFilename: expectedEpisodeFilename(savedPreference?.filename, this.params?.season, this.params?.episode ?? 0),
-          preferredInfoHash: savedPreference?.infoHash,
-          preferBingeGroupInSelection: Boolean(preferredBingeGroup),
-          bingeGroupOnly: Boolean(preferredBingeGroup && waitingForSelectionWindow),
-          greatOnly
-        }
-      );
+      const options = {
+        mode: settings.streamAutoPlayMode,
+        source: settings.streamAutoPlaySource,
+        regexPattern: settings.streamAutoPlayRegex,
+        installedAddonNames,
+        selectedAddons: settings.streamAutoPlaySelectedAddons,
+        selectedPlugins: settings.streamAutoPlaySelectedPlugins,
+        title: titleOfScreen(this.params),
+        preferredBingeGroup,
+        preferredFilename: expectedEpisodeFilename(savedPreference?.filename, this.params?.season, this.params?.episode ?? 0),
+        preferredInfoHash: savedPreference?.infoHash,
+        preferBingeGroupInSelection: Boolean(preferredBingeGroup),
+        bingeGroupOnly: Boolean(preferredBingeGroup && waitingForSelectionWindow),
+        greatOnly
+      };
+      const token = this.loadToken;
+      // Undefined while a great source still gives the others their moment.
+      const select = () => {
+        if (greatOnly && !this.greatSourceMayPlay(autoPlayMode)) return undefined;
+        return selectAutoPlayStream(this.getFilteredStreams().filter((stream) => !stream.partyShared), options);
+      };
+      void afterRules(select, (selected) => {
+        if (selected === undefined || token !== this.loadToken || this.autoResumeUiActive || this.autoPlayAttempted) return;
+        if (Router.getCurrent() === "stream") this.playSelected(selected, allLoaded);
+      });
+    },
+    playSelected(selected, allLoaded) {
       if (!selected?.id) {
         if (allLoaded) {
           this.autoPlayAttempted = true;
@@ -405,9 +413,11 @@ export function createStreamScreenMethods05() {
       ) {
         return cache.result;
       }
+      const missed = missedRules();
       const orderedStreams = sortStreamsByAddonOrder(this.streams, this.sourceChips, titleOfScreen(this.params), this.listSort);
       const filtered = filter === "all" ? orderedStreams : orderedStreams.filter((stream) => stream.addonName === filter);
       const result = shared ? [shared, ...filtered] : filtered;
+      if (missed !== missedRules()) return result;
       this._filteredStreamsCache = {
         streams: this.streams,
         chips: this.sourceChips,

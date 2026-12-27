@@ -1,5 +1,5 @@
 import { cardReason, countText, tierText } from "../../../core/streams/reasonText.js";
-import { wordAbout } from "../../../core/streams/streamRanker.js";
+import { afterRules, wordAbout } from "../../../core/streams/streamRanker.js";
 import { I18n } from "../../../i18n/index.js";
 import { NuvioDialog } from "../../components/nuvioDialog.js";
 import { escapeHtml } from "./streamScreenHelpers-01-stream-badge-limit.js";
@@ -76,7 +76,10 @@ export function openSortDialog(screen) {
         screen.listSort = id === "BEST_MATCH" ? null : id;
         screen.listScrollTop = 0;
         screen.streamVirtualFocusReset = true;
-        screen.render();
+        void afterRules(
+          () => screen.getFilteredStreams(),
+          () => screen.render()
+        );
       }
     })),
     onDismiss: () => {}

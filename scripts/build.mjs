@@ -989,6 +989,50 @@ async function buildSubtitleAutoSyncWorker() {
   });
 }
 
+/**
+ * esbuild puts a bundle in an arrow function. An engine of 2020 to 2022 first skims the body of one and then reads all of
+ * it again; an ordinary function in parentheses it reads once. That is a third of the start.
+ */
+async function readOnce(files) {
+  await Promise.all(
+    files.map(async (file) => {
+      const code = await readFile(file, "utf8");
+      const at = code.indexOf("(()=>{");
+      if (at < 0 || at > 4000 || !/\}\)\(\);\s*$/.test(code)) {
+        throw new Error(`Not a bundle in an arrow function: ${file}`);
+      }
+      await writeFile(file, `${code.slice(0, at)}(function(){${code.slice(at + 6)}`);
+    })
+  );
+}
+
+/** The shared code's thread, and its files once more as texts, for where a thread can't be started from a file. */
+async function buildCoreThread() {
+  console.log("building the shared code's thread...");
+  const folder = path.join(distDir, "assets", "curtain");
+  const options = {
+    bundle: true,
+    platform: "browser",
+    format: "iife",
+    target: ["chrome68"],
+    minify: !debugBundle,
+    legalComments: "none"
+  };
+  const shared = path.join(rootDir, "js", "core", "shared");
+  await Promise.all([
+    build({ ...options, entryPoints: [path.join(shared, "coreWorker.js")], outfile: path.join(folder, "host.js") }),
+    build({ ...options, entryPoints: [path.join(shared, "coreThreadEarly.js")], outfile: path.join(distDir, "core-thread.js") })
+  ]);
+  if (!debugBundle) await readOnce([path.join(folder, "core.js"), path.join(folder, "host.js")]);
+  await Promise.all(
+    ["core", "data", "texts", "host"].map(async (name) => {
+      const code = `${await readFile(path.join(folder, `${name}.js`), "utf8")}\n`;
+      const text = JSON.stringify(code).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+      await writeFile(path.join(folder, `${name}.text.js`), `(window.CurtainCode=window.CurtainCode||{}).${name}=${text};\n`);
+    })
+  );
+}
+
 async function buildBundle() {
   const { version } = await readAppMetadata();
   const define = {
@@ -1049,36 +1093,35 @@ async function buildBundle() {
   }
   // Modules shared by multiple lazy routes but not reached by the eager entry
   // must not be bundled into each route chunk independently: that would create
-  // duplicate state/listeners. Promote only those overlap modules into the
-  // eager graph so they keep one identity through the shared registry.
-  const hoistedModuleIds = [...chunkOwners.entries()]
+  // duplicate state/listeners. They get a chunk of their own, which is loaded
+  // in front of the first route chunk, so the start does not pay for them.
+  const commonModuleIds = [...chunkOwners.entries()]
     .filter(([, owners]) => owners.size > 1)
     .map(([moduleId]) => moduleId)
     .sort();
-  const eagerEntryOptions = hoistedModuleIds.length
-    ? {
-        stdin: {
-          resolveDir: rootDir,
-          sourcefile: "nuvio-eager-entry.js",
-          loader: "js",
-          // The app comes first so its modules keep their usual evaluation order.
-          contents: ["js/app.js", ...hoistedModuleIds]
-            .map((moduleId) => `import ${JSON.stringify(`./${moduleId}`)};\n`)
-            .join("")
-        }
-      }
-    : { entryPoints: [appEntry] };
-  let eagerAnalysis = appAnalysis;
-  if (hoistedModuleIds.length) {
-    eagerAnalysis = await build({
-      ...commonOptions,
-      ...eagerEntryOptions,
-      outfile: appBundlePath,
-      write: false
-    });
-  }
+  const eagerAnalysis = appAnalysis;
   const eagerInputs = normalizeMetafileInputs(eagerAnalysis.metafile);
-  const sharedModuleIds = new Set();
+  const commonIds = new Set(commonModuleIds);
+  const commonChunkOptions = {
+    ...commonOptions,
+    stdin: {
+      resolveDir: rootDir,
+      sourcefile: "nuvio-common-entry.js",
+      loader: "js",
+      contents: commonModuleIds
+        .map((moduleId) => `import ${JSON.stringify(`./${moduleId}`)};\n`)
+        .join("")
+    },
+    outfile: path.join(distDir, "chunks", "common.js")
+  };
+  const commonAnalysis = await build({ ...commonChunkOptions, write: false });
+  const commonImportMap = buildImportMap(commonAnalysis.metafile);
+  const commonInputs = new Map(
+    [...normalizeMetafileInputs(commonAnalysis.metafile)].filter(([moduleId]) =>
+      commonIds.has(moduleId)
+    )
+  );
+  const sharedModuleIds = new Set(commonModuleIds);
   for (const chunkInputs of chunkInputsList) {
     for (const moduleId of chunkInputs.keys()) {
       if (eagerInputs.has(moduleId)) {
@@ -1092,8 +1135,29 @@ async function buildBundle() {
     }
   }
 
-  const chunkNeeds = await Promise.all(
-    chunkInputsList.map((chunkInputs, index) =>
+  // What is asked for later although it is in the bundle anyway.
+  const lazyIn = (inputs, ids) =>
+    new Set(
+      [...inputs.values()]
+        .flatMap((info) => info.imports || [])
+        .filter((entry) => entry.kind === "dynamic-import")
+        .map((entry) => String(entry.path).split(path.sep).join("/"))
+        .filter((moduleId) => ids.has(moduleId))
+    );
+  const lazyModuleIds = lazyIn(eagerInputs, eagerInputs);
+  const lazyCommonIds = lazyIn(commonInputs, new Set([...eagerInputs.keys(), ...commonIds]));
+  const eagerSharedIds = new Set(
+    [...sharedModuleIds].filter((moduleId) => !commonIds.has(moduleId))
+  );
+  const chunkNeeds = await Promise.all([
+    collectSharedModuleExportNeeds({
+      rootDir,
+      sharedModuleIds: eagerSharedIds,
+      chunkInputs: commonInputs,
+      importMap: commonImportMap,
+      lazyModuleIds: [...lazyModuleIds, ...lazyCommonIds]
+    }),
+    ...chunkInputsList.map((chunkInputs, index) =>
       collectSharedModuleExportNeeds({
         rootDir,
         sharedModuleIds,
@@ -1101,7 +1165,7 @@ async function buildBundle() {
         importMap: chunkImportMaps[index]
       })
     )
-  );
+  ]);
   const neededExportsByModule = new Map();
   for (const needsByModule of chunkNeeds) {
     for (const [moduleId, needs] of needsByModule) {
@@ -1120,13 +1184,14 @@ async function buildBundle() {
 
   const exposePlugin = await createSharedModuleExposePlugin({
     rootDir,
-    exposedModuleIds,
+    exposedModuleIds: new Set([...exposedModuleIds].filter((moduleId) => !commonIds.has(moduleId))),
     importMap: buildImportMap(eagerAnalysis.metafile),
-    neededExportsByModule
+    neededExportsByModule,
+    lazyModuleIds
   });
   const appResult = await build({
     ...commonOptions,
-    ...eagerEntryOptions,
+    entryPoints: [appEntry],
     outfile: appBundlePath,
     plugins: [exposePlugin]
   });
@@ -1137,6 +1202,24 @@ async function buildBundle() {
   }
 
   await mkdir(path.join(distDir, "chunks"), { recursive: true });
+  await build({
+    ...commonChunkOptions,
+    plugins: [
+      createSharedModuleImportPlugin({
+        rootDir,
+        sharedModuleIds: eagerSharedIds,
+        exposedModuleIds,
+        importMap: commonImportMap
+      }),
+      await createSharedModuleExposePlugin({
+        rootDir,
+        exposedModuleIds: new Set(commonModuleIds.filter((moduleId) => exposedModuleIds.has(moduleId))),
+        importMap: commonImportMap,
+        neededExportsByModule,
+        lazyModuleIds: lazyCommonIds
+      })
+    ]
+  });
   const chunkResults = await Promise.all(
     chunkDefinitions.map((definition, index) =>
       build({
@@ -1165,7 +1248,9 @@ async function buildBundle() {
     const chunkModuleIds = [...chunkInputs.keys()].filter(
       (moduleId) => !moduleId.startsWith("nuvio-shared:")
     );
-    const duplicated = chunkModuleIds.filter((moduleId) => eagerInputs.has(moduleId));
+    const duplicated = chunkModuleIds.filter(
+      (moduleId) => eagerInputs.has(moduleId) || commonIds.has(moduleId)
+    );
     if (duplicated.length) {
       throw new Error(
         `Route chunk "${definition.routeName}" duplicated eager modules: ${duplicated.slice(0, 10).join(", ")}`
@@ -1198,7 +1283,7 @@ async function buildBundle() {
   }
 
   console.log(
-    `bundle build complete (${sharedModuleIds.size} shared modules analyzed, ${exposedModuleIds.size} exposed to ${chunkDefinitions.length} route chunks${hoistedModuleIds.length ? `, ${hoistedModuleIds.length} route-overlap modules hoisted into eager` : ""})`
+    `bundle build complete (${sharedModuleIds.size} shared modules analyzed, ${exposedModuleIds.size} exposed to ${chunkDefinitions.length} route chunks${commonModuleIds.length ? `, ${commonModuleIds.length} route-overlap modules in the common chunk` : ""})`
   );
 }
 
@@ -1250,7 +1335,9 @@ function legacyRouteChunkPlugin() {
         if (
           !args.importer ||
           args.kind === "entry-point" ||
-          toChunkModuleId(rootDir, args.importer) !== "js/ui/navigation/router.js"
+          !["js/ui/navigation/router.js", "js/ui/navigation/lateParts.js"].includes(
+            toChunkModuleId(rootDir, args.importer)
+          )
         ) {
           return null;
         }
@@ -1353,6 +1440,7 @@ async function runBuild() {
     });
     await buildPluginRuntimeAssets();
     await buildSubtitleAutoSyncWorker();
+    await buildCoreThread();
     await cp(
       path.join(rootDir, "node_modules", "libbitsub", "pkg", "libbitsub_bg.wasm"),
       path.join(distDir, "assets", "libs", "libbitsub_bg.wasm")
@@ -1368,6 +1456,14 @@ async function runBuild() {
 
     // js bundle processing (final step to ensure all transformations are applied correctly and we end up with a single, minified bundle file)
     await buildBundle();
+    if (!debugBundle) {
+      const chunkFolder = path.join(distDir, "chunks");
+      await readOnce([
+        path.join(distDir, "core-js.bundle.js"),
+        path.join(distDir, "app.bundle.js"),
+        ...(await readdir(chunkFolder)).map((name) => path.join(chunkFolder, name))
+      ]);
+    }
     await buildLegacyBundle();
 
     const sourceIndex = await readFile(path.join(rootDir, "index.html"), "utf8");

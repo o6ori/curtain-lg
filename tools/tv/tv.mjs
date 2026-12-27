@@ -106,6 +106,7 @@ export async function openTv(engine, outDir, { dist = process.env.DIST || path.j
   let id = 0;
   const pending = new Map();
   const logs = [];
+  const heard = [];
   let answerOutside = null;
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
@@ -114,6 +115,7 @@ export async function openTv(engine, outDir, { dist = process.env.DIST || path.j
       pending.delete(m.id);
       return m.error ? p[1](new Error(JSON.stringify(m.error))) : p[0](m.result);
     }
+    heard.forEach((hear) => hear(m));
     if (m.method === "Fetch.requestPaused") void answerOutside(m.params);
     if (m.method === "Network.requestIntercepted") void answerOutside(m.params);
     if (m.method === "Runtime.exceptionThrown")
@@ -180,6 +182,8 @@ export async function openTv(engine, outDir, { dist = process.env.DIST || path.j
     logs,
     requests,
     send,
+    /** Everything the browser tells by itself, for traces. */
+    onEvent: (hear) => heard.push(hear),
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     open: (p = "/") => send("Page.navigate", { url: base + p }),
     async js(code) {

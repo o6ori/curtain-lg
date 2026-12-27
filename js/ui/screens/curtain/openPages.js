@@ -2,7 +2,7 @@
 import { tileParams } from "../../../core/shared/tileCatalog.js";
 import { requestAppExit } from "../../navigation/appExit.js";
 import { Router } from "../../navigation/routerState.js";
-import { openContinueWatching } from "./continueWatching.js";
+import { loadContinueWatching } from "../../navigation/lateParts.js";
 
 /** The collection of ServiceCards.kt. */
 const SERVICES = "streaming_services";
@@ -13,7 +13,7 @@ export function openTitle(item) {
     return Router.navigate("service", { service: item.id });
   if (item.type === "folder")
     return Router.navigate("catalogSeeAll", tileParams(item.collection, item.folder));
-  if (item.entry) return openContinueWatching(item.entry);
+  if (item.entry) return loadContinueWatching().then((part) => part.open(item.entry));
   return Router.navigate("detail", {
     itemId: item.id,
     itemType: item.type,
