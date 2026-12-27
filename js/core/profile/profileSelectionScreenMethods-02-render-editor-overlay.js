@@ -99,17 +99,14 @@ export function createProfileSelectionScreenMethods02() {
 
                   <div class="profile-editor-preview-name${String(this.editorState.name || "").trim() ? "" : " is-placeholder"}" data-role="editor-preview-name">${escapeHtml(previewName)}</div>
 
-                  <label class="profile-editor-field-shell">
-                    <span class="sr-only">${escapeHtml(t("profile_name_placeholder", {}, "Profile name"))}</span>
-                    <input class="profile-editor-name-input profile-overlay-focusable"
-                           type="text"
-                           maxlength="20"
-                           value="${escapeHtml(this.editorState.name || "")}"
-                           placeholder="${escapeHtml(t("profile_name_placeholder", {}, "Profile name"))}"
-                           data-role="editor-name-input"
-                           data-focus-key="editor:name"
-                           tabindex="0"/>
-                  </label>
+                  <div class="profile-editor-field-shell">
+                    <div class="profile-editor-name-input profile-overlay-focusable" role="button" data-focus-key="editor:name" tabindex="0">
+                      <span class="profile-editor-name-text${this.editorState.name ? "" : " is-placeholder"}" data-role="editor-name-text">${escapeHtml(this.editorState.name || t("profile_name_placeholder", {}, "Profile name"))}</span>
+                      <input type="text" maxlength="20" autocomplete="off" tabindex="-1" data-role="editor-name-input"
+                             value="${escapeHtml(this.editorState.name || "")}"
+                             aria-label="${escapeHtml(t("profile_name_placeholder", {}, "Profile name"))}"/>
+                    </div>
+                  </div>
 
                   ${
                     this.editorState.mode === "create" && this.getVisibleProfiles().length > 0

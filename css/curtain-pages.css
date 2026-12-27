@@ -271,6 +271,17 @@
 .phone-dialog-code { width: calc(360 * var(--cp)); height: calc(360 * var(--cp)); border-radius: calc(16 * var(--cp)); }
 .phone-dialog ~ .nuvio-dialog-actions .nuvio-dialog-button-label { text-align: center; }
 
+/* The profile's name: a box the remote goes over, with the field for the keyboard in it. */
+div.profile-editor-name-input { position: relative; display: flex; align-items: center; box-sizing: border-box; overflow: hidden; }
+.profile-editor-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-editor-name-text.is-placeholder { opacity: 0.6; }
+.profile-editor-name-input input {
+  position: absolute; top: 0; left: 0; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: inherit; border: 0; outline: 0; background: transparent; box-shadow: none; color: inherit;
+  font: inherit; text-align: inherit; opacity: 0; pointer-events: none;
+}
+.profile-editor-name-input.is-typing input { opacity: 1; }
+.profile-editor-name-input.is-typing .profile-editor-name-text { visibility: hidden; }
+
 /* The profile's own picture. */
 .profile-editor-photo-pane { align-items: center; justify-content: center; }
 .profile-editor-photo-pane > * + * { margin-top: calc(24 * var(--cp)); }

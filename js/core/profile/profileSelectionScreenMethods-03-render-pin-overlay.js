@@ -2,7 +2,7 @@ import { TypeOnOk } from "../../ui/components/typeOnOk.js";
 import * as internals from "./profileSelectionScreen.js";
 
 export function createProfileSelectionScreenMethods03() {
-  const { PROFILE_PIN_TEXT, getDefaultProfileColor, escapeHtml, centerAvatarRowInScrollContainer, findNearestByHorizontalCenter } =
+  const { PROFILE_PIN_TEXT, t, getDefaultProfileColor, escapeHtml, centerAvatarRowInScrollContainer, findNearestByHorizontalCenter } =
     internals;
 
   return {
@@ -107,14 +107,16 @@ export function createProfileSelectionScreenMethods03() {
 
       const nameInput = this.container.querySelector("[data-role='editor-name-input']");
       if (nameInput) {
-        TypeOnOk.prepare(nameInput);
-        nameInput.addEventListener("click", () => TypeOnOk.start(nameInput));
+        const shown = this.container.querySelector("[data-role='editor-name-text']");
+        TypeOnOk.prepare(this.container.querySelector("[data-focus-key='editor:name']"), nameInput);
         nameInput.addEventListener("input", (event) => {
           const nextValue = String(event.target?.value || "").slice(0, 20);
           this.editorState.name = nextValue;
           if (event.target.value !== nextValue) {
             event.target.value = nextValue;
           }
+          shown.textContent = nextValue || t("profile_name_placeholder", {}, "Profile name");
+          shown.classList.toggle("is-placeholder", !nextValue);
           this.syncEditorPreview();
         });
       }
