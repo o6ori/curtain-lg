@@ -2,6 +2,10 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.3.1
+
+- In the profile editor, the keyboard for the name opens only when you press OK, so Up and Down always work.
+
 ## 0.3.0
 
 - A profile can have your own picture. Choose a photo on your phone, move it in the circle and send it to the TV. It stays on that TV.

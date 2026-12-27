@@ -1,3 +1,4 @@
+import { TypeOnOk } from "../../ui/components/typeOnOk.js";
 import * as internals from "./profileSelectionScreen.js";
 import { askProfilePhoto } from "./profilePhoto.js";
 import { ProfileGuard } from "./profileGuard.js";
@@ -272,6 +273,12 @@ export function createProfileSelectionScreenMethods07() {
         const isEditorOverlay = overlayRoot.dataset.overlayRoot === "editor";
         const overlaySelector = isEditorOverlay ? ".profile-overlay-focusable:not(.is-disabled)" : ".profile-dialog-button";
 
+        const field = isEditorOverlay && overlayRoot.querySelector(".profile-editor-name-input.focused");
+        if (field && TypeOnOk.key(field, code)) {
+          if (code === 13) event?.preventDefault?.();
+          return;
+        }
+
         if (
           (isEditorOverlay && this.moveEditorFocus(event, overlayRoot)) ||
           (!isEditorOverlay && ScreenUtils.handleDpadNavigation(event, overlayRoot, overlaySelector))
@@ -339,7 +346,7 @@ export function createProfileSelectionScreenMethods07() {
         return true;
       }
       if (this.editorState) {
-        this.closeEditor();
+        if (!TypeOnOk.stop()) this.closeEditor();
         return true;
       }
       if (this.managesHere) {

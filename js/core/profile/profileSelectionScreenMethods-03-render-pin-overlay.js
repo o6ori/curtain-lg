@@ -1,3 +1,4 @@
+import { TypeOnOk } from "../../ui/components/typeOnOk.js";
 import * as internals from "./profileSelectionScreen.js";
 
 export function createProfileSelectionScreenMethods03() {
@@ -106,6 +107,8 @@ export function createProfileSelectionScreenMethods03() {
 
       const nameInput = this.container.querySelector("[data-role='editor-name-input']");
       if (nameInput) {
+        TypeOnOk.prepare(nameInput);
+        nameInput.addEventListener("click", () => TypeOnOk.start(nameInput));
         nameInput.addEventListener("input", (event) => {
           const nextValue = String(event.target?.value || "").slice(0, 20);
           this.editorState.name = nextValue;
