@@ -1,13 +1,12 @@
 // The first start of a new TV: the welcome page, the code, a phone that types keys and an addon, then Home.
-import { createRequire } from "node:module";
+// It uses the helpers of the packaged app: `npm run package:webos` first. SERVICE_NODE is the Node to run them with.
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { options as curtain } from "./curtain.mjs";
 
-const { createPluginHttpServer } = createRequire(import.meta.url)("../../services/plugin-http.cjs");
-const PORT = 2721;
-const health = { returnValue: true, protocolVersion: 1, serviceVersion: 1, runtimeVersion: "test", quickjsVersion: "test", workerSupport: true, maxConcurrency: 1, memoryTier: "bounded", jsPluginCapability: true, networkBoundary: true, port: PORT };
+const BUS = 2790;
 export const options = {
-  // The TV's own bus answers for the helper; the helper itself is the real one.
-  init: `window.PalmServiceBridge=function(){this.call=(url)=>setTimeout(()=>this.onservicecallback(JSON.stringify(/plugin\\.service\\/ping/.test(url)?${JSON.stringify(health)}:{returnValue:false,errorText:"test"})),5);this.cancel=()=>{}};`,
+  init: `window.PalmServiceBridge=function(){this.call=(url,body)=>{const part=url.match(/^luna:\\/\\/(.*)$/)[1];fetch("http://127.0.0.1:${BUS}/"+part,{method:"POST",body}).then((r)=>r.text()).then((text)=>this.onservicecallback(text))};this.cancel=()=>{}};`,
   outside(url) {
     if (url.includes("/3/configuration")) return { type: "application/json", body: "{}" };
     return curtain.outside(url);
@@ -15,8 +14,8 @@ export const options = {
 };
 
 export default async (tv) => {
-  const helper = createPluginHttpServer({ port: PORT });
-  if (!helper.listening) await new Promise((resolve) => helper.listen(PORT, "127.0.0.1", resolve));
+  const helpers = spawn(process.env.SERVICE_NODE || process.execPath, [fileURLToPath(new URL("helpers.cjs", import.meta.url)), String(BUS)], { stdio: ["ignore", "pipe", "inherit"] });
+  await new Promise((resolve) => helpers.stdout.once("data", (line) => resolve(console.log("helpers:", String(line).trim()))));
   try {
     await tv.open();
     await tv.until("document.querySelector('.su-row.on')", 20000);
@@ -55,7 +54,6 @@ export default async (tv) => {
     await tv.shot("s6-home");
     console.log(await tv.js("location.hash+' '+document.querySelectorAll('.cp-card.drawn').length+' cards'"));
   } finally {
-    helper.close();
-    helper.closeAllConnections?.();
+    helpers.kill();
   }
 };

@@ -17,6 +17,7 @@ const cacheDir = path.join(rootDir, ".cache");
 const stagingDir = path.join(cacheDir, "webos-package");
 const appStageDir = path.join(stagingDir, "app");
 const serviceStageDir = path.join(stagingDir, "tv.curtain.app.service");
+const pluginServiceStageDir = path.join(stagingDir, "tv.curtain.app.plugin.service");
 
 const appName = "Curtain";
 // LG recommends uploading two packages: 1920x1080 for UHD models and 1280x720
@@ -24,7 +25,9 @@ const appName = "Curtain";
 const DEFAULT_RESOLUTION = "1920x1080";
 const SUPPORTED_RESOLUTIONS = new Set([DEFAULT_RESOLUTION, "1280x720"]);
 const webOsServiceId = "tv.curtain.app.service";
+const webOsPluginServiceId = "tv.curtain.app.plugin.service";
 const webOsServiceSourceDir = path.join(rootDir, "services", "webos");
+const webOsPluginServiceSourceDir = path.join(rootDir, "services", "webos", "plugin");
 const webOsRuntimeScriptPath = "assets/libs/webOSTV.js";
 
 async function assertDistExists() {
@@ -180,6 +183,7 @@ function buildWebOsIndexHtml({ webOsScriptPath = "" } = {}) {
   <script src="boot-guard.js"></script>
   <script>window.NuvioBootGuard.writeCoreJsScript(false);</script>
   <script>window.__NUVIO_PLATFORM__ = "webos";</script>
+  <script>window.__NUVIO_WEBOS_PLUGIN_SERVICE_ENABLED__ = true; window.__NUVIO_WEBOS_PLUGIN_SERVICE_ID__ = "${webOsPluginServiceId}";</script>
   <script src="nuvio.env.js"></script>
 ${webOsScriptTag}  <script>
     window.NuvioBootGuard.runCompatibilityGate(${compatibilityOptions}, function startNuvioApp() {
@@ -218,7 +222,7 @@ async function stageApp(resolution) {
   appInfo.resolution = resolution;
   appInfo.icon = "icon.png";
   appInfo.largeIcon = "largeIcon.png";
-  appInfo.services = [webOsServiceId];
+  appInfo.services = [webOsServiceId, webOsPluginServiceId];
   validateWebOsAppInfo(appInfo);
   await writeFile(appInfoPath, `${JSON.stringify(appInfo, null, 2)}\n`, "utf8");
 
@@ -308,6 +312,39 @@ async function stageService() {
   });
 }
 
+async function stagePluginService() {
+  const packageJsonPath = path.join(webOsPluginServiceSourceDir, "package.json");
+  const servicesManifestPath = path.join(webOsPluginServiceSourceDir, "services.json");
+  const packageJson = JSON.parse(await readFile(packageJsonPath, "utf8"));
+  const servicesManifest = JSON.parse(await readFile(servicesManifestPath, "utf8"));
+  validateWebOsServiceManifest(servicesManifest, webOsPluginServiceId);
+
+  await mkdir(path.join(pluginServiceStageDir, "src"), { recursive: true });
+  await Promise.all([
+    writeFile(
+      path.join(pluginServiceStageDir, "package.json"),
+      `${JSON.stringify(packageJson, null, 2)}\n`,
+      "utf8"
+    ),
+    writeFile(
+      path.join(pluginServiceStageDir, "services.json"),
+      `${JSON.stringify(servicesManifest, null, 2)}\n`,
+      "utf8"
+    )
+  ]);
+
+  await build({
+    entryPoints: [path.join(webOsPluginServiceSourceDir, "src", "index.js")],
+    outfile: path.join(pluginServiceStageDir, "src", "index.js"),
+    bundle: true,
+    platform: "node",
+    format: "cjs",
+    target: [`node${compatibilityPolicy.webOsServiceNodeVersion}`],
+    external: ["webos-service"],
+    logLevel: "silent"
+  });
+}
+
 function readRequestedResolution() {
   const argument = process.argv.find((value) => value.startsWith("--resolution="));
   const requested = String(
@@ -330,7 +367,7 @@ async function packageWebOs(resolution) {
   console.log(`staging webOS package files (${resolution})...`);
   await rm(stagingDir, { recursive: true, force: true });
   await mkdir(stagingDir, { recursive: true });
-  await Promise.all([stageApp(resolution), stageService()]);
+  await Promise.all([stageApp(resolution), stageService(), stagePluginService()]);
 
   console.log("creating webOS IPK...");
   const { version } = await readAppMetadata();
@@ -347,6 +384,7 @@ async function packageWebOs(resolution) {
     await runWebOsToolsBinary("ares-package", [
       appStageDir,
       serviceStageDir,
+      pluginServiceStageDir,
       "--outdir",
       outputDir
     ]);
