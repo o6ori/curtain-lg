@@ -3118,7 +3118,7 @@
     <string name="audio_trailer_delay_sub">Delay before trailer playback starts</string>
     <string name="sub_secondary_lang_sub">Fallback language when the preferred language is unavailable</string>
     <string name="debrid_selection_count_value">{{count}} selected</string>
-    <string name="trakt_manual_code_description">A manual activation code will be shown here. No QR code is required.</string>
+    <string name="trakt_manual_code_description">You will get a code to enter on Trakt\'s page.</string>
     <string name="licenses_attributions_simkl_body">Curtain connects to Simkl for account authentication, watchlists, watched history, playback progress, and scrobbling. Movie, TV, and anime tracking data is provided by Simkl. Curtain is not affiliated with or endorsed by Simkl.</string>
     <string name="licenses_attributions_simkl_title">Simkl</string>
     <string name="licenses_attributions_premiumize_title">Premiumize</string>
@@ -4533,8 +4533,8 @@
     <string name="private_viewing_title">Private viewing</string>
     <string name="private_viewing_subtitle">While this is on, nothing you watch or search for is saved on this TV or sent to a tracker. It stays on for this profile until you turn it off.</string>
     <string name="private_viewing_mark">Private</string>
-    <string name="trakt_missing_credentials">Not set up yet. Open Settings, Set up from your phone, and paste the app\'s Trakt id there.</string>
-    <string name="simkl_missing_credentials">Not set up yet. Open Settings, Set up from your phone, and paste the app\'s Simkl id there.</string>
+    <string name="trakt_missing_credentials">Trakt asks for a free id once. Press OK to add it with your phone.</string>
+    <string name="simkl_missing_credentials">Simkl asks for a free id once. Press OK to add it with your phone.</string>
     <string name="sign_in_title">Sign in to Curtain</string>
     <string name="sign_in_body">Your profiles, your list and where you stopped watching follow you to every TV you sign in on. Your keys and links stay on this TV.</string>
     <string name="sign_in_scan">Scan with your phone\u2019s camera</string>
@@ -4713,5 +4713,7 @@
     <string name="lg_addons_phone_on">Turn on</string>
     <string name="lg_addons_phone_off">Turn off</string>
     <string name="lg_addons_reach">Not reachable</string>
+    <string name="lg_tracker_title">Connect %1$s</string>
+    <string name="lg_tracker_body">%1$s asks for a free id once. Your phone shows where to get it. The sign-in code then follows on this TV.</string>
     <string name="lg_addons_added">%1$s was added</string>
 </resources>

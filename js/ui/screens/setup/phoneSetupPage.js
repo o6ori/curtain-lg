@@ -83,7 +83,7 @@ refresh().catch(() => {});`;
 
 const link = (address) => `<p><a href="https://${address}" target="_blank" rel="noreferrer">${address}</a></p>`;
 
-/** [sections] says which parts there are, in this order: services, links (or addons, to change them too), sports, games, tmdb, scores, warnings, trackers, anilist. */
+/** [sections] says which parts there are, in this order: services, links (or addons, to change them too), sports, games, tmdb, scores, warnings, trackers (or trakt or simkl alone), anilist. */
 export function buildPhoneSetupPage({ t, locale, sections }) {
   const s = (key) => h(t(key));
   const field = (id, label, button, secret) => `
@@ -93,6 +93,10 @@ export function buildPhoneSetupPage({ t, locale, sections }) {
 <p class="note" id="${id}-note" role="status"></p>`;
   const card = (name, content) => `<section><h2>${s(`setup_web_${name}`)}</h2><p>${s(`setup_web_${name}_body`)}</p>${content}</section>`;
   const key = (name, before = "") => card(name, before + field(name, "setup_web_key", "setup_web_save", true));
+  const trakt =
+    `<h3>Trakt</h3><p>${s("setup_web_trakt_body")}</p>${link("app.trakt.tv/settings/apps/api")}<p>${s("setup_web_redirect")} <code>urn:ietf:wg:oauth:2.0:oob</code></p>` +
+    field("trakt", "setup_web_client_id", "setup_web_save", true);
+  const simkl = `<h3>Simkl</h3><p>${s("setup_web_simkl_body")}</p>${link("simkl.com/settings/developer/new/")}` + field("simkl", "setup_web_client_id", "setup_web_save", true);
   const cards = {
     services: () =>
       card("services", `<label for="service">${s("setup_web_service")}</label><select id="service"></select>` + field("key", "setup_web_key", "setup_web_connect", true)),
@@ -104,14 +108,9 @@ export function buildPhoneSetupPage({ t, locale, sections }) {
     scores: () => key("scores"),
     warnings: () => key("warnings"),
     pin: () => card("pin", field("pin", "setup_web_key", "setup_web_pin_remove", true)),
-    trackers: () =>
-      card(
-        "trackers",
-        `<h3>Trakt</h3><p>${s("setup_web_trakt_body")}</p>${link("app.trakt.tv/settings/apps/api")}<p>${s("setup_web_redirect")} <code>urn:ietf:wg:oauth:2.0:oob</code></p>` +
-          field("trakt", "setup_web_client_id", "setup_web_save", true) +
-          `<h3>Simkl</h3><p>${s("setup_web_simkl_body")}</p>${link("simkl.com/settings/developer/new/")}` +
-          field("simkl", "setup_web_client_id", "setup_web_save", true)
-      ),
+    trackers: () => card("trackers", trakt + simkl),
+    trakt: () => `<section>${trakt}</section>`,
+    simkl: () => `<section>${simkl}</section>`,
     anilist: () =>
       card(
         "anilist",

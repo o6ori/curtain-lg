@@ -14,7 +14,6 @@ export function createMetaDetailsScreenMethods04() {
     traktRequestJson,
     TraktAuthService,
     TRAKT_API_URL,
-    TRAKT_CLIENT_ID,
     TRAKT_COMMENTS_LIMIT,
     t,
     isDetailProgressCompleted,
@@ -166,7 +165,7 @@ export function createMetaDetailsScreenMethods04() {
       };
     },
     async fetchTraktCommentsPage(page = 1, { target = this.resolveTraktCommentsTarget(this.meta), signal = null } = {}) {
-      if (!target || !TRAKT_CLIENT_ID) {
+      if (!target || !internals.TRAKT_CLIENT_ID) {
         return { items: [], page: 0, pageCount: 0 };
       }
       const token = await TraktAuthService.getValidAccessToken().catch(() => null);
@@ -181,7 +180,7 @@ export function createMetaDetailsScreenMethods04() {
         headers: {
           "Content-Type": "application/json",
           "trakt-api-version": "2",
-          "trakt-api-key": TRAKT_CLIENT_ID,
+          "trakt-api-key": internals.TRAKT_CLIENT_ID,
           Authorization: `Bearer ${token}`
         }
       });

@@ -2,6 +2,10 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.2.3
+
+- Connecting Trakt or Simkl for the first time opens your phone for the id they ask for, then goes on to the sign-in code by itself.
+
 ## 0.2.2
 
 - The add-ons page is the Fire TV app's: type an address, see what is installed, switch it off, move it or remove it. Managing from your phone opens Curtain's own page.

@@ -1,6 +1,6 @@
 /**
  * The ids Trakt and Simkl know this app by, typed on the phone page (TrackerApps.kt). None are built in; without one,
- * that service cannot be signed in to and says so. Read once when the app starts, so a new one needs a restart.
+ * that service cannot be signed in to and says so. config.js holds the ones in use.
  */
 import { LocalStore } from "../../core/storage/localStore.js";
 

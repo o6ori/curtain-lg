@@ -9,6 +9,7 @@ import { watchProgressRepository } from "../../../data/repository/watchProgressR
 import { requestTraktRefreshAfterWatchAction } from "../../../data/repository/traktActivityRefreshState.js";
 import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
+import { TrackerSignIn } from "../../../core/tracking/trackerSignIn.js";
 import { TrackingRatings } from "../../../core/tracking/trackingRatings.js";
 import {
   SimklAnimeIdPreference,
@@ -154,6 +155,7 @@ export function createTrackingSettingsMethods() {
     },
 
     async startTraktDeviceAuth() {
+      if (!TraktAuthService.hasRequiredCredentials()) return void Router.navigate("phoneSetup", { tracker: "trakt" });
       const profileId = ProfileManager.getActiveProfileId();
       const generation = this.trackingWorkGeneration || 0;
       const current = () =>
@@ -189,6 +191,17 @@ export function createTrackingSettingsMethods() {
           await this.render({ refreshModel: false });
         }
       }
+    },
+
+    /** Goes on where the phone page left off. */
+    async signInToTrackerNext() {
+      const service = TrackerSignIn.wanted;
+      TrackerSignIn.wanted = null;
+      if (!service || !isTrackingActive(this)) return;
+      this.focusZone = "content";
+      this.expandedProvider = service;
+      await this.actionMap.get(`tracking:${service}Connect`)?.();
+      if (isTrackingActive(this)) await this.render({ refreshModel: false });
     },
 
     async loadTraktStats(forceRefresh = false) {
@@ -265,6 +278,7 @@ export function createTrackingSettingsMethods() {
       ];
 
       const startSimklPinAuth = async () => {
+        if (!SimklAuthService.hasRequiredCredentials()) return void Router.navigate("phoneSetup", { tracker: "simkl" });
         this.simklErrorMessage = null;
         this.expandedProvider = "simkl";
         try {

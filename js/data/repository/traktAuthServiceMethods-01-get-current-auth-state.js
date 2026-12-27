@@ -30,7 +30,6 @@ export function countTraktWatchedStats(watchedMovies = [], watchedShows = []) {
 
 export function createTraktAuthServiceMethods01() {
   const {
-    TRAKT_CLIENT_ID,
     TRAKT_CLIENT_SECRET,
     TRAKT_REDIRECT_URI,
     AuthManager,
@@ -87,7 +86,7 @@ export function createTraktAuthServiceMethods01() {
       const requestSignal = AuthManager.getSessionSignal?.() || null;
       let { response, payload } = await requestJson("/oauth/device/code", {
         method: "POST",
-        body: { client_id: TRAKT_CLIENT_ID },
+        body: { client_id: internals.TRAKT_CLIENT_ID },
         signal: requestSignal
       });
 
@@ -97,7 +96,7 @@ export function createTraktAuthServiceMethods01() {
           await sleep(retryAfterSeconds * 1000, requestSignal);
           ({ response, payload } = await requestJson("/oauth/device/code", {
             method: "POST",
-            body: { client_id: TRAKT_CLIENT_ID },
+            body: { client_id: internals.TRAKT_CLIENT_ID },
             signal: requestSignal
           }));
         }
@@ -132,7 +131,7 @@ export function createTraktAuthServiceMethods01() {
         method: "POST",
         body: {
           code: state.deviceCode,
-          client_id: TRAKT_CLIENT_ID,
+          client_id: internals.TRAKT_CLIENT_ID,
           ...SECRET
         }
       });
@@ -195,7 +194,7 @@ export function createTraktAuthServiceMethods01() {
           method: "POST",
           body: {
             refresh_token: state.refreshToken,
-            client_id: TRAKT_CLIENT_ID,
+            client_id: internals.TRAKT_CLIENT_ID,
             ...SECRET,
             redirect_uri: TRAKT_REDIRECT_URI || "urn:ietf:wg:oauth:2.0:oob",
             grant_type: "refresh_token"
@@ -245,7 +244,7 @@ export function createTraktAuthServiceMethods01() {
             method: "POST",
             body: {
               token: state.accessToken,
-              client_id: TRAKT_CLIENT_ID,
+              client_id: internals.TRAKT_CLIENT_ID,
               ...SECRET
             }
           });

@@ -47,6 +47,25 @@ export default async (tv) => {
     await tv.wait(3500);
     await openSettings(tv, "trakt");
     await shows("without ids nothing is connected", /AniList.{0,120}Not connected/);
+    // Trakt without an id: the phone page for it, then the code by itself.
+    await press("tracking:trakt");
+    await tv.until("document.querySelector('.su-code')", 15000);
+    await tv.shot("t0-trakt-id");
+    const first = await tv.js("document.querySelector('.su-address').textContent");
+    const only = await (await fetch(first)).text();
+    check("the phone asks for Trakt alone", /id="trakt"/.test(only) && !/id="simkl"/.test(only) && !/id="tmdb"/.test(only), only.length);
+    const taken = await (await fetch(new URL("api/trakt", first), { method: "POST", body: JSON.stringify({ value: ID }) })).text();
+    check("the id is taken", /SAVED/.test(taken), taken);
+    await shows("Trakt's code follows by itself", /TRAKT123/, 15000);
+    await tv.wait(800);
+    await tv.shot("t0-trakt-code");
+    check("the remote stands on Cancel", /traktCancel/.test(await tv.js("(document.querySelector('.settings-content-focusable.focused')||{dataset:{}}).dataset.focusKey")), "");
+    await press("tracking:traktCancel");
+    await press("tracking:simkl");
+    await tv.until("document.querySelector('.su-code')", 15000);
+    await tv.key("back");
+    await tv.wait(1500);
+    await shows("back without an id is Tracking again", /Simkl/);
     await press("tracking:anilist");
     await shows("how to connect", /phone/i);
     await tv.shot("t1-anilist-how");

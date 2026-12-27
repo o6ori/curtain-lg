@@ -11,6 +11,7 @@ import { MdbListSettingsStore } from "../../../data/local/mdbListSettingsStore.j
 import { TmdbKeyStore } from "../../../data/local/tmdbKeyStore.js";
 import { TrackerAppStore } from "../../../data/local/trackerAppStore.js";
 import { AniListService } from "../../../data/repository/aniListService.js";
+import { readTrackerIds } from "../../../config.js";
 import { addonList, changeAddon } from "../../../data/repository/addonList.js";
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 
@@ -113,7 +114,8 @@ export function createPhoneSetup({ tell, askAddon, play, forgottenPinOf = null }
       const answer = await answers("https://api.trakt.tv/genres/movies", { "trakt-api-key": value, "trakt-api-version": "2" });
       if (answer !== "SAVED") return answer;
       TrackerAppStore.save("trakt", value);
-      tell({ word: "tracker", name: "Trakt", restart: true });
+      readTrackerIds();
+      tell({ word: "tracker", name: "Trakt" });
       return answer;
     },
 
@@ -124,7 +126,8 @@ export function createPhoneSetup({ tell, askAddon, play, forgottenPinOf = null }
       const body = response.ok ? await response.json().catch(() => null) : null;
       if (body?.result !== "OK") return "REFUSED";
       TrackerAppStore.save("simkl", value);
-      tell({ word: "tracker", name: "Simkl", restart: true });
+      readTrackerIds();
+      tell({ word: "tracker", name: "Simkl" });
       return "SAVED";
     },
 

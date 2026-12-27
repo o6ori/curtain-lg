@@ -139,6 +139,7 @@ export function createSettingsScreenMethods01() {
       if (!this.isMounted || mountToken !== this.settingsMountToken || (Router?.getCurrent && Router.getCurrent() !== "settings")) {
         return;
       }
+      void this.signInToTrackerNext?.();
       this.memberAccessUnsubscribe = MemberAccessRepository.subscribe((access) => {
         if (!this.isMounted || !this.model) return;
         const previous = this.model.memberAccess || {};

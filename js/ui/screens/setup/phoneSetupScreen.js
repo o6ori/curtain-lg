@@ -1,6 +1,7 @@
 /** One code for the phone. The page behind it lives exactly as long as this page is in front. */
 import { startPhoneSession } from "../../../core/phone/phoneSession.js";
 import { I18n } from "../../../i18n/index.js";
+import { TrackerSignIn } from "../../../core/tracking/trackerSignIn.js";
 import { Router } from "../../navigation/routerState.js";
 import { createPhoneSetup, SECTIONS } from "./phoneSetup.js";
 import { buildPhoneSetupPage } from "./phoneSetupPage.js";
@@ -14,7 +15,8 @@ export const PhoneSetupScreen = {
 
   mount(params) {
     this.forgottenPinOf = params?.forgottenPinOf || null;
-    this.sections = this.forgottenPinOf ? ["pin"] : params?.addonsOnly ? ["addons"] : SECTIONS;
+    this.tracker = params?.tracker || null;
+    this.sections = this.forgottenPinOf ? ["pin"] : params?.addonsOnly ? ["addons"] : this.tracker ? [this.tracker] : SECTIONS;
     this.container = document.getElementById("phoneSetup");
     this.container.style.display = "block";
     this.page = new SetupPage();
@@ -41,7 +43,9 @@ export const PhoneSetupScreen = {
           tell: (news) => {
             this.restart = this.restart || Boolean(news.restart);
             this.news = [...this.news.filter((one) => one.word !== news.word || one.name !== news.name), news];
-            if (wanted()) this.show();
+            if (!wanted()) return;
+            this.show();
+            if (this.tracker) this.signInNext(visit);
           },
           askAddon: (addon) => new Promise((answer) => this.ask(addon, answer)),
           play: (url, title) => wanted() && Router.navigate("player", { streamUrl: url, playerTitle: title, itemTitle: title, itemType: "movie" })
@@ -53,6 +57,15 @@ export const PhoneSetupScreen = {
       this.problem = problem?.reason || "port";
     }
     if (wanted()) this.show();
+  },
+
+  /** Tracking goes on with the sign-in itself; the phone gets its answer first. */
+  signInNext(visit) {
+    setTimeout(() => {
+      if (this.open !== visit) return;
+      TrackerSignIn.wanted = this.tracker;
+      void this.done();
+    }, 1500);
   },
 
   /** An addon is only added once somebody at the TV says so. */
@@ -82,6 +95,11 @@ export const PhoneSetupScreen = {
       return;
     }
     const lines = [{ text: t(this.forgottenPinOf ? "setup_phone_pin_title" : "setup_phone_title"), kind: "title" }];
+    if (this.tracker) {
+      const name = this.tracker === "trakt" ? "Trakt" : "Simkl";
+      lines[0].text = t("lg_tracker_title", [name]);
+      lines.push({ text: t("lg_tracker_body", [name]) });
+    }
     if (this.forgottenPinOf) lines.push({ text: t("setup_phone_pin_body") });
     if (this.problem) lines.push({ text: t(this.problem === "network" ? "setup_phone_no_network" : "setup_phone_no_port") });
     else {
