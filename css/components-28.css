@@ -75,10 +75,182 @@
   color: var(--addons-text);
 }
 
+.addons-list {
+  width: 100%;
+  padding-bottom: 96px;
+}
+
+.addons-list .addons-large-row {
+  min-height: 112px;
+  margin-top: 24px;
+  border-radius: 24px;
+  cursor: pointer;
+}
+
+.addons-list h2,
+.addons-question h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 40px;
+  font-weight: 600;
+}
+
+.addons-install-card > p,
+.addons-question p {
+  margin: 16px 0 0;
+  font-size: 20px;
+  line-height: 28px;
+  color: var(--addons-text-secondary);
+}
+
+.addons-install-line {
+  display: flex;
+  margin-top: 20px;
+}
+
+.addons-field {
+  flex: 1;
+  min-width: 0;
+  margin-right: 24px;
+  padding: 0 24px;
+  border: 2px solid var(--addons-border);
+  border-radius: 16px;
+  background: var(--addons-bg);
+}
+
+.addons-field input {
+  width: 100%;
+  height: 72px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--addons-text);
+  font: inherit;
+  font-size: 26px;
+}
+
+.addons-field.focused {
+  border-color: var(--addons-focus-ring);
+}
+
+.addons-install {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  height: 76px;
+  padding: 0 32px;
+  border-radius: 16px;
+  background: var(--addons-elevated);
+  font-size: 26px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addons-install.focused,
+.addons-small.focused {
+  background: var(--addons-text);
+  color: var(--addons-bg);
+}
+
+.addons-list .addons-installed-title {
+  margin: 40px 0 0;
+}
+
 .addons-installed-card {
+  display: flex;
+  align-items: center;
+  margin-top: 24px;
+  padding: 28px 40px;
   border-radius: 24px;
   background: var(--addons-card);
-  padding: 40px;
+}
+
+.addons-installed-copy {
+  flex: 1;
+  min-width: 0;
+  margin-right: 32px;
+}
+
+.addons-installed-copy h3 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+}
+
+.addons-installed-copy p {
+  margin: 6px 0 0;
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.addons-installed-copy .addons-installed-state,
+.addons-installed-copy small {
+  font-size: 20px;
+  line-height: 28px;
+  color: var(--addons-text-secondary);
+}
+
+.addons-installed-state b {
+  font-weight: 600;
+}
+
+.addons-installed-state .ok {
+  color: #6fcf97;
+}
+
+.addons-installed-state .down {
+  color: var(--addons-error);
+}
+
+.addons-installed-actions {
+  display: flex;
+  align-items: center;
+}
+
+.addons-switch,
+.addons-small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  margin-left: 20px;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.addons-switch {
+  padding: 0 14px;
+}
+
+.addons-switch.focused {
+  box-shadow: inset 0 0 0 3px var(--addons-focus-ring);
+}
+
+.addons-small {
+  width: 88px;
+  background: var(--addons-elevated);
+}
+
+.addons-question {
+  width: 720px;
+  padding: 48px;
+  border-radius: 24px;
+  background: var(--addons-elevated);
+}
+
+.addons-question .addons-install {
+  flex: 1;
+  background: var(--addons-card);
+}
+
+.addons-question .addons-install:first-child {
+  margin-right: 24px;
+}
+
+.addons-question .addons-install.focused {
+  background: var(--addons-text);
 }
 
 .addons-qr-overlay {

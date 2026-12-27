@@ -1,16 +1,14 @@
 // The ids for Trakt and Simkl and AniList's code typed on the phone, each service's row in the settings, and private viewing.
-import { createRequire } from "node:module";
 import { options as curtain } from "./curtain.mjs";
-import { options as setup } from "./setup.mjs";
+import { openSettings } from "./settings.mjs";
+import { options as setup, startHelpers } from "./setup.mjs";
 
-const { createPluginHttpServer } = createRequire(import.meta.url)("../../services/plugin-http.cjs");
-const PORT = 2840 + (Number(process.argv[2]) % 40);
 const ID = "app-id-of-this-tv-000001";
 const TOKEN = "t".repeat(60);
 const json = (body, status = 200) => ({ type: "application/json", status, body: JSON.stringify(body) });
 
 export const options = {
-  init: `${setup.init.replace(/"port":\d+/, `"port":${PORT}`)};${curtain.init};localStorage.setItem("curtainFirstRun",'"over"');`,
+  init: `${setup.init};${curtain.init};localStorage.setItem("curtainFirstRun",'"over"');`,
   outside(url) {
     if (url.startsWith("https://api.trakt.tv/oauth/device/code")) return json({ device_code: "d", user_code: "TRAKT123", verification_url: "https://trakt.tv/activate", expires_in: 600, interval: 5 });
     if (url.startsWith("https://api.trakt.tv/oauth/device/token")) return json({}, 400);
@@ -23,8 +21,7 @@ export const options = {
 };
 
 export default async (tv) => {
-  const helper = createPluginHttpServer({ port: PORT });
-  if (!helper.listening) await new Promise((resolve) => helper.listen(PORT, "127.0.0.1", resolve));
+  const helpers = await startHelpers();
   const wrong = [];
   const check = (name, right, now) => {
     if (!right) wrong.push(name);
@@ -45,18 +42,10 @@ export default async (tv) => {
     check(`there is ${key}`, there, there);
     await tv.wait(700);
   };
-  const settings = async (section) => {
-    for (let i = 0; i < 6 && !(await tv.js("!!document.querySelector('.cp-menu-item.focused')")); i += 1) await tv.key("up", 1, 250);
-    for (let i = 0; i < 8 && !(await tv.js("!!document.querySelector('.cp-menu-item.focused[data-route=settings]')")); i += 1) await tv.key("right", 1, 200);
-    await tv.key("ok");
-    await tv.until("document.querySelector('[data-section]')", 15000);
-    await tv.js(`document.querySelector('[data-section="${section}"]').click()`);
-    await tv.wait(900);
-  };
   try {
     await tv.open();
     await tv.wait(3500);
-    await settings("trakt");
+    await openSettings(tv, "trakt");
     await shows("without ids nothing is connected", /AniList.{0,120}Not connected/);
     await press("tracking:anilist");
     await shows("how to connect", /phone/i);
@@ -78,7 +67,7 @@ export default async (tv) => {
     await tv.shot("t2-news");
     await tv.key("ok");
     await tv.wait(5000);
-    await settings("trakt");
+    await openSettings(tv, "trakt");
     await shows("AniList is connected", /Signed in as mika|mika/);
     await tv.shot("t3-tracking");
     await press("tracking:trakt");
@@ -99,8 +88,7 @@ export default async (tv) => {
     check("the menu says so", await tv.js("[...document.querySelectorAll('.cp-private')].some(n=>n.offsetWidth)"), "");
     await tv.shot("t7-menu");
   } finally {
-    helper.close();
-    helper.closeAllConnections?.();
+    helpers.kill();
   }
   if (wrong.length) throw new Error(`wrong: ${wrong.join(", ")}`);
 };

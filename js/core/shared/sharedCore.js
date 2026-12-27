@@ -23,6 +23,7 @@ const FOLDER = "assets/curtain/";
 const TELL_AFTER_MS = 300;
 
 let starting = null;
+let writeDown = async () => {};
 
 function loadScript(name) {
   return new Promise((resolve, reject) => {
@@ -137,6 +138,7 @@ async function start() {
     // Only the tests on a computer set this: a relay of their own instead of the public ones.
     relays: globalThis.__CURTAIN_TEST_RELAYS__
   });
+  writeDown = shelf.flush;
   delete globalThis.CurtainData;
   delete globalThis.CurtainTexts;
   document.addEventListener("visibilitychange", () => {
@@ -159,5 +161,8 @@ export const SharedCore = {
       });
     }
     return starting;
-  }
+  },
+
+  /** Once everything the shared code keeps is written down. */
+  saved: () => writeDown()
 };

@@ -49,6 +49,7 @@ Also add a free key from themoviedb.org on the phone page. It gives more rows, p
 
 ## Good to know
 
+- Add-ons are under Settings, Content & discovery. Backups, tracking and app updates are under Settings, More.
 - Hold OK on a card for more choices.
 - **Watch party** is in Settings and among the player's buttons. LG TVs and Fire TVs can be in the same party, each with their own source.
 - **Two games:** hold OK on a game to pick a second one. LG lets an app play one video at a time, so one game plays and OK switches to the other.

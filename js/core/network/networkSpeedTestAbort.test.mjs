@@ -134,6 +134,7 @@ test("SettingsScreen cleanup aborts running network speed tests and ignores late
     clearTimeout,
     cancelAnimationFrame: () => {},
     stopMdbListAuthorization: () => {},
+    closeForYouSettings: () => {},
     internals: {
       ScreenUtils: { hide() {} },
       LastPlaybackStore: { get: () => null },

@@ -1,3 +1,4 @@
+import { backToMore } from "./settingsMoreSection.js";
 import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./settingsScreenContext.js";
 import { allowDpadRepeat } from "../../navigation/dpadRepeatThrottle.js";
@@ -182,6 +183,10 @@ export function createSettingsScreenMethods14() {
         // Android IntegrationSettingsContent: Back from a provider page returns to the list.
         if (this.activeSection === "integration" && this.integrationView && this.integrationView !== "hub") {
           this.actionMap.get("integration:back")?.();
+          await this.render({ refreshModel: false });
+          return;
+        }
+        if (backToMore.call(this)) {
           await this.render({ refreshModel: false });
           return;
         }
@@ -415,6 +420,10 @@ export function createSettingsScreenMethods14() {
       }
       if (this.activeSection === "integration" && this.integrationView && this.integrationView !== "hub") {
         this.actionMap.get("integration:back")?.();
+        void this.render({ refreshModel: false });
+        return true;
+      }
+      if (backToMore.call(this)) {
         void this.render({ refreshModel: false });
         return true;
       }

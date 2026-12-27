@@ -1130,7 +1130,6 @@
     <string name="profile_pin_overlay_set_support">打开此个人资料前将需要此 PIN。</string>
     <string name="profile_pin_overlay_confirm_support">重新输入相同的 4 位数字以完成设置。</string>
     <string name="profile_pin_overlay_mismatch">PIN 码不匹配。请重新输入新的 PIN。</string>
-    <string name="profile_pin_overlay_forgot_hint">忘记 PIN？请从 nuvio 网站上的 Curtain 账户重置。</string>
     <string name="profile_pin_overlay_back_hint">按返回键取消</string>
     <string name="essential_addon_setup_title">设置扩展</string>
     <string name="essential_addon_setup_subtitle">安装一个扩展即可开始流式传输。您之后可以从「扩展」添加更多。</string>
@@ -1447,7 +1446,7 @@
     <string name="library_delete_subtitle">这将从 Trakt 移除该列表及其所有项目。</string>
     <string name="library_delete_confirm">删除</string>
     <string name="library_source_local">本地</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">CURTAIN</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_watchlist">观看列表</string>
     <string name="library_syncing_library">正在同步媒体库…</string>
@@ -2537,8 +2536,6 @@
 <string name="official_server_description">您将登出自定义服务器，应用将重启并连接到官方服务。</string>
 <string name="official_server_action">使用官方服务器</string>
 <string name="custom_server_error_invalid_url">请输入有效的 HTTP 或 HTTPS 后端网址。</string>
-<string name="custom_server_error_official_active">api.nuvio.tv 是官方服务器，且已被选中。</string>
-<string name="custom_server_error_official_available">api.nuvio.tv 是官方服务器。关闭此对话框并选择「使用官方服务器」以切换回去。</string>
 <string name="custom_server_error_connection">无法访问发现端点。请检查网址和服务器可用性。</string>
 <string name="custom_server_error_http">发现端点返回 HTTP %1$d。</string>
 <string name="custom_server_error_response_too_large">发现文档超出允许的大小。</string>

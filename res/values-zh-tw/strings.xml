@@ -35,8 +35,6 @@
 <string name="official_server_description">您將登出自訂伺服器，應用程式將重新啟動並連線到官方服務。</string>
 <string name="official_server_action">使用官方伺服器</string>
 <string name="custom_server_error_invalid_url">請輸入有效的 HTTP 或 HTTPS 後端網址。</string>
-<string name="custom_server_error_official_active">api.nuvio.tv 是官方伺服器，且已被選取。</string>
-<string name="custom_server_error_official_available">api.nuvio.tv 是官方伺服器。關閉此對話框並選擇「使用官方伺服器」以切換回去。</string>
 <string name="custom_server_error_connection">無法存取探索端點。請檢查網址和伺服器可用性。</string>
 <string name="custom_server_error_http">探索端點回傳 HTTP %1$d。</string>
 <string name="custom_server_error_response_too_large">探索文件超出允許的大小。</string>
@@ -1797,7 +1795,7 @@
     <string name="library_delete_subtitle">這將從 Trakt 移除該清單及其所有項目。</string>
     <string name="library_delete_confirm">刪除</string>
     <string name="library_source_local">本地</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">CURTAIN</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_source_saved">已儲存</string>
     <string name="library_source_cloud">雲端</string>
@@ -2811,7 +2809,6 @@
     <string name="trakt_more_like_this_source_dialog_subtitle">選擇詳情和播放後畫面上顯示的推薦來源。</string>
     <string name="profile_custom_avatar_web_panel_note">自訂頭像網址可從 Curtain 網頁面板配置。</string>
     <string name="profile_background_member_note">自訂背景網址可從 Curtain 網頁面板配置。</string>
-    <string name="profile_pin_overlay_forgot_hint">忘記 PIN？請從 nuvio 網站上的 Curtain 帳戶重設。</string>
     <string name="p2p_resolving_stream">解析 P2P 串流</string>
     <string name="debrid_service_degraded">Debrid 服務目前運作不順。請稍後再試，或選擇其他來源。</string>
     <string name="p2p_resolution_failed">無法啟動此種子串流。</string>

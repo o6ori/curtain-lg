@@ -1268,7 +1268,6 @@
     <string name="profile_pin_overlay_set_support">Este PIN será solicitado sempre que abrir este perfil.</string>
     <string name="profile_pin_overlay_confirm_support">Digite os mesmos 4 dígitos novamente para finalizar.</string>
     <string name="profile_pin_overlay_mismatch">Os PINs não coincidem. Tente novamente.</string>
-    <string name="profile_pin_overlay_forgot_hint">Esqueceu o PIN? Redefina-o pelo site do Curtain na sua conta.</string>
     <string name="profile_pin_overlay_back_hint">Pressione "Voltar" para cancelar.</string>
     <string name="essential_addon_setup_title">Configurar addon</string>
     <string name="essential_addon_setup_subtitle">Instale um addon para começar a assistir. Você pode adicionar mais depois em Addons.</string>
@@ -1605,7 +1604,7 @@
     <string name="library_delete_subtitle">Isso removerá a lista e todos os seus itens do Trakt.</string>
     <string name="library_delete_confirm">Excluir</string>
     <string name="library_source_local">LOCAL</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">CURTAIN</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_source_saved">Salvos</string>
     <string name="library_source_cloud">Nuvem</string>
@@ -2903,8 +2902,6 @@
 <string name="official_server_description">Você será desconectado do servidor personalizado e o app será reiniciado com o serviço oficial.</string>
 <string name="official_server_action">Usar servidor oficial</string>
 <string name="custom_server_error_invalid_url">Digite uma URL de Backend válida em HTTP ou HTTPS.</string>
-<string name="custom_server_error_official_active">api.nuvio.tv é o servidor oficial e já está selecionado.</string>
-<string name="custom_server_error_official_available">api.nuvio.tv é o servidor oficial. Feche este diálogo e escolha “Usar servidor oficial” para voltar.</string>
 <string name="custom_server_error_connection">Não foi possível alcançar o endpoint de descoberta. Verifique a URL e a disponibilidade do servidor.</string>
 <string name="custom_server_error_http">O endpoint de descoberta retornou HTTP %1$d.</string>
 <string name="custom_server_error_response_too_large">O documento de descoberta é maior do que o permitido.</string>

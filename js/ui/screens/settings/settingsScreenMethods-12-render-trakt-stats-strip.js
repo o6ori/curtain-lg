@@ -1,3 +1,8 @@
+import { renderBackupSection } from "./settingsBackupSection.js";
+import { renderForYouSection } from "./settingsForYouSection.js";
+import { renderMoreSection } from "./settingsMoreSection.js";
+import { renderReportSection } from "./settingsReportSection.js";
+import { menuEntryOf } from "./settingsScreenHelpers-03-clamp-subtitle-text-opacity.js";
 import { AppScope } from "../../../core/appScope.js";
 import {
   getUpdateState,
@@ -218,6 +223,10 @@ export function createSettingsScreenMethods12() {
       if (section.id === "playback") return this.renderPlaybackSection(model);
       if (section.id === "trakt") return this.renderTrackingSection();
       if (section.id === "advanced") return this.renderAdvancedSection(model);
+      if (section.id === "more") return renderMoreSection.call(this);
+      if (section.id === "forYou") return renderForYouSection.call(this);
+      if (section.id === "backup") return renderBackupSection.call(this);
+      if (section.id === "report") return renderReportSection.call(this);
       return this.renderAboutSection(model);
     },
     async render({ refreshModel = true, skipUnchangedContent = false, cacheOnly = false } = {}) {
@@ -238,11 +247,11 @@ export function createSettingsScreenMethods12() {
       if (!this.visibleSections.length) {
         this.visibleSections = [SECTION_META.find((item) => item.id === "appearance") || SECTION_META[0]];
       }
-      if (!this.visibleSections.some((section) => section.id === this.activeSection)) {
+      if (!this.visibleSections.some((section) => section.id === menuEntryOf(this.activeSection))) {
         this.setActiveSection(this.visibleSections[0]?.id || "appearance");
       }
       this.navIndex = clamp(
-        Number.isFinite(this.navIndex) ? this.navIndex : this.visibleSections.findIndex((item) => item.id === this.activeSection),
+        Number.isFinite(this.navIndex) ? this.navIndex : this.visibleSections.findIndex((item) => item.id === menuEntryOf(this.activeSection)),
         0,
         this.visibleSections.length - 1
       );
@@ -288,7 +297,7 @@ export function createSettingsScreenMethods12() {
         const navItems = canUpdateNavInPlace ? navSlot.querySelectorAll(".settings-nav-item") : null;
         if (navItems && navItems.length === this.visibleSections.length) {
           navItems.forEach((node, index) => {
-            const isSelected = this.visibleSections[index]?.id === this.activeSection;
+            const isSelected = this.visibleSections[index]?.id === menuEntryOf(this.activeSection);
             node.classList.toggle("selected", isSelected);
             node.setAttribute("aria-selected", isSelected ? "true" : "false");
           });

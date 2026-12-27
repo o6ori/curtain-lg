@@ -2,7 +2,7 @@
 import { h, pageDirAttrs } from "../settings/phonePages/phonePageHelpers.js";
 import { ANSWERS } from "./phoneSetupAnswers.js";
 
-const STYLE = `
+export const STYLE = `
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0b0b0d; color: #f5f5f7; line-height: 1.5; padding: 24px 16px 64px; }
 main { max-width: 560px; margin: 0 auto; display: grid; gap: 16px; }
@@ -17,6 +17,7 @@ button:disabled { opacity: .45; }
 :focus-visible { outline: 3px solid #7aa7ff; outline-offset: 2px; }
 ul { list-style: none; } li { padding: 10px 0; border-bottom: 1px solid #2a2a30; overflow-wrap: anywhere; }
 a { color: #9dbdff; }
+.small { display: flex; gap: 8px; } .small button { width: auto; flex: 1; margin-top: 8px; padding: 10px 6px; font-size: .9rem; background: #2a2a30; color: #f5f5f7; }
 .note { margin-top: 10px; min-height: 1.4em; color: #f5f5f7; }`;
 
 // Runs in the phone's browser. Every part posts to /api/<its name>.
@@ -30,6 +31,7 @@ async function ask(path, body) {
 }
 const row = (list, text) => { const li = document.createElement('li'); li.textContent = text; list.append(li); };
 async function refresh() {
+  if (el('manage')) await manage();
   const s = await ask('/api/state');
   if (el('service')) {
     const chosen = el('service').value; el('service').replaceChildren();
@@ -38,6 +40,23 @@ async function refresh() {
   }
   for (const [id, names] of Object.entries(s.lists || {})) if (el(id)) { el(id).replaceChildren(); names.forEach(x => row(el(id), x)); }
   s.saved.forEach(id => { if (el(id)) el(id).placeholder = words.keySaved; });
+}
+async function manage() {
+  const { addons } = await ask('/api/addons'); el('manage').replaceChildren();
+  addons.forEach((addon, at) => {
+    row(el('manage'), addon.name + (addon.on ? '' : ' (' + words.off + ')'));
+    const line = document.createElement('div'); line.className = 'small'; el('manage').lastChild.append(line);
+    [['up', words.up], [addon.on ? 'off' : 'on', addon.on ? words.turnOff : words.turnOn], ['remove', words.remove]].forEach(([change, text]) => {
+      const button = document.createElement('button'); button.textContent = text; button.disabled = change === 'up' && at === 0;
+      button.setAttribute('aria-label', text + ': ' + addon.name);
+      button.onclick = async () => {
+        if (change === 'remove' && !confirm(words.sure + ' ' + addon.name)) return;
+        line.querySelectorAll('button').forEach(b => b.disabled = true);
+        try { await ask('/api/addons', { at, name: addon.name, change }); await manage(); } catch (e) { say('link', 'closed'); }
+      };
+      line.append(button);
+    });
+  });
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function send(id) {
@@ -64,7 +83,7 @@ refresh().catch(() => {});`;
 
 const link = (address) => `<p><a href="https://${address}" target="_blank" rel="noreferrer">${address}</a></p>`;
 
-/** [sections] says which parts there are, in this order: services, links, sports, games, tmdb, scores, warnings, trackers, anilist. */
+/** [sections] says which parts there are, in this order: services, links (or addons, to change them too), sports, games, tmdb, scores, warnings, trackers, anilist. */
 export function buildPhoneSetupPage({ t, locale, sections }) {
   const s = (key) => h(t(key));
   const field = (id, label, button, secret) => `
@@ -78,6 +97,7 @@ export function buildPhoneSetupPage({ t, locale, sections }) {
     services: () =>
       card("services", `<label for="service">${s("setup_web_service")}</label><select id="service"></select>` + field("key", "setup_web_key", "setup_web_connect", true)),
     links: () => card("links", `<ul id="addons"></ul>${field("link", "setup_web_link", "setup_web_send", false)}`),
+    addons: () => card("links", field("link", "setup_web_link", "setup_web_send", false) + '<ul id="manage"></ul>'),
     sports: () => card("sports", `<ul id="sports-links"></ul>${field("sports", "setup_web_link", "setup_web_save", false)}`),
     games: () => key("games", link("highlightly.net/login")),
     tmdb: () => key("tmdb"),
@@ -107,7 +127,13 @@ export function buildPhoneSetupPage({ t, locale, sections }) {
       ["working", "setup_web_working"],
       ["closed", "setup_web_closed"],
       ["connected", "setup_web_connected"],
-      ["keySaved", "setup_web_key_saved"]
+      ["keySaved", "setup_web_key_saved"],
+      ["off", "addons_badge_disabled"],
+      ["up", "lg_addons_phone_up"],
+      ["turnOn", "lg_addons_phone_on"],
+      ["turnOff", "lg_addons_phone_off"],
+      ["remove", "lg_addons_phone_remove"],
+      ["sure", "addon_delete_confirm_title"]
     ].map(([word, name]) => [word, t(name)])
   );
   return `<!DOCTYPE html>

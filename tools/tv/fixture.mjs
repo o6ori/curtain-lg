@@ -56,6 +56,8 @@ export function fixture(url, req, res) {
     genres: ["Drama", "Mystery"],
     runtime: `${90 + n} min`
   });
+  if (p === "second/manifest.json")
+    return json({ id: "test.second", version: "2.1.0", name: "Second list", description: "Nothing in it", types: ["movie"], resources: ["catalog"], catalogs: [] });
   if (p === "manifest.json")
     return json({
       id: "test.fixture",

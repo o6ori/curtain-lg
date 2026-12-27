@@ -2,6 +2,12 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.2.2
+
+- The add-ons page is the Fire TV app's: type an address, see what is installed, switch it off, move it or remove it. Managing from your phone opens Curtain's own page.
+- Settings has More, as on Fire TV: For you, Tracking, Advanced, Backup and restore, Report a problem and About.
+- Backup and restore: copies on the TV, or a file on your phone.
+
 ## 0.2.1
 
 - Setting up from your phone works on the TV again: 0.2.0 was packed without the helper that shows the code.

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { askToClearTv, clearTvIfAsked } from "./clearTv.js";
+import { askToClearTv, askToRestore, clearTvIfAsked } from "./clearTv.js";
+import { copyAsText, copyFromText, makeCopy } from "./safetyCopy.js";
 
 function storageOf(values) {
   const map = new Map(Object.entries(values));
@@ -48,4 +49,39 @@ test("a TV that is switched off half way goes on with it", async () => {
   await assert.rejects(clearTvIfAsked(half, stuck));
   assert.equal(await clearTvIfAsked(storage, stuck), true);
   assert.equal(storage.getItem("debridSettings"), null);
+});
+
+const copies = async () => [{ at: 7, values: { profiles: "[1,2]", access_token: "theirs", nuvio_web_installation_id: "tv-9" }, databases: {} }];
+
+test("a copy takes the place of what is on the TV, not of the sign-in or the TV itself", async () => {
+  const storage = tv();
+  askToRestore(7, storage);
+  assert.equal(await clearTvIfAsked(storage, null, null, copies), true);
+  assert.deepEqual(storage.all(), { profiles: "[1,2]", access_token: "old", refresh_token: "old", appLocale: "nl", nuvio_web_installation_id: "tv-1" });
+});
+
+test("a TV that is switched off while a copy is put back goes on with it, still signed in", async () => {
+  const storage = tv();
+  askToRestore(7, storage);
+  const half = { ...storage, get length() { return storage.length; }, setItem: (key, value) => { if (key === "profiles") throw new Error("switched off"); storage.setItem(key, value); } };
+  await assert.rejects(clearTvIfAsked(half, null, null, copies));
+  assert.equal(await clearTvIfAsked(storage, null, null, copies), true);
+  assert.equal(storage.getItem("access_token"), "old");
+  assert.equal(storage.getItem("profiles"), "[1,2]");
+});
+
+test("a copy that is gone changes nothing", async () => {
+  const storage = tv();
+  askToRestore(8, storage);
+  assert.equal(await clearTvIfAsked(storage, null, null, copies), false);
+  assert.deepEqual(storage.all(), tv().all());
+});
+
+test("a copy goes through a phone as text, without the sign-in; another file is refused", async () => {
+  const copy = await makeCopy("asked for", tv(), null);
+  assert.equal(copy.values.access_token, undefined);
+  assert.equal(copy.values.debridSettings, "key");
+  assert.deepEqual(copyFromText(copyAsText(copy)), copy);
+  assert.equal(copyFromText('{"kind":"other"}'), null);
+  assert.equal(copyFromText("no json"), null);
 });

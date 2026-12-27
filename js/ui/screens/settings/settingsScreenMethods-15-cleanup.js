@@ -1,3 +1,4 @@
+import { closeForYouSettings } from "./settingsForYouSection.js";
 import { stopMdbListAuthorization } from "./settingsMdbListAccount.js";
 import * as internals from "./settingsScreenContext.js";
 
@@ -13,6 +14,7 @@ export function createSettingsScreenMethods15() {
       this.mediaServersView = null;
       this.mediaServerError = null;
       this.stopTrackingWork?.();
+      closeForYouSettings.call(this);
       this.networkSpeedTestAbortController?.abort?.();
       this.networkSpeedTestAbortController = null;
       this.streamSpeedTestAbortController?.abort?.();

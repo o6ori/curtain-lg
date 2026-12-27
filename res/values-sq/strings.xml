@@ -1423,7 +1423,6 @@
     <string name="profile_pin_overlay_set_support">Ky PIN do të kërkohet para hapjes së këtij profili.</string>
     <string name="profile_pin_overlay_confirm_support">Shkruaj përsëri të njëjtat 4 shifra për të përfunduar konfigurimin.</string>
     <string name="profile_pin_overlay_mismatch">PIN-et nuk përputhen. Shkruaj përsëri një PIN të ri.</string>
-    <string name="profile_pin_overlay_forgot_hint">Harrove PIN-in? Rivendose nga llogaria jote Curtain në faqen e internetit të Curtain.</string>
     <string name="profile_pin_overlay_back_hint">Shtyp Kthehu për të anuluar</string>
     <!-- Essential addon setup wizard -->
     <string name="essential_addon_setup_title">Konfiguro shtesat</string>
@@ -1778,7 +1777,7 @@
     <string name="library_delete_subtitle">Kjo heq listën dhe të gjithë artikujt e saj nga Trakt.</string>
     <string name="library_delete_confirm">Fshi</string>
     <string name="library_source_local">LOKAL</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">CURTAIN</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_source_saved">Ruajtur</string>
     <string name="library_source_cloud">Cloud</string>
@@ -1895,8 +1894,6 @@
     <string name="official_server_description">Do të dilni nga serveri i personalizuar dhe aplikacioni do të riniset me shërbimin zyrtar.</string>
     <string name="official_server_action">Përdor serverin zyrtar</string>
     <string name="custom_server_error_invalid_url">Shkruaj një URL Backend-i HTTP ose HTTPS të vlefshme.</string>
-    <string name="custom_server_error_official_active">api.nuvio.tv është serveri zyrtar dhe është tashmë i zgjedhur.</string>
-    <string name="custom_server_error_official_available">api.nuvio.tv është serveri zyrtar. Mbyll këtë dialog dhe zgjidh Përdor serverin zyrtar për t’u kthyer.</string>
     <string name="custom_server_error_connection">Nuk mund të arrihej endpoint-i i zbulimit. Kontrollo URL-në dhe disponueshmërinë e serverit.</string>
     <string name="custom_server_error_http">Endpoint-i i zbulimit ktheu HTTP %1$d.</string>
     <string name="custom_server_error_response_too_large">Dokumenti i zbulimit është më i madh se sa lejohet.</string>
@@ -3776,4 +3773,5 @@
     <string name="usenet_section_none">None added yet</string>
     <string name="common.enable">Aktivizo</string>
     <string name="common.disable">Çaktivizo</string>
+    <string name="addon_install_notice">Shtesat i bëjnë njerëz të tjerë, jo Curtain. Përgjegjësia për atë që instaloni dhe luani është e juaja.</string>
 </resources>

@@ -223,6 +223,8 @@ export async function openTv(engine, outDir, { dist = path.join(root, "dist"), i
         await tv.wait(gap);
       }
     },
+    /** What the TV's keyboard does: the text arrives in one piece. */
+    type: (text) => tv.js(`document.execCommand("insertText", false, ${JSON.stringify(text)})`),
     /** Keeps [name] down for [ms]; the TV repeats a held key about 20 times a second. */
     async hold(name, ms) {
       const code = KEY[name];

@@ -198,9 +198,9 @@ test("scrollFocusedIntoContainer snaps to 0 for top row and scrolls padded bound
   assert.equal(simpleScroller.scrollTop, 108);
 });
 
-test("PluginScreen.ensureMainVisibility snaps .addons-main to 0 when returning to row 0", () => {
+test("PluginScreen.applyFocus snaps .addons-main to 0 when returning to row 0", () => {
   const prevContainer = PluginScreen.container;
-  const prevRowColumns = PluginScreen.rowColumns;
+  const prevRows = PluginScreen.rows;
   try {
     const root = new MockElement();
     const main = new MockElement({
@@ -226,20 +226,19 @@ test("PluginScreen.ensureMainVisibility snaps .addons-main to 0 when returning t
     root.appendChild(main);
 
     PluginScreen.container = root;
-    PluginScreen.rowColumns = new Map([
-      [0, [0]],
-      [1, [0]],
-      [2, [0]]
-    ]);
+    PluginScreen.rows = [[() => {}], [() => {}], [() => {}]];
+    PluginScreen.col = 0;
 
-    PluginScreen.ensureMainVisibility(row0);
+    PluginScreen.row = 0;
+    PluginScreen.applyFocus();
     assert.equal(main.scrollTop, 0, "focusing row 0 must snap .addons-main back to 0");
 
-    PluginScreen.ensureMainVisibility(row2);
+    PluginScreen.row = 2;
+    PluginScreen.applyFocus();
     assert.equal(main.scrollTop, 146, "focusing lower row must scroll down with 56px pad");
   } finally {
     PluginScreen.container = prevContainer;
-    PluginScreen.rowColumns = prevRowColumns;
+    PluginScreen.rows = prevRows;
   }
 });
 

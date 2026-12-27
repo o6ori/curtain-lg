@@ -13,9 +13,15 @@ export const options = {
   }
 };
 
-export default async (tv) => {
+/** The packaged helpers, running; kill() stops them. */
+export async function startHelpers() {
   const helpers = spawn(process.env.SERVICE_NODE || process.execPath, [fileURLToPath(new URL("helpers.cjs", import.meta.url)), String(BUS)], { stdio: ["ignore", "pipe", "inherit"] });
   await new Promise((resolve) => helpers.stdout.once("data", (line) => resolve(console.log("helpers:", String(line).trim()))));
+  return helpers;
+}
+
+export default async (tv) => {
+  const helpers = await startHelpers();
   try {
     await tv.open();
     await tv.until("document.querySelector('.su-row.on')", 20000);

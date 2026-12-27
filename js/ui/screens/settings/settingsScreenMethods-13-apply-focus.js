@@ -1,3 +1,4 @@
+import { menuEntryOf } from "./settingsScreenHelpers-03-clamp-subtitle-text-opacity.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods13() {
@@ -164,7 +165,7 @@ export function createSettingsScreenMethods13() {
       await this.render({ refreshModel: false });
     },
     syncNavFocusToActive() {
-      const activeIndex = this.visibleSections.findIndex((item) => item.id === this.activeSection);
+      const activeIndex = this.visibleSections.findIndex((item) => item.id === menuEntryOf(this.activeSection));
       if (activeIndex >= 0) {
         this.navIndex = activeIndex;
       }

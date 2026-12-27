@@ -1340,7 +1340,6 @@
     <string name="profile_pin_overlay_set_support">এই প্রোফাইল খোলার আগে এই পিনটি প্রয়োজন হবে।</string>
     <string name="profile_pin_overlay_confirm_support">সেটআপ শেষ করতে একই ৪-ডিজিট পুনরায় লিখুন।</string>
     <string name="profile_pin_overlay_mismatch">পিন মেলেনি। আবার নতুন পিন লিখুন।</string>
-    <string name="profile_pin_overlay_forgot_hint">পিন ভুলে গেছেন? nuvio ওয়েবসাইট থেকে আপনার Curtain অ্যাকাউন্ট থেকে এটি রিসেট করুন।</string>
     <string name="profile_pin_overlay_back_hint">বাতিল করতে back-এ চাপ দিন</string>
     <string name="essential_addon_setup_title">অ্যাডন সেটআপ করুন</string>
     <string name="essential_addon_setup_subtitle">স্ট্রিমিং শুরু করতে একটি অ্যাডন ইনস্টল করুন। আপনি পরবর্তীতে Addons থেকে আরও যোগ করতে পারবেন।</string>
@@ -1730,7 +1729,7 @@
     <string name="library_delete_subtitle">এটি Trakt থেকে লিস্ট এবং লিস্টের সমস্ত আইটেম মুছে ফেলবে।</string>
     <string name="library_delete_confirm">মুছুন</string>
     <string name="library_source_local">লোকাল</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">CURTAIN</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_source_saved">সংরক্ষিত</string>
     <string name="library_source_cloud">ক্লাউড</string>
@@ -1829,8 +1828,6 @@
     <string name="official_server_description">আপনি কাস্টম সার্ভার থেকে সাইন আউট হয়ে যাবেন এবং অ্যাপটি অফিসিয়াল পরিষেবার সাথে আবার চালু হবে।</string>
     <string name="official_server_action">অফিসিয়াল সার্ভার ব্যবহার করুন</string>
     <string name="custom_server_error_invalid_url">একটি বৈধ HTTP বা HTTPS ব্যাকএন্ড URL লিখুন।</string>
-    <string name="custom_server_error_official_active">api.nuvio.tv অফিসিয়াল সার্ভার এবং ইতিমধ্যেই নির্বাচিত।</string>
-    <string name="custom_server_error_official_available">api.nuvio.tv হল অফিসিয়াল সার্ভার। এই ডায়ালগটি বন্ধ করুন এবং ফিরে যেতে অফিসিয়াল সার্ভার ব্যবহার করুন বাছুন।</string>
     <string name="custom_server_error_connection">ডিসকভারি এন্ডপয়েন্টে পৌঁছানো যায়নি। URL এবং সার্ভারের প্রাপ্যতা যাচাই করুন।</string>
     <string name="custom_server_error_http">ডিসকভারি এন্ডপয়েন্ট HTTP %1$d কোড ফেরত দিয়েছে।</string>
     <string name="custom_server_error_response_too_large">ডিসকভারি ডকুমেন্টটি অনুমোদিত আকারের চেয়ে বড়।</string>
@@ -3616,4 +3613,10 @@
     <string name="mdblist_ratings_connected_account">কানেক্ট করা অ্যাকাউন্ট ব্যবহার করা হচ্ছে</string>
     <string name="party_title">ওয়াচ পার্টি</string>
     <string name="party_leave">পার্টি ত্যাগ করুন</string>
+    <string name="addon_install_notice">অ্যাডঅন অন্যরা তৈরি করে, Curtain নয়। আপনি যা ইনস্টল ও চালান তার দায় আপনার।</string>
+    <string name="addon_delete_confirm_title">অ্যাডন মুছবেন?</string>
+    <string name="addon_delete_confirm_message">আপনি কি এটি মুছতে চান?</string>
+    <string name="addon_delete_no">না</string>
+    <string name="addon_delete_yes">হ্যাঁ</string>
+    <string name="cd_enable_addon">%1$s চালু করুন</string>
 </resources>

@@ -11,6 +11,7 @@ import { MdbListSettingsStore } from "../../../data/local/mdbListSettingsStore.j
 import { TmdbKeyStore } from "../../../data/local/tmdbKeyStore.js";
 import { TrackerAppStore } from "../../../data/local/trackerAppStore.js";
 import { AniListService } from "../../../data/repository/aniListService.js";
+import { addonList, changeAddon } from "../../../data/repository/addonList.js";
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 
 export const SECTIONS = ["services", "links", "sports", "games", "tmdb", "scores", "trackers", "anilist"];
@@ -174,6 +175,12 @@ export function createPhoneSetup({ tell, askAddon, play, forgottenPinOf = null }
   return async ({ method, path, body }) => {
     const name = path.replace(/^\/api\//, "");
     if (method === "GET" && name === "state") return { json: await state() };
+    if (method === "GET" && name === "addons" && !forgottenPinOf) return { json: { addons: (await addonList()).map(({ name, on }) => ({ name, on })) } };
+    if (method === "POST" && name === "addons" && !forgottenPinOf) {
+      // The phone knows a place and a name, never an address. The name says whether the list is still the one it shows.
+      const one = (await addonList())[body?.at];
+      return { json: { done: Boolean(one && one.name === body.name && (await changeAddon(one.url, body.change))) } };
+    }
     if (method === "GET" && name === "addon") return { json: { answer: question } };
     const value = String(body?.value || "").trim();
     if (method !== "POST" || !Object.prototype.hasOwnProperty.call(save, name)) return { status: 404, json: {} };

@@ -203,22 +203,39 @@ export const SECTION_META = [
     labelKey: "settings.sections.integration.label",
     subtitleKey: "settings.sections.integration.subtitle"
   },
+  { id: "more", labelKey: "settings_more", subtitleKey: "settings_more_subtitle" },
+  { id: "forYou", labelKey: "scout_title", subtitleKey: "scout_settings_subtitle", moreKey: "settings_more_scout", hideFromNav: true },
   {
     id: "trakt",
     labelKey: "settings_tracking_title",
-    subtitleKey: "settings_tracking_subtitle"
+    subtitleKey: "settings_tracking_subtitle",
+    moreKey: "settings_more_tracking",
+    hideFromNav: true
   },
   {
     id: "advanced",
     labelKey: "settings_advanced",
-    subtitleKey: "settings_advanced_subtitle"
+    subtitleKey: "settings_advanced_subtitle",
+    moreKey: "settings_more_advanced",
+    hideFromNav: true
   },
+  { id: "backup", labelKey: "backup_title", subtitleKey: "backup_subtitle", moreKey: "settings_more_backup", hideFromNav: true },
+  { id: "report", labelKey: "report_panel_title", subtitleKey: "lg_report_body", moreKey: "settings_more_report", hideFromNav: true },
   {
     id: "about",
     labelKey: "settings.sections.about.label",
-    subtitleKey: "settings.sections.about.subtitle"
+    subtitleKey: "settings.sections.about.subtitle",
+    moreKey: "settings_more_about",
+    hideFromNav: true
   }
 ];
+
+export const getSettingsSection = (id) => SECTION_META.find((section) => section.id === id);
+/** The menu's last page leads to these: everything that is not needed day to day. */
+export const PAGES_BEHIND_MORE = SECTION_META.filter((section) => section.moreKey);
+export const isBehindMore = (sectionId) => PAGES_BEHIND_MORE.some((section) => section.id === sectionId);
+/** The menu entry that is marked while [sectionId] is open. */
+export const menuEntryOf = (sectionId) => (isBehindMore(sectionId) ? "more" : sectionId);
 
 export const SECTION_ICONS = {
   account: "person",
@@ -231,7 +248,11 @@ export const SECTION_ICONS = {
   plugins: "build",
   integration: "link",
   streams: "style",
-  advanced: "tune",
-  trakt: "trakt",
+  more: "more_horiz",
+  forYou: "recommend",
+  advanced: "build",
+  trakt: "sync",
+  backup: "settings_backup_restore",
+  report: "bug_report",
   about: "info"
 };

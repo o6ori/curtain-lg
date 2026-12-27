@@ -2,6 +2,7 @@
 import { cssPicture } from "./pictures.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { PrivateViewing } from "../../../core/privacy/privateViewing.js";
+import { ForYouMenu } from "./forYouMenu.js";
 import { SportsMenu } from "./sportsMenu.js";
 import { I18n } from "../../../i18n/index.js";
 import {
@@ -22,7 +23,7 @@ const ITEMS = [
   { route: "home", side: "middle", label: ["nav_home", "Home"] },
   { route: "shows", side: "middle", label: ["nav_shows", "Shows"] },
   { route: "movies", side: "middle", label: ["nav_movies", "Movies"] },
-  { route: "forYou", side: "middle", label: ["nav_for_you", "For you"] },
+  { route: "forYou", side: "middle", label: ["nav_for_you", "For you"], shown: ForYouMenu.shown },
   { route: "sports", side: "middle", label: ["nav_sports", "Sports"], shown: SportsMenu.shown },
   { route: "settings", side: "right", icon: "settings", label: ["nav_settings", "Settings"] }
 ];
@@ -82,7 +83,8 @@ export class TopMenu {
     mark();
     this.stopMarking = PrivateViewing.watch(mark);
     this.showItems();
-    this.stopWatching = SportsMenu.watch(() => this.showItems());
+    const stops = [SportsMenu, ForYouMenu].map((menu) => menu.watch(() => this.showItems()));
+    this.stopWatching = () => stops.forEach((stop) => stop());
   }
 
   stop() {

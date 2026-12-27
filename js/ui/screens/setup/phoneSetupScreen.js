@@ -14,6 +14,7 @@ export const PhoneSetupScreen = {
 
   mount(params) {
     this.forgottenPinOf = params?.forgottenPinOf || null;
+    this.sections = this.forgottenPinOf ? ["pin"] : params?.addonsOnly ? ["addons"] : SECTIONS;
     this.container = document.getElementById("phoneSetup");
     this.container.style.display = "block";
     this.page = new SetupPage();
@@ -32,7 +33,7 @@ export const PhoneSetupScreen = {
     const wanted = () => this.open === visit;
     try {
       const session = await startPhoneSession({
-        html: buildPhoneSetupPage({ t, locale: I18n.getLocale?.(), sections: this.forgottenPinOf ? ["pin"] : SECTIONS }),
+        html: buildPhoneSetupPage({ t, locale: I18n.getLocale?.(), sections: this.sections }),
         wanted,
         tokenBytes: 5,
         handle: createPhoneSetup({

@@ -1276,7 +1276,6 @@
     <string name="profile_pin_overlay_set_support">Este PIN será necessário antes de abrir este perfil.</string>
     <string name="profile_pin_overlay_confirm_support">Volta a introduzir os mesmos 4 dígitos para concluir a configuração.</string>
     <string name="profile_pin_overlay_mismatch">Os PINs não coincidem. Introduz um novo PIN novamente.</string>
-    <string name="profile_pin_overlay_forgot_hint">Esqueceste-te do PIN? Repõe-o a partir da tua conta Curtain no website do Curtain.</string>
     <string name="profile_pin_overlay_back_hint">Prime voltar para cancelar</string>
     <string name="essential_addon_setup_title">Configurar extensões</string>
     <string name="essential_addon_setup_subtitle">Instala uma extensão para começar a ver conteúdos. Podes adicionar mais mais tarde em Extensões.</string>
@@ -1609,7 +1608,7 @@
     <string name="library_delete_subtitle">Isto remove a lista e todos os seus itens do Trakt.</string>
     <string name="library_delete_confirm">Eliminar</string>
     <string name="library_source_local">LOCAL</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">CURTAIN</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_source_saved">Guardado</string>
     <string name="library_source_cloud">Nuvem</string>
@@ -2755,8 +2754,6 @@
 <string name="official_server_description">A tua sessão no servidor personalizado será terminada e a aplicação será reiniciada com o serviço oficial.</string>
 <string name="official_server_action">Usar servidor oficial</string>
 <string name="custom_server_error_invalid_url">Introduz um URL de backend HTTP ou HTTPS válido.</string>
-<string name="custom_server_error_official_active">api.nuvio.tv é o servidor oficial e já está selecionado.</string>
-<string name="custom_server_error_official_available">api.nuvio.tv é o servidor oficial. Fecha este diálogo e escolhe Usar servidor oficial para voltar a mudar.</string>
 <string name="custom_server_error_connection">Não foi possível aceder ao ponto final de descoberta. Verifica o URL e a disponibilidade do servidor.</string>
 <string name="custom_server_error_http">O ponto final de descoberta devolveu HTTP %1$d.</string>
 <string name="custom_server_error_response_too_large">O documento de descoberta é maior do que o permitido.</string>

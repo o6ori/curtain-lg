@@ -436,6 +436,35 @@ class CurtainCore(options: dynamic) {
     /** Whether there was something to go back from. */
     fun forYouBack(): Boolean = parts.forYou.back()
 
+    // What the profile chose for its picks
+
+    /** Tells [tell] the profile's ScoutSettings, now and with every change. */
+    fun scoutSettings(tell: (dynamic) -> Unit): () -> Unit {
+        val job = parts.scoutStore.profile.map { it.settings }.distinctUntilChanged().onEach { tell(it.out()) }.launchIn(scope)
+        return { job.cancel() }
+    }
+
+    /** [name] is a field of ScoutSettings and [value] what it becomes. */
+    fun changeScout(name: String, value: dynamic): Promise<Unit> = scope.promise {
+        parts.scoutStore.update { now ->
+            val next = now.out()
+            next[name] = value
+            into<ScoutSettings>(next)
+        }
+    }
+
+    /** What can be left out: { genres, languages }, each a list of { id, name }. Without TMDB there are no genres. */
+    fun scoutChoices(): Promise<dynamic> = scope.promise {
+        fun choice(id: Any, name: String): dynamic = js("({ id: id, name: name })")
+        val genres = runCatching {
+            parts.resolver.genres(TmdbCollectionMediaType.MOVIE) + parts.resolver.genres(TmdbCollectionMediaType.TV)
+        }.getOrDefault(emptyMap())
+        val out = js("({})")
+        out.genres = genres.entries.sortedBy { it.value }.map { choice(it.key, it.value) }.toTypedArray()
+        out.languages = SCOUT_LEAVE_OUT_LANGUAGES.map { choice(it.id, if (it.id == SCOUT_LANGUAGE_INDIAN) "" else Locale(it.id).getDisplayLanguage(Locale.getDefault())) }.toTypedArray()
+        out
+    }
+
     // Thumbs
 
     /** Tells [tell] the thumb the profile gave [id], now and with every change: { shown, thumb } with a word of ScoutRating or null. */

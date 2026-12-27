@@ -27,7 +27,7 @@ function escapeHtml(value) {
 
 /** Android's add-on order in TvReorderList form: Enter moves, Enter again saves. */
 export const AddonOrderScreen = {
-  async mount() {
+  async mount(params) {
     this.container = document.getElementById("addonOrder");
     ScreenUtils.show(this.container);
     this.mountToken = (this.mountToken || 0) + 1;
@@ -41,6 +41,8 @@ export const AddonOrderScreen = {
     if (mountToken !== this.mountToken) {
       return;
     }
+    const at = this.addons.findIndex((addon) => addonRepository.normalizeUrl(addon.url) === addonRepository.normalizeUrl(params?.url));
+    if (at >= 0) this.focusIndex = at;
     await this.render();
   },
 

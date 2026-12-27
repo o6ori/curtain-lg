@@ -28,6 +28,8 @@ test("SettingsScreen.render skips rendering when unmounted before or during coll
     )
   );
   const context = vm.createContext({
+    menuEntryOf: (id) => id,
+    closeForYouSettings: () => {},
     renderAmbientSection: () => "",
     renderWatchPartySection: () => "",
     internals: makeInternalsProxy({
@@ -92,6 +94,8 @@ test("SettingsScreen.mount sets isMounted before initial cached render and abort
   const context = vm.createContext({
     console,
     document: { getElementById: (id) => (id === "settings" ? container : null) },
+    menuEntryOf: (id) => id,
+    closeForYouSettings: () => {},
     renderAmbientSection: () => "",
     renderWatchPartySection: () => "",
     internals: makeInternalsProxy({

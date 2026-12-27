@@ -1,3 +1,4 @@
+/** The addons, as AddonManagerScreen.kt has them: add one by its address, manage them from the phone, and the list itself. */
 import { ScreenUtils } from "../../navigation/screen.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { scrollFocusedIntoContainer } from "../../navigation/scrollFocusedIntoContainer.js";
@@ -6,17 +7,13 @@ import { AuthManager } from "../../../core/auth/authManager.js";
 import { LibrarySyncService } from "../../../core/profile/librarySyncService.js";
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 import { catalogRepository } from "../../../data/repository/catalogRepository.js";
+import { addonList, changeAddon } from "../../../data/repository/addonList.js";
 import { Platform } from "../../../platform/index.js";
-import { QrCodeGenerator } from "../../../core/qr/qrCodeGenerator.js";
-import { ExperienceModeStore } from "../../../data/local/experienceModeStore.js";
+import { createPhoneSetup } from "../setup/phoneSetup.js";
 import { I18n } from "../../../i18n/index.js";
 
-function t(key, fallback, params = {}) {
+function t(key, fallback = key, params = {}) {
   return I18n.t(key, params, { fallback });
-}
-
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
 }
 
 function escapeHtml(value) {
@@ -28,24 +25,32 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-const PHONE_MANAGER_URL = "https://nuvio.tv/account?tab=addons";
 const ADDONS_ROUTE_ENTER_DURATION_MS = 350;
-
-async function getPhoneManagerUrl() {
-  return PHONE_MANAGER_URL;
-}
+const icon = (name) => `<span class="material-icons" aria-hidden="true">${name}</span>`;
 
 export const PluginScreen = {
   async mount() {
     this.container = document.getElementById("plugin");
     ScreenUtils.show(this.container);
     this.pluginRouteEnterPending = true;
-    this.contentRow = Number.isFinite(this.contentRow) ? this.contentRow : 0;
-    this.contentCol = Number.isFinite(this.contentCol) ? this.contentCol : 0;
-    this.qrOverlayOpen = false;
+    this.row = 0;
+    this.col = 0;
+    this.typed = "";
+    this.said = "";
+    this.removing = null;
     this.syncing = false;
-    this.model = await this.collectModel();
+    this.install = createPhoneSetup({
+      askAddon: async () => true,
+      tell: ({ name }) => {
+        this.typed = "";
+        this.said = t("lg_addons_added", "Added", [name]);
+        void this.render();
+      },
+      play: (url, title) => Router.navigate("player", { streamUrl: url, playerTitle: title, itemTitle: title, itemType: "movie" })
+    });
+    this.addons = await addonList({ cacheOnly: true });
     await this.render({ refreshModel: false });
+    void this.render();
     if (AuthManager.isAuthenticated) {
       this.scheduleInitialRefresh();
     }
@@ -61,40 +66,6 @@ export const PluginScreen = {
         void this.refreshAddons();
       }
     }, ADDONS_ROUTE_ENTER_DURATION_MS + 80);
-  },
-
-  async collectModel() {
-    const addonUrls = addonRepository.getInstalledAddonUrls();
-    return {
-      addonCount: addonUrls.length,
-      authenticated: AuthManager.isAuthenticated,
-      syncStatus: LibrarySyncService.getLastPullStatus(),
-      phoneManagerUrl: await getPhoneManagerUrl(),
-      isEssential: ExperienceModeStore.isEssential()
-    };
-  },
-
-  buildSyncStatusText() {
-    if (this.syncing) {
-      return t("addon_sync_in_progress", "Syncing addons...");
-    }
-    if (!this.model?.authenticated) {
-      return t("addon_sync_sign_in", "Sign in on your phone to link addons.");
-    }
-    const status = this.model?.syncStatus || {};
-    if (status.state === "error") {
-      return t(
-        "addon_sync_unreachable",
-        "Couldn't reach the addon service. Check the TV internet connection and try Refresh."
-      );
-    }
-    if (this.model?.addonCount > 0) {
-      return t("addon_sync_up_to_date", "Addons are up to date.");
-    }
-    return t(
-      "addon_sync_empty",
-      "No addons linked yet. Add them on your phone, then press Refresh."
-    );
   },
 
   async refreshAddons({ refreshCatalogs = false } = {}) {
@@ -126,354 +97,206 @@ export const PluginScreen = {
     }
   },
 
-  setRowColumns(row, cols) {
-    this.rowColumns.set(row, cols);
-  },
-
-  getAvailableRows() {
-    return [...this.rowColumns.keys()].sort((left, right) => left - right);
-  },
-
-  getAvailableCols(row) {
-    return this.rowColumns.get(row) || [0];
-  },
-
-  normalizeFocus() {
-    const rows = this.getAvailableRows();
-    this.contentRow = rows.includes(this.contentRow) ? this.contentRow : rows[0] || 0;
-    const cols = this.getAvailableCols(this.contentRow);
-    this.contentCol = cols.includes(this.contentCol) ? this.contentCol : cols[0];
-  },
-
-  ensureMainVisibility(target) {
-    const container = this.container?.querySelector(".addons-main");
-    if (!container || !target) {
-      return;
-    }
-    const anchor =
-      target.closest(".addons-installed-card, .addons-large-row, .addons-install-card") || target;
-    const rows = this.getAvailableRows();
-    const firstRow = rows.length ? rows[0] : 0;
-    const isTopRow = Number(target.dataset?.row ?? -1) === firstRow;
-    scrollFocusedIntoContainer(container, target, { anchor, pad: 56, isTopRow });
-  },
-
-  renderQrCode() {
-    if (!this.qrOverlayOpen || !this.model.phoneManagerUrl) {
-      return;
-    }
-    const canvas = this.container?.querySelector(".addons-qr-canvas");
-    if (!canvas) {
-      return;
-    }
-    QrCodeGenerator.generate(canvas, this.model.phoneManagerUrl, 440);
-  },
-
-  async openQrOverlay() {
-    this.qrOverlayOpen = true;
-    await this.render({ refreshModel: false });
-  },
-
-  async closeQrOverlay() {
-    if (!this.qrOverlayOpen) {
-      return false;
-    }
-    this.qrOverlayOpen = false;
-    await this.render({ refreshModel: false });
-    return true;
-  },
-
-  bindContentEvents() {
-    this.container.querySelectorAll(".addons-focusable[data-action-id]").forEach((node) => {
-      node.addEventListener("keydown", (event) => {
-        const code = Number(event?.keyCode || 0);
-        if (code === 32) {
-          event.preventDefault();
-        }
-      });
-
-      node.addEventListener("click", async () => {
-        this.contentRow = Number(node.dataset.row || 0);
-        this.contentCol = Number(node.dataset.col || 0);
-        this.applyFocus();
-        await this.activateFocused();
-      });
-    });
-  },
-
   async render({ refreshModel = true } = {}) {
-    if (refreshModel || !this.model) {
-      this.model = await this.collectModel();
-    }
-    this.rowColumns = new Map();
-    this.actionMap = new Map();
-    this.setRowColumns(0, [0]);
-    this.setRowColumns(1, [0]);
-    if (!this.model.isEssential) {
-      this.setRowColumns(2, [0]);
-    }
-
-    this.actionMap.set("manage_from_phone", async () => {
-      await this.openQrOverlay();
-    });
-    this.actionMap.set("open_addon_order", async () => {
-      Router.navigate("addonOrder");
-    });
-    this.actionMap.set("refresh_addons", async () => {
-      await this.refreshAddons({ refreshCatalogs: true });
-    });
-    this.actionMap.set("close_qr_overlay", async () => {
-      await this.closeQrOverlay();
-    });
-
-    const count = this.model.addonCount;
-    const linkedCount =
-      count === 1
-        ? t("addon_linked_count_one", "{{count}} addon currently linked", { count })
-        : t("addon_linked_count", "{{count}} addons currently linked", { count });
-    const enterClass = this.pluginRouteEnterPending ? " nuvio-route-fade-enter" : "";
+    if (refreshModel) this.addons = await addonList();
+    if (Router.getCurrent() !== "plugin") return;
+    const editing = this.field && document.activeElement === this.field;
+    // The keyboard would close; the list is drawn once typing is over.
+    if (editing) return;
+    const mayEdit = addonRepository.canEdit();
+    const rows = [];
+    const button = (act, className, content, more = "") => {
+      rows[rows.length - 1].push(act);
+      return `<div role="button" class="addons-focusable ${className}" data-row="${rows.length - 1}" data-col="${rows[rows.length - 1].length - 1}" tabindex="-1" ${more}>${content}</div>`;
+    };
+    const line = (content) => {
+      rows.push([]);
+      return content();
+    };
+    const wide = (act, first, title, subtitle, last) =>
+      line(() =>
+        button(
+          act,
+          "addons-large-row",
+          `<span class="addons-large-row-icon material-icons" aria-hidden="true">${first}</span>
+          <span class="addons-large-row-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(subtitle)}</small></span>
+          <span class="addons-large-row-tail-group"><span class="addons-large-row-tail material-icons" aria-hidden="true">${last}</span></span>`
+        )
+      );
+    const add = () => `
+      <section class="addons-install-card">
+        <h2>${escapeHtml(t("addon_or_link_title"))}</h2>
+        <div class="addons-install-line">
+          ${button(() => this.field.focus(), "addons-field", `<input type="url" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false" tabindex="-1" placeholder="${escapeHtml(t("addon_install_placeholder"))}" aria-label="${escapeHtml(t("addon_or_link_title"))}">`)}
+          ${button(() => this.addTyped(), "addons-install", escapeHtml(t(this.adding ? "addon_installing" : "addon_install_btn")))}
+        </div>
+        <p>${escapeHtml(this.said || t("addon_install_notice"))}</p>
+      </section>`;
+    const card = ({ url, name, on, addon }) => {
+      const known = Boolean(addon?.version);
+      const state = !on ? ["off", t("addons_badge_disabled")] : known ? ["ok", t("addon_health_ok")] : ["down", t("lg_addons_reach")];
+      const types = (addon?.rawTypes || addon?.types || []).join(", ");
+      return line(
+        () => `<article class="addons-installed-card">
+          <div class="addons-installed-copy">
+            <h3>${escapeHtml(name)}</h3>
+            <p class="addons-installed-state">${known ? `v${escapeHtml(addon.version)}` : ""} <b class="${state[0]}">${escapeHtml(state[1])}</b></p>
+            ${addon?.description ? `<p>${escapeHtml(addon.description)}</p>` : ""}
+            <small>${escapeHtml(t("addon_catalogs_types", "", [addon?.catalogs?.length || 0, types]))}</small>
+          </div>
+          ${
+            mayEdit
+              ? `<div class="addons-installed-actions">
+            ${button(() => this.change(url, on ? "off" : "on"), "addons-switch", `<span class="settings-toggle-pill${on ? " is-checked" : ""}"><span class="settings-toggle-thumb"></span></span>`, `aria-label="${escapeHtml(t("cd_enable_addon", "", [name]))}" aria-pressed="${on}"`)}
+            ${button(() => Router.navigate("addonOrder", { url }), "addons-small", icon("reorder"), `aria-label="${escapeHtml(t("cd_reorder"))}"`)}
+            ${button(() => this.askToRemove({ url, name }), "addons-small", icon("delete"), `aria-label="${escapeHtml(t("cd_delete"))}"`)}
+          </div>`
+              : ""
+          }
+        </article>`
+      );
+    };
+    const main = [
+      mayEdit ? line(add) : `<p class="addons-sync-status">${escapeHtml(t("addon_readonly_notice"))}</p>`,
+      mayEdit
+        ? wide(() => Router.navigate("phoneSetup", { addonsOnly: true }), "qr_code_2", t("addon_manage_from_phone_title"), t("lg_addons_phone_sub"), "phone_android")
+        : "",
+      wide(() => this.refreshAddons({ refreshCatalogs: true }), this.syncing ? "hourglass_top" : "sync", t("addon_refresh_action"), t(this.syncing ? "addon_sync_in_progress" : "addon_refresh_default_subtitle"), "refresh"),
+      `<h2 class="addons-installed-title">${escapeHtml(t("addon_installed_section"))}</h2>`,
+      this.addons.length ? this.addons.map(card).join("") : `<p class="addons-sync-status">${escapeHtml(t("addon_empty"))}</p>`
+    ].join("");
+    const scrolled = this.container.querySelector(".addons-main")?.scrollTop || 0;
     this.container.innerHTML = `
       <div class="addons-shell addons-route-shell">
-        <div class="addons-route-content${enterClass}">
-          <main class="home-main addons-main addons-main-centered">
-            <div class="addons-panel addons-panel-centered">
-              <section class="addons-hero-card">
-                <h1 class="addons-title addons-title-centered">${escapeHtml(t("addon_title", "Addons"))}</h1>
-                <p class="addons-lede">
-                  ${escapeHtml(
-                    this.model.isEssential
-                      ? t(
-                          "addon_manage_addons_only_from_phone_subtitle",
-                          "Scan a QR code to install or remove add-ons from your phone"
-                        )
-                      : t(
-                          "addon_manage_from_phone_subtitle",
-                          "Scan a QR code to manage addons, catalogs, and collections from your phone"
-                        )
-                  )}
-                </p>
-                <p class="addons-meta">${escapeHtml(linkedCount)}</p>
-                <p class="addons-sync-status">${escapeHtml(this.buildSyncStatusText())}</p>
-                <div role="button"
-                     class="addons-large-row addons-large-row-centered addons-focusable"
-                     data-zone="content"
-                     data-row="0"
-                     data-col="0"
-                     data-action-id="manage_from_phone"
-                     tabindex="-1">
-                  <span class="addons-large-row-icon material-icons" aria-hidden="true">qr_code_2</span>
-                  <span class="addons-large-row-copy">
-                    <strong>${escapeHtml(t("addon_manage_from_phone_title", "Manage from phone"))}</strong>
-                    <small>${escapeHtml(
-                      this.model.isEssential
-                        ? t(
-                            "addon_manage_addons_only_from_phone_subtitle",
-                            "Scan a QR code to install or remove add-ons from your phone"
-                          )
-                        : t(
-                            "addon_manage_from_phone_subtitle",
-                            "Scan a QR code to manage addons, catalogs, and collections from your phone"
-                          )
-                    )}</small>
-                  </span>
-                  <span class="addons-large-row-tail-group">
-                    <span class="addons-large-row-tail material-icons" aria-hidden="true">phone_android</span>
-                  </span>
-                </div>
-                ${
-                  this.model.isEssential
-                    ? ""
-                    : `<div role="button"
-                     class="addons-large-row addons-large-row-centered addons-focusable"
-                     data-zone="content"
-                     data-row="1"
-                     data-col="0"
-                     data-action-id="open_addon_order"
-                     tabindex="-1">
-                  <span class="addons-large-row-icon material-icons" aria-hidden="true">swap_vert</span>
-                  <span class="addons-large-row-copy">
-                    <strong>${escapeHtml(t("addon_order_title", "Add-on order"))}</strong>
-                    <small>${escapeHtml(t("addon_order_subtitle", "Controls which add-on is asked for sources first."))}</small>
-                  </span>
-                  <span class="addons-large-row-tail-group">
-                    <span class="addons-large-row-tail material-icons icon-directional" aria-hidden="true">chevron_right</span>
-                  </span>
-                </div>`
-                }
-                <div role="button"
-                     class="addons-large-row addons-large-row-centered addons-focusable"
-                     data-zone="content"
-                     data-row="${this.model.isEssential ? 1 : 2}"
-                     data-col="0"
-                     data-action-id="refresh_addons"
-                     tabindex="-1"
-                     aria-disabled="${this.syncing ? "true" : "false"}">
-                  <span class="addons-large-row-icon material-icons" aria-hidden="true">${this.syncing ? "hourglass_top" : "sync"}</span>
-                  <span class="addons-large-row-copy">
-                    <strong>${escapeHtml(this.syncing ? t("addon_refresh_action", "Refreshing…") : t("addon_refresh_action", "Refresh Addons"))}</strong>
-                    <small>${escapeHtml(t("addon_refresh_default_subtitle", "Pull latest addon changes for current profile"))}</small>
-                  </span>
-                  <span class="addons-large-row-tail-group">
-                    <span class="addons-large-row-tail material-icons" aria-hidden="true">refresh</span>
-                  </span>
-                </div>
-              </section>
-            </div>
-          </main>
+        <div class="addons-route-content${this.pluginRouteEnterPending ? " nuvio-route-fade-enter" : ""}">
+          <main class="home-main addons-main"><div class="addons-list">${main}</div></main>
         </div>
-        ${
-          this.qrOverlayOpen
-            ? `
-          <div class="addons-qr-overlay">
-            <div class="addons-qr-dialog">
-              <p class="addons-qr-instruction">${escapeHtml(
-                this.model.isEssential
-                  ? t(
-                      "addon_qr_addons_only_scan_instruction",
-                      "Scan with your phone to install or remove add-ons"
-                    )
-                  : t(
-                      "addon_qr_scan_instruction",
-                      "Scan with your phone to manage addons, catalogs, and collections"
-                    )
-              )}</p>
-              <canvas class="addons-qr-canvas" width="440" height="440" aria-label="QR code"></canvas>
-              <p class="addons-qr-url">${escapeHtml(this.model.phoneManagerUrl)}</p>
-              <div role="button" class="addons-qr-close addons-focusable focused" data-action-id="close_qr_overlay" tabindex="-1">
-                <span class="material-icons" aria-hidden="true">close</span>
-                <span>${escapeHtml(t("addon_qr_close", "Close"))}</span>
-              </div>
-            </div>
-          </div>
-        `
-            : ""
-        }
-      </div>
-    `;
+        ${this.removing ? this.renderQuestion() : ""}
+      </div>`;
     this.pluginRouteEnterPending = false;
-    this.bindContentEvents();
-    this.normalizeFocus();
+    this.rows = rows;
+    this.container.querySelector(".addons-main").scrollTop = scrolled;
+    this.field = this.container.querySelector(".addons-field input");
+    if (this.field) {
+      this.field.value = this.typed;
+      this.field.oninput = () => (this.typed = this.field.value);
+    }
+    this.container.querySelectorAll(".addons-focusable").forEach((node) => {
+      node.onclick = () => {
+        if (this.removing) this.removing.yes = node.dataset.answer === "yes";
+        else [this.row, this.col] = [Number(node.dataset.row), Number(node.dataset.col)];
+        this.applyFocus();
+        this.press();
+      };
+    });
     this.applyFocus();
-    this.renderQrCode();
+  },
+
+  renderQuestion() {
+    const answer = (word, text) => `<div role="button" class="addons-focusable addons-install" data-answer="${word}" tabindex="-1">${escapeHtml(t(text))}</div>`;
+    return `
+      <div class="addons-qr-overlay"><div class="addons-question" role="dialog">
+        <h2>${escapeHtml(t("addon_delete_confirm_title"))}</h2>
+        <p>${escapeHtml(this.removing.name)}</p>
+        <div class="addons-install-line">${answer("no", "addon_delete_no")}${answer("yes", "addon_delete_yes")}</div>
+      </div></div>`;
+  },
+
+  async addTyped() {
+    const value = this.typed.trim();
+    if (!value || this.adding) return;
+    this.adding = true;
+    this.said = "";
+    await this.render({ refreshModel: false });
+    const { json } = await this.install({ method: "POST", path: "/api/link", body: { value } }).catch(() => ({ json: { answer: "UNREACHABLE" } }));
+    this.adding = false;
+    // One that is an addon says so itself once it is added.
+    if (json.answer !== "ASK_ON_TV") this.said = t(`setup_web_${json.answer.toLowerCase()}`);
+    await this.render({ refreshModel: false });
+  },
+
+  async change(url, change) {
+    await changeAddon(url, change);
+    await this.render();
+  },
+
+  askToRemove(addon) {
+    this.removing = { ...addon, yes: false };
+    void this.render({ refreshModel: false });
+  },
+
+  answerQuestion(yes) {
+    const { url } = this.removing;
+    this.removing = null;
+    if (yes) {
+      // The remote stays at the bin of the addon that takes its place.
+      void this.change(url, "remove");
+    } else void this.render({ refreshModel: false });
   },
 
   applyFocus() {
-    this.container
-      .querySelectorAll(".addons-focusable.focused, .focusable.focused")
-      .forEach((node) => node.classList.remove("focused"));
-
-    if (this.qrOverlayOpen) {
-      const closeButton = this.container.querySelector(".addons-qr-close");
-      if (closeButton) {
-        closeButton.classList.add("focused");
-        closeButton.focus();
-      }
-      return;
+    this.container.querySelectorAll(".addons-focusable.focused").forEach((node) => node.classList.remove("focused"));
+    if (!this.removing) {
+      this.row = Math.max(0, Math.min(this.rows.length - 1, this.row));
+      this.col = Math.max(0, Math.min(this.rows[this.row].length - 1, this.col));
     }
-
-    const target =
-      this.container.querySelector(
-        `.addons-focusable[data-zone="content"][data-row="${this.contentRow}"][data-col="${this.contentCol}"]`
-      ) ||
-      this.container.querySelector(
-        `.addons-focusable[data-zone="content"][data-row="${this.contentRow}"][data-col="0"]`
-      ) ||
-      this.container.querySelector(".addons-focusable[data-zone='content']");
-
-    if (target) {
-      target.classList.add("focused");
-      focusWithoutScroll(target);
-      this.ensureMainVisibility(target);
-    }
+    const wanted = this.removing
+      ? ({ dataset }) => dataset.answer === (this.removing.yes ? "yes" : "no")
+      : ({ dataset }) => dataset.row === String(this.row) && dataset.col === String(this.col);
+    const node = Array.from(this.container.querySelectorAll(".addons-focusable")).find(wanted);
+    if (!node) return;
+    node.classList.add("focused");
+    focusWithoutScroll(node);
+    if (this.removing) return;
+    const anchor = node.closest(".addons-installed-card, .addons-large-row, .addons-install-card") || node;
+    scrollFocusedIntoContainer(this.container.querySelector(".addons-main"), node, { anchor, pad: 56, isTopRow: this.row === 0 });
   },
 
-  moveContent(deltaRow, deltaCol = 0) {
-    if (deltaCol !== 0) {
-      const cols = this.getAvailableCols(this.contentRow);
-      const currentIndex = Math.max(0, cols.indexOf(this.contentCol));
-      this.contentCol = cols[clamp(currentIndex + deltaCol, 0, cols.length - 1)];
-      this.applyFocus();
-      return;
-    }
-
-    const rows = this.getAvailableRows();
-    const currentIndex = Math.max(0, rows.indexOf(this.contentRow));
-    this.contentRow = rows[clamp(currentIndex + deltaRow, 0, rows.length - 1)] || 0;
-    const cols = this.getAvailableCols(this.contentRow);
-    this.contentCol = cols.includes(this.contentCol) ? this.contentCol : cols[0];
-    this.applyFocus();
-  },
-
-  async activateFocused() {
-    const current = this.container.querySelector(".addons-focusable.focused, .focusable.focused");
-    if (!current) {
-      return;
-    }
-
-    const action = this.actionMap.get(String(current.dataset.actionId || ""));
-    if (!action) {
-      return;
-    }
-    await action();
-    if (Router.getCurrent() === "plugin") {
-      this.normalizeFocus();
-      this.applyFocus();
-    }
+  press() {
+    if (this.removing) this.answerQuestion(this.removing.yes);
+    else void this.rows[this.row]?.[this.col]?.();
   },
 
   consumeBackRequest() {
-    if (this.qrOverlayOpen) {
-      this.closeQrOverlay();
-      return true;
-    }
-    return false;
+    if (this.field && document.activeElement === this.field) this.field.blur();
+    else if (this.removing) this.answerQuestion(false);
+    else return false;
+    this.applyFocus();
+    return true;
   },
 
   async onKeyDown(event) {
-    if (this.qrOverlayOpen) {
-      if (Platform.isBackEvent(event)) {
-        event?.preventDefault?.();
-        await this.closeQrOverlay();
-        return;
-      }
-      const code = Number(event?.keyCode || 0);
-      if (code === 13) {
-        event?.preventDefault?.();
-        await this.closeQrOverlay();
-      }
-      return;
-    }
-
+    const code = Number(event?.keyCode || 0);
     if (Platform.isBackEvent(event)) {
       event?.preventDefault?.();
-      await Router.back();
+      if (!this.consumeBackRequest()) await Router.back();
       return;
     }
-
-    const code = Number(event?.keyCode || 0);
-
-    if (code === 38 || code === 40 || code === 37 || code === 39) {
-      event?.preventDefault?.();
-      if (code === 38) this.moveContent(-1);
-      else if (code === 40) this.moveContent(1);
-      else if (code === 37) {
-        if (this.contentCol > 0) {
-          this.moveContent(0, -1);
-        }
-      } else if (code === 39) {
-        this.moveContent(0, 1);
+    if (this.field && document.activeElement === this.field) {
+      if (code === 13) {
+        event.preventDefault?.();
+        this.field.blur();
+        this.col = 1;
+        this.applyFocus();
+        await this.addTyped();
+        return;
       }
+      // Left and right move in the text.
+      if (code !== 38 && code !== 40) return;
+      this.field.blur();
+    }
+    if (![13, 37, 38, 39, 40].includes(code)) return;
+    event.preventDefault?.();
+    // webOS can otherwise press the first button of the page that opens.
+    event.stopPropagation?.();
+    if (code === 13) {
+      if (!event.repeat) this.press();
       return;
     }
-
-    if (code === 13) {
-      // Consume the navigation key before mounting the destination screen.
-      // webOS can otherwise deliver its native activation after the new
-      // screen has focused its first action button.
-      event?.preventDefault?.();
-      event?.stopPropagation?.();
-      await this.activateFocused();
-    }
+    if (this.removing) this.removing.yes = code === 39 || (code !== 37 && this.removing.yes);
+    else if (code === 37 || code === 39) this.col += code === 39 ? 1 : -1;
+    else this.row += code === 40 ? 1 : -1;
+    this.applyFocus();
   },
 
   cleanup() {
@@ -481,6 +304,8 @@ export const PluginScreen = {
       clearTimeout(this.initialRefreshTimer);
       this.initialRefreshTimer = null;
     }
+    this.field?.blur();
+    this.field = null;
     ScreenUtils.hide(this.container);
   }
 };

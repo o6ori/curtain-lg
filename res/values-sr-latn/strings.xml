@@ -48,8 +48,6 @@
 <string name="official_server_description">Bićete odjavljeni sa sopstvenog servera i aplikacija će se ponovo pokrenuti sa zvaničnim servisom.</string>
 <string name="official_server_action">Koristi zvanični server</string>
 <string name="custom_server_error_invalid_url">Unesite validan HTTP ili HTTPS Backend URL.</string>
-<string name="custom_server_error_official_active">api.nuvio.tv je zvanični server i već je izabran.</string>
-<string name="custom_server_error_official_available">api.nuvio.tv je zvanični server. Zatvorite ovaj prozor i izaberite Koristi zvanični server da biste se vratili.</string>
 <string name="custom_server_error_connection">Nije moguće pristupiti krajnjoj tački za otkrivanje (discovery endpoint). Proverite URL i dostupnost servera.</string>
 <string name="custom_server_error_http">Krajnja tačka za otkrivanje je vratila HTTP %1$d.</string>
 <string name="custom_server_error_response_too_large">Dokument o otkrivanju je veći od dozvoljenog.</string>
@@ -1760,7 +1758,7 @@
     <string name="library_delete_subtitle">Ovo uklanja listu i sve stavke u njoj sa Trakt-a.</string>
     <string name="library_delete_confirm">Obriši</string>
     <string name="library_source_local">LOKALNO</string>
-    <string name="library_source_nuvio">NUVIO</string>
+    <string name="library_source_nuvio">CURTAIN</string>
     <string name="library_source_trakt">TRAKT</string>
     <string name="library_source_saved">Sačuvano</string>
     <string name="library_source_cloud">Cloud</string>
@@ -2767,7 +2765,6 @@
     <string name="trakt_more_like_this_source_dialog_subtitle">Izaberite izvor za preporuke prikazane na ekranima sa detaljima i ekranima nakon reprodukcije.</string>
     <string name="profile_custom_avatar_web_panel_note">Prilagođeni URL-ovi avatara mogu se konfigurisati iz Curtain veb panela.</string>
     <string name="profile_background_member_note">Prilagođeni URL-ovi pozadine mogu se konfigurisati iz Curtain veb panela.</string>
-    <string name="profile_pin_overlay_forgot_hint">Zaboravili ste PIN? Resetujte ga sa svog Curtain naloga na nuvio veb-sajtu.</string>
     <string name="p2p_resolving_stream">Rešavanje P2P strima</string>
     <string name="debrid_service_degraded">Servis Debrid je trenutno u poremećenom radu. Pokušajte ponovo kasnije ili izaberite drugi izvor.</string>
     <string name="p2p_resolution_failed">Nije moguće pokrenuti ovaj torrent tok.</string>
