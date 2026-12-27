@@ -2,6 +2,14 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.3.0
+
+- A profile can have your own picture. Choose a photo on your phone, move it in the circle and send it to the TV. It stays on that TV.
+- Search has letters at the left and posters at the right, and fills up while you type. Before you type it shows titles to explore. You can also type on your phone or with the TV's own keyboard.
+- A streaming service opens as rows of posters like Home, with what is popular, new and well rated there.
+- The web address under every code for the phone is short enough to type.
+- The choice of an app icon is gone from Appearance, because an LG TV always shows the same one.
+
 ## 0.2.5
 
 - Back goes to Home from every page, every time, and closes an open list such as "Sort this list" first.

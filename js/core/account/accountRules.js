@@ -63,11 +63,14 @@ export function refusedAccountCall(path) {
 
 const SECRET_NAME =
   /(api_?key|token|secret|passw|credential|cookie|authorization|client_?id|manifest|base_?url|(^|_)pin(_|$))/i;
-const LINK_INSIDE = /([a-z][a-z0-9+.-]*:(\/\/|\\\/\\\/|%2f%2f)|magnet:|%3a%2f%2f)/i;
+const LINK_INSIDE = /(^data:|[a-z][a-z0-9+.-]*:(\/\/|\\\/\\\/|%2f%2f)|magnet:|%3a%2f%2f)/i;
 const PICTURE_ADDRESS =
   /^https:\/\/(image\.tmdb\.org|images\.metahub\.space|live\.metahub\.space|episodes\.metahub\.space|m\.media-amazon\.com|artworks\.thetvdb\.com|media\.kitsu\.(io|app)|walter\.trakt\.tv|media\.trakt\.tv)\/[^?#@]*$/i;
 
-/** The same as the server's own rule, except that pictures from the well-known picture hosts are no links. */
+/**
+ * The same as the server's own rule, except that pictures from the well-known picture hosts are no links, and that a
+ * picture kept as data (somebody's own photo) stays here like one.
+ */
 export function isLink(value) {
   const text = String(value ?? "");
   return LINK_INSIDE.test(text) && !(text.length <= 500 && PICTURE_ADDRESS.test(text));

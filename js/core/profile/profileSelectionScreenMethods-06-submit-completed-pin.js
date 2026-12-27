@@ -282,7 +282,12 @@ export function createProfileSelectionScreenMethods06() {
           name: trimmedName,
           avatarColorHex: editorState.selectedColorHex || getDefaultProfileColor(),
           avatarId: editorState.selectedAvatarId || null,
-          avatarUrl: editorState.selectedAvatarId !== editorState.baseAvatarId ? null : String(existing.avatarUrl || "").trim() || null,
+          avatarUrl:
+            editorState.photo !== undefined
+              ? editorState.photo
+              : editorState.selectedAvatarId !== editorState.baseAvatarId
+                ? null
+                : String(existing.avatarUrl || "").trim() || null,
           profileBackgroundId: editorState.selectedBackgroundId || null,
           profileBackgroundUrl: String(editorState.selectedBackgroundUrl || "").trim() || null
         });
@@ -291,7 +296,7 @@ export function createProfileSelectionScreenMethods06() {
           name: trimmedName,
           avatarColorHex: editorState.selectedColorHex || getDefaultProfileColor(),
           avatarId: editorState.selectedAvatarId || null,
-          avatarUrl: null,
+          avatarUrl: editorState.photo || null,
           profileBackgroundId: editorState.selectedBackgroundId || null,
           profileBackgroundUrl: String(editorState.selectedBackgroundUrl || "").trim() || null
         });

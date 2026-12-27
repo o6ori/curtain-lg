@@ -1,0 +1,113 @@
+/** Posters four across that move up and down under a title. Only the rows near the chosen one exist. */
+import { loadPicture, posterAddress } from "../curtain/pictures.js";
+
+const ACROSS = 4;
+const STEP_X = 413.33;
+const STEP_Y = 604;
+const ROWS_BEFORE = 1;
+const ROWS_AFTER = 3;
+
+const make = (className, text) => {
+  const node = document.createElement("div");
+  node.className = className;
+  if (text) node.textContent = text;
+  return node;
+};
+
+export class PosterGrid {
+  /** [score] gives the text of a title's mark, [watched] whether it was seen. */
+  constructor({ score, watched }) {
+    this.score = score;
+    this.watched = watched;
+    this.node = make("sr-wall");
+    this.track = make("sr-track");
+    this.node.append(this.track);
+    this.items = [];
+    this.cards = new Map();
+    this.at = 0;
+    this.focused = false;
+  }
+
+  get item() {
+    return this.items[this.at] || null;
+  }
+
+  /** New titles; the chosen one stays chosen when it is still there and the remote is on it. */
+  set(items) {
+    const chosen = this.focused && this.item;
+    const kept = chosen ? items.findIndex((item) => item.id === chosen.id && item.type === chosen.type) : 0;
+    this.items = items;
+    this.at = kept >= 0 ? kept : Math.min(this.at, Math.max(0, items.length - 1));
+    this.draw();
+  }
+
+  /** "left" or "up" when the press leaves the posters, otherwise nothing. */
+  press(direction) {
+    const column = this.at % ACROSS;
+    if (direction === "left" && !column) return "left";
+    if (direction === "up" && this.at < ACROSS) return "up";
+    const last = this.items.length - 1;
+    if (direction === "left") this.at -= 1;
+    else if (direction === "right" && column < ACROSS - 1) this.at = Math.min(last, this.at + 1);
+    else if (direction === "up") this.at -= ACROSS;
+    else if (direction === "down" && Math.floor(this.at / ACROSS) < Math.floor(last / ACROSS)) this.at = Math.min(last, this.at + ACROSS);
+    this.draw();
+    return null;
+  }
+
+  focus(focused) {
+    this.focused = focused;
+    this.draw();
+  }
+
+  chooseNode(node) {
+    for (const [at, card] of this.cards) if (card.node === node) return (this.at = at), true;
+    return false;
+  }
+
+  draw() {
+    const row = Math.floor(this.at / ACROSS);
+    const first = Math.max(0, (row - ROWS_BEFORE) * ACROSS);
+    const last = Math.min(this.items.length, (row + ROWS_AFTER) * ACROSS);
+    for (const [at, card] of this.cards) {
+      if (at >= first && at < last && card.item === this.items[at]) continue;
+      card.node.remove();
+      this.cards.delete(at);
+    }
+    for (let at = first; at < last; at += 1) if (!this.cards.has(at)) this.build(at);
+    for (const [at, card] of this.cards) card.node.classList.toggle("sr-focus", this.focused && at === this.at);
+    this.track.style.transform = `translate3d(0,calc(${-row * STEP_Y} * var(--cp)),0)`;
+  }
+
+  build(at) {
+    const item = this.items[at];
+    const node = make("sr-card");
+    node.style.transform = `translate3d(calc(${(at % ACROSS) * STEP_X} * var(--cp)),calc(${Math.floor(at / ACROSS) * STEP_Y} * var(--cp)),0)`;
+    node.append(make("cp-card-name", item.title));
+    const score = this.score(item);
+    if (score) {
+      const mark = make("sr-score");
+      mark.append(make("sr-imdb", "IMDb"), make("sr-number", score));
+      node.append(mark);
+    }
+    if (this.watched(item)) node.append(make("cp-watched", "✓"));
+    void loadPicture(posterAddress(item.poster)).then((image) => {
+      if (!image) return;
+      image.className = "cp-poster";
+      node.prepend(image);
+      node.classList.add("drawn");
+    });
+    this.cards.set(at, { item, node });
+    this.track.append(node);
+  }
+
+  /** What was seen became known. */
+  mark() {
+    for (const { item, node } of this.cards.values()) {
+      const mark = node.querySelector(".cp-watched");
+      if (this.watched(item) === Boolean(mark)) continue;
+      if (mark) mark.remove();
+      else node.append(make("cp-watched", "✓"));
+    }
+  }
+}

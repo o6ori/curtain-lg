@@ -1,6 +1,6 @@
 /**
  * A page for the phone. The helper on the TV serves it and passes on what it asks; [handle] answers here, so the helper
- * knows nothing of keys. It lives until [stop], or until [wanted] says no. Five [tokenBytes] make an address that can be
+ * knows nothing of keys. It lives until [stop], or until [wanted] says no. Its address is short enough to be
  * typed from the screen, as on the Fire TV.
  */
 import { Platform } from "../../platform/index.js";
@@ -18,8 +18,8 @@ export class PhoneProblem extends Error {
   }
 }
 
-export async function startPhoneSession({ html, handle, wanted, onEnd, pageQuery = "", tokenBytes = 32 }) {
-  const bytes = new Uint8Array(tokenBytes);
+export async function startPhoneSession({ html, handle, wanted, onEnd, pageQuery = "" }) {
+  const bytes = new Uint8Array(5);
   globalThis.crypto.getRandomValues(bytes);
   const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   const health = await PluginServiceClient.ensureReady({ force: true }).catch(() => {

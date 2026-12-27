@@ -6,7 +6,7 @@ import { MetaDetailsScreen } from "../screens/detail/metaDetailsScreen.js";
 import { StreamScreen } from "../screens/stream/streamScreen.js";
 import { LibraryScreen } from "../screens/library/libraryScreen.js";
 import { CalendarScreen } from "../screens/calendar/calendarScreen.js";
-import { SearchScreen } from "../screens/search/searchScreen.js";
+import { SearchPage } from "../screens/search/searchPage.js";
 import { DiscoverScreen } from "../screens/search/discoverScreen.js";
 import { CastDetailScreen } from "../screens/cast/castDetailScreen.js";
 import { CatalogSeeAllScreen } from "../screens/catalog/catalogSeeAllScreen.js";
@@ -55,7 +55,7 @@ export function createCalendarRoute() {
 }
 
 export function createSearchRoute() {
-  return SearchScreen;
+  return SearchPage;
 }
 
 export function createDiscoverRoute() {

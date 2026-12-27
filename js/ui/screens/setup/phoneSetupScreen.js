@@ -41,7 +41,6 @@ export const PhoneSetupScreen = {
       const session = await startPhoneSession({
         html: buildPhoneSetupPage({ t, locale: I18n.getLocale?.(), sections: this.sections, title: this.tracker ? t("lg_tracker_title", [this.trackerName()]) : undefined }),
         wanted,
-        tokenBytes: 5,
         handle: createPhoneSetup({
           forgottenPinOf: this.forgottenPinOf,
           tell: (news) => {

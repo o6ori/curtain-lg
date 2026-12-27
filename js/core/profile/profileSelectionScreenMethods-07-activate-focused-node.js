@@ -1,4 +1,5 @@
 import * as internals from "./profileSelectionScreen.js";
+import { askProfilePhoto } from "./profilePhoto.js";
 import { ProfileGuard } from "./profileGuard.js";
 import { ProfileSettingsSyncService } from "./profileSettingsSyncService.js";
 
@@ -33,6 +34,29 @@ export function createProfileSelectionScreenMethods07() {
       }
       if (action === "submit-editor") {
         await this.submitEditor();
+        return;
+      }
+      if (action === "photo-phone" && this.editorState) {
+        const { editorState } = this;
+        const back = () => {
+          if (this.editorState !== editorState || !this.isMounted) return;
+          this.pendingFocusKey = "editor:photo-phone";
+          this.render();
+        };
+        askProfilePhoto({
+          onPhoto: (photo) => {
+            editorState.photo = photo;
+            back();
+          },
+          onClose: back
+        });
+        return;
+      }
+      if (action === "photo-remove" && this.editorState) {
+        this.editorState.photo = null;
+        this.editorState.selectedAvatarId = null;
+        this.pendingFocusKey = "editor:photo-phone";
+        this.render();
         return;
       }
       if (action === "select-copy-source") {

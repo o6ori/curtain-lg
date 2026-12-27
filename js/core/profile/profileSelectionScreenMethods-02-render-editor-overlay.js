@@ -15,9 +15,11 @@ export function createProfileSelectionScreenMethods02() {
       const previewName = String(this.editorState.name || "").trim() || t("profile_name_placeholder", {}, "Profile name");
       const selectedAvatar = this.getEditorSelectedAvatar();
       const hasChangedAvatarSelection = this.editorState.selectedAvatarId !== this.editorState.baseAvatarId;
+      const { photo } = this.editorState;
       const previewAvatarUrl =
+        photo ||
         selectedAvatar?.imageUrl ||
-        (!hasChangedAvatarSelection
+        (photo !== null && !hasChangedAvatarSelection
           ? String(this.editorState.originalAvatarUrl || "").trim() || this.getAvatarImageUrl(this.editorState.baseAvatarId) || null
           : null);
       const hasBackgroundTab = Boolean(this.hasProfileBackgroundAccess);
@@ -154,8 +156,10 @@ export function createProfileSelectionScreenMethods02() {
                   }
 
                   ${
-                    editorTab === "avatar"
-                      ? `
+                    editorTab === "avatar" && !this.avatarCatalog.length
+                      ? this.renderPhotoPane(Boolean(previewAvatarUrl))
+                      : editorTab === "avatar"
+                        ? `
                     <div class="profile-editor-avatar-pane">
                       <div class="profile-editor-avatar-title">${escapeHtml(t("profile_choose_avatar", {}, "Choose Avatar"))}</div>
 
@@ -243,6 +247,19 @@ export function createProfileSelectionScreenMethods02() {
             </div>
           </div>
         `;
+    },
+    /** Curtain has no list of avatars: a profile shows its colour, or a photo of one's own. */
+    renderPhotoPane(hasPicture) {
+      const button = (key, text) => `
+                      <button class="profile-overlay-button profile-overlay-focusable" type="button"
+                              data-action="photo-${key}" data-focus-key="editor:photo-${key}" tabindex="0">${escapeHtml(t(text))}</button>`;
+      return `
+                    <div class="profile-editor-avatar-pane profile-editor-photo-pane">
+                      <div class="profile-editor-avatar-title">${escapeHtml(t("profile_photo_title"))}</div>
+                      ${button("phone", "profile_photo_phone")}
+                      ${hasPicture ? button("remove", "profile_photo_remove") : ""}
+                      <div class="profile-editor-photo-note">${escapeHtml(t("profile_photo_stays"))}</div>
+                    </div>`;
     },
     getPinOverlayProfile() {
       const profileId = this.pinOverlayState?.profileId || this.pinOverlayRenderState?.profileId;

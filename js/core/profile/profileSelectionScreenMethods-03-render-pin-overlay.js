@@ -273,6 +273,7 @@ export function createProfileSelectionScreenMethods03() {
         cancelButton: overlayRoot.querySelector("[data-focus-key='editor:cancel']"),
         tabButtons: Array.from(overlayRoot.querySelectorAll("[data-action='select-editor-tab']")),
         categoryButtons: Array.from(overlayRoot.querySelectorAll("[data-action='select-avatar-category']")),
+        photoButtons: ["phone", "remove"].map((key) => overlayRoot.querySelector(`[data-focus-key='editor:photo-${key}']`)).filter(Boolean),
         avatarButtons: Array.from(overlayRoot.querySelectorAll("[data-action='select-avatar']")),
         backgroundButtons: Array.from(overlayRoot.querySelectorAll("[data-action='select-background']"))
       };
@@ -296,6 +297,7 @@ export function createProfileSelectionScreenMethods03() {
       return (
         navigationState?.categoryButtons.find((node) => node.classList.contains("is-selected")) ||
         navigationState?.categoryButtons[0] ||
+        navigationState?.photoButtons?.[0] ||
         null
       );
     },

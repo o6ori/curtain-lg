@@ -4,9 +4,13 @@ import { requestAppExit } from "../../navigation/appExit.js";
 import { Router } from "../../navigation/routerState.js";
 import { openContinueWatching } from "./continueWatching.js";
 
+/** The collection of ServiceCards.kt. */
+const SERVICES = "streaming_services";
 const PAGES = new Set(["home", "shows", "movies", "forYou", "sports"]);
 
 export function openTitle(item) {
+  if (item.type === "folder" && item.collection.id === SERVICES)
+    return Router.navigate("service", { service: item.id });
   if (item.type === "folder")
     return Router.navigate("catalogSeeAll", tileParams(item.collection, item.folder));
   if (item.entry) return openContinueWatching(item.entry);

@@ -1,4 +1,7 @@
-/** Home, Shows and Movies: the top menu over rows of titles. A page keeps its rows and its place between visits. */
+/**
+ * Home, Shows and Movies: the top menu over rows of titles. A page keeps its rows and its place between visits.
+ * servicePage.js is the same page with other rows and a name in place of the menu.
+ */
 import { I18n } from "../../../i18n/index.js";
 import { PosterWall } from "../../../core/profile/posterWall.js";
 import { PosterOptionsDialogController } from "../../components/posterOptionsMenu.js";
@@ -12,7 +15,7 @@ import { TopMenu } from "./topMenu.js";
 const HOLD_MS = 650;
 const DIRECTIONS = { 37: "left", 38: "up", 39: "right", 40: "down" };
 
-export function createCurtainPage(page) {
+export function createCurtainPage(page, { source = CurtainRows, makeMenu = () => new TopMenu(page) } = {}) {
   return {
     container: null,
 
@@ -24,7 +27,7 @@ export function createCurtainPage(page) {
       this.open = true;
       this.stirred = false;
       this.menu.start();
-      const stops = [CurtainRows.watch(() => this.showRows()), KidsNote.watch(() => this.showRows())];
+      const stops = [source.watch(() => this.showRows()), KidsNote.watch(() => this.showRows())];
       this.stopWatching = () => stops.forEach((stop) => stop());
       if (page === "home") void CurtainRows.refreshContinueWatching();
       this.showRows();
@@ -38,16 +41,16 @@ export function createCurtainPage(page) {
       this.note.className = "cp-note";
       this.stage = new RowStage({
         onRest: (item, row) => this.rested(item, row),
-        onNeed: (keys) => CurtainRows.need(keys),
-        onMore: (key) => CurtainRows.more(key)
+        onNeed: (keys) => source.need(keys),
+        onMore: (key) => source.more(key)
       });
-      this.menu = new TopMenu(page);
+      this.menu = makeMenu();
       this.node.append(this.stage.node, this.note, this.menu.node);
     },
 
     showRows() {
       if (!this.open) return;
-      const rows = CurtainRows.page(page);
+      const rows = source.page(page);
       this.isInitialHomeLoading = page === "home" && !rows?.some((row) => row.items.length);
       if (!rows) return;
       this.stage.setRows(rows);

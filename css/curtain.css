@@ -174,11 +174,6 @@
 .cp-under-menu + .cp-menu { position: fixed; color: #fff; font-family: "Figtree", "Segoe UI", Arial, sans-serif; }
 .cp-under-menu .home-main { margin-left: 0; }
 
-/* Search */
-#search::before {
-  content: ""; position: fixed; z-index: 4; top: 0; left: 0; right: 0; height: calc(126 * var(--cp)); background: var(--bg-color);
-}
-.search-results-title { font-size: calc(38 * var(--cp)); line-height: calc(57 * var(--cp)); }
 .search-input-field { font-family: inherit; }
 .search-empty-state { font-family: inherit; }
 

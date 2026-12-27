@@ -3,6 +3,7 @@ import { routeWithTopMenu } from "../screens/curtain/withTopMenu.js";
 import { FirstRunScreen } from "../screens/setup/firstRunScreen.js";
 import { PhoneSetupScreen } from "../screens/setup/phoneSetupScreen.js";
 import { ForYouPage } from "../screens/curtain/forYouPage.js";
+import { ServicePage } from "../screens/curtain/servicePage.js";
 import { SportsPage } from "../screens/curtain/sportsPage.js";
 import { HomeScreen } from "../screens/home/homeScreen.js";
 import { SignInScreen } from "../screens/account/signInScreen.js";
@@ -164,6 +165,7 @@ Object.assign(Router, {
     movies: createCurtainPage("movies"),
     forYou: ForYouPage,
     sports: SportsPage,
+    service: ServicePage,
     firstRun: FirstRunScreen,
     phoneSetup: PhoneSetupScreen,
     player: createPlayerRoute(),
@@ -174,7 +176,7 @@ Object.assign(Router, {
     detail: createDetailRoute(),
     library: createLibraryRoute(),
     calendar: createCalendarRoute(),
-    search: routeWithTopMenu("search", createSearchRoute()),
+    search: createSearchRoute(),
     discover: createDiscoverRoute(),
     settings: routeWithTopMenu("settings", createSettingsRoute()),
     debugConsole: createDebugConsoleRoute(),

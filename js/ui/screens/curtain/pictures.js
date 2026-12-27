@@ -9,7 +9,7 @@ export const wideAddress = (url) => String(url || "").replace(TMDB, "$1w1280$2")
 export const logoAddress = (url) => String(url || "").replace(TMDB, "$1w500$2");
 
 /** For a style; empty for what isn't a picture on the network. */
-export const cssPicture = (url) => (/^https?:/i.test(url) ? `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")` : "");
+export const cssPicture = (url) => (/^(https?:|data:image\/(jpeg|png);base64,)/i.test(url) ? `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")` : "");
 
 /** Resolves with an image that can be shown without a wait, or null. */
 export function loadPicture(url) {

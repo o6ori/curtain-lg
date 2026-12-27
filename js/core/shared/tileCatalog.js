@@ -11,6 +11,12 @@ export function setTiles(running, collections) {
   tiles = new Map(collections.flatMap((collection) => (collection.folders || []).map((folder) => [`${collection.id}/${folder.id}`, folder])));
 }
 
+/** One tile of a collection as it is now, or null. */
+export const tile = (collectionId, folderId) => tiles.get(`${collectionId}/${folderId}`) || null;
+
+/** A page of the titles of [source], which is shaped like a tile's own. */
+export const readSource = (source, page) => core.source(source, page);
+
 /** What the page with all titles of a tile needs to know. */
 export const tileParams = (collection, folder) => ({
   addonBaseUrl: BASE,

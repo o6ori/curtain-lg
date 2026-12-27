@@ -346,7 +346,7 @@ test("D-pad Left and Right from editor:copy-source navigate back to name input a
     await ProfileSelectionScreen.onKeyDown(makeKeyEvent(39));
     assert.equal(
       ProfileSelectionScreen.focusKey,
-      "editor:category:all",
+      "editor:photo-phone",
       "Right from copy-source must move to preferred picker control instead of trapping focus"
     );
   } finally {

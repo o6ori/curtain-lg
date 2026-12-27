@@ -119,6 +119,11 @@ export function createProfileSelectionScreenMethods04() {
         } else if (direction === "down") {
           target = this.getPreferredEditorAvatarButton(navigationState, current);
         }
+      } else if (navigationState.photoButtons.includes(current)) {
+        const index = navigationState.photoButtons.indexOf(current);
+        if (direction === "left") target = navigationState.nameInput;
+        else if (direction === "up") target = navigationState.photoButtons[index - 1] || preferredTabButton || navigationState.submitButton;
+        else if (direction === "down") target = navigationState.photoButtons[index + 1] || null;
       } else if (current.matches?.("[data-action='select-avatar']")) {
         const position = this.getAvatarGridPosition(navigationState, current);
         if (!position) {

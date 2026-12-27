@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   allowsAccountCall,
+  isLink,
   joinProfiles,
   keepOwnSourceChoices,
   refusedAccountCall,
@@ -150,4 +151,9 @@ test("what arrives keeps the links and keys this TV had in the same places, and 
   ]);
   assert.deepEqual(withOwnThings({ a: 1 }, null), { a: 1 });
   assert.equal(withOwnThings(null, { a: 1 }), null);
+});
+
+test("somebody's own photo stays on the TV and comes back to its profile", () => {
+  assert.equal(isLink("data:image/jpeg;base64,/9j/4AAQ"), true);
+  assert.equal(isLink("https://image.tmdb.org/t/p/w500/a.jpg"), false);
 });

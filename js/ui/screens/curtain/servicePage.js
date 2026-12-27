@@ -1,0 +1,70 @@
+/** What opens from a card of "Streaming services": rows of posters like Home's, under the name of the service. */
+import { ProfileGuard } from "../../../core/profile/profileGuard.js";
+import { readSource, tile } from "../../../core/shared/tileCatalog.js";
+import { I18n } from "../../../i18n/index.js";
+import { createCurtainPage } from "./curtainPage.js";
+import { RowShelf } from "./rowShelf.js";
+import { serviceRows } from "./serviceRows.js";
+import { itemOf } from "./titleItems.js";
+
+const COLLECTION = "streaming_services";
+const listeners = new Set();
+
+async function read(row, page) {
+  const answer = await readSource(row.source, page + 1);
+  if (!answer) throw new Error("TMDB did not answer");
+  const items = await ProfileGuard.fitting(answer.items || [], false);
+  return { items: items.map((title) => itemOf(title, row)), hasMore: Boolean(answer.hasMore), nextSkip: page + 1 };
+}
+
+const newShelf = () => new RowShelf({ read, changed: () => listeners.forEach((one) => one()) });
+let shelf = newShelf();
+
+const rows = {
+  watch(changed) {
+    listeners.add(changed);
+    return () => listeners.delete(changed);
+  },
+  need: (keys) => shelf.need(keys),
+  more: (key) => shelf.more(key),
+  /** A row that turned out empty, or that nobody answered for, isn't there. */
+  page: () => shelf.all().filter((row) => row.items.length || row.state === "unread" || row.state === "asked")
+};
+
+/** The service's name where the other pages have their menu. There is nothing in it to choose. */
+class ServiceName {
+  constructor() {
+    this.node = document.createElement("div");
+    this.node.className = "cp-service-name";
+    this.focused = null;
+  }
+  start() {}
+  stop() {}
+  focus() {}
+  blur() {}
+  step() {}
+}
+
+const page = createCurtainPage("service", { source: rows, makeMenu: () => new ServiceName() });
+
+export const ServicePage = {
+  ...page,
+
+  mount({ service } = {}, { isBackNavigation } = {}) {
+    if (this.service !== service || !isBackNavigation) {
+      this.service = service;
+      this.stage?.destroy();
+      this.node?.remove();
+      this.node = null;
+      shelf = newShelf();
+      const folder = tile(COLLECTION, service);
+      const words = (key, fallback) => I18n.t(key, {}, { fallback });
+      if (folder) shelf.set(serviceRows(folder, new Date().toISOString().slice(0, 10), words));
+      page.build.call(this);
+      this.menu.node.textContent = folder?.title || "";
+    }
+    page.mount.call(this);
+  },
+
+  consumeBackRequest: () => false
+};
