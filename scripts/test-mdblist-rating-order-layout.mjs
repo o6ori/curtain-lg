@@ -151,12 +151,13 @@ test("built dist/css/bundle.css keeps MDBList reorder overrides and valid no-fle
   );
 
   assert.equal(reorderDecls.get("width"), "auto");
-  assert.equal(parsePx(reorderDecls.get("min-height")), 80);
-  assert.equal(parsePx(reorderDecls.get("height")), 80);
+  // The build draws the interface at three quarters (curtain-size.mjs).
+  assert.equal(parsePx(reorderDecls.get("min-height")), 60);
+  assert.equal(parsePx(reorderDecls.get("height")), 60);
 
   const legacyGapDecls = collectCascadedDecls(
     [{ file: "bundle.css", root }],
     ["html.no-flex-gap .settings-mdb-order-row > .settings-mdb-order-reorder > * + *"]
   );
-  assert.equal(legacyGapDecls.get("margin-left"), "10px");
+  assert.equal(legacyGapDecls.get("margin-left"), "7.5px");
 });

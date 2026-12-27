@@ -1,3 +1,4 @@
+import { FIRST_FILTER, openSortDialog } from "./streamGroups.js";
 import { USENET_UNAVAILABLE_BADGE } from "../../../core/usenet/usenetRelease.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
@@ -407,6 +408,10 @@ export function createStreamScreenMethods10() {
         this.refreshStreams();
         return true;
       }
+      if (action === "sortStreams") {
+        openSortDialog(this);
+        return true;
+      }
       if (action === "setFilter") {
         const addon = String(actionTarget.dataset.addon || "all");
         const { chips } = this.getFocusLists();
@@ -468,7 +473,7 @@ export function createStreamScreenMethods10() {
             if (chips.length) {
               const nextIndex = clamp(index + (direction === "left" ? -1 : 1), 0, chips.length - 1);
               const target = chips[nextIndex];
-              if (target?.dataset.action === "refreshStreams") {
+              if (target && target.dataset.action !== "setFilter") {
                 this.focusState = { zone: "filter", index: nextIndex };
                 this.applyFocus();
               } else {
@@ -502,7 +507,7 @@ export function createStreamScreenMethods10() {
             }
             this.focusState = {
               zone: "filter",
-              index: 1 + Math.max(0, ["all", ...this.getOrderedFilterNames()].indexOf(this.addonFilter))
+              index: FIRST_FILTER + Math.max(0, ["all", ...this.getOrderedFilterNames()].indexOf(this.addonFilter))
             };
             this.applyFocus();
             return;
@@ -562,6 +567,10 @@ export function createStreamScreenMethods10() {
       const action = String(current.dataset.action || "");
       if (action === "refreshStreams") {
         this.refreshStreams();
+        return;
+      }
+      if (action === "sortStreams") {
+        openSortDialog(this);
         return;
       }
       if (action === "setFilter") {

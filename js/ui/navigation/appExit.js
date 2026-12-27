@@ -24,9 +24,9 @@ function showExitHint() {
   toastTimer = setTimeout(() => toast.classList.remove("is-visible"), CONFIRM_WINDOW_MS);
 }
 
-/** Android MainActivity.handleExitApp: with "Confirm Exit" on, Back must be pressed twice within 2 s. */
-export function requestAppExit() {
-  if (!ProfileManager.isConfirmExitEnabled() || Date.now() < confirmUntil) {
+/** Android MainActivity.handleExitApp: with "Confirm Exit" on, Back must be pressed twice within 2 s; with [ask] always. */
+export function requestAppExit({ ask = false } = {}) {
+  if ((!ask && !ProfileManager.isConfirmExitEnabled()) || Date.now() < confirmUntil) {
     confirmUntil = 0;
     Platform.exitApp();
     return true;

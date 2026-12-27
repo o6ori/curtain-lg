@@ -1,5 +1,4 @@
 import { AppScope } from "../../../core/appScope.js";
-import { isWatchPartySectionVisible } from "./settingsWatchPartySection.js";
 
 import { SessionStore } from "../../../core/storage/sessionStore.js";
 
@@ -197,15 +196,11 @@ export function getVisibleSections(model) {
     }
     if (section.id === "account" && !AppScope.CLOUD_ACCOUNT) return false;
     if (section.id === "plugins" && !AppScope.PLUGINS) return false;
-    if (section.id === "watchParty" && !AppScope.WATCH_PARTY) return false;
     if (section.id === "plugins" && !arePluginsSupported()) {
       return false;
     }
     if (section.id === "account" || section.id === "profiles") {
       return isPrimaryProfileActive;
-    }
-    if (section.id === "watchParty") {
-      return isWatchPartySectionVisible();
     }
     return true;
   });

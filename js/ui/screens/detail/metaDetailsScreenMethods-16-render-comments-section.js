@@ -710,13 +710,13 @@ export function createMetaDetailsScreenMethods16() {
           node.setAttribute(
             "aria-label",
             this.isSavedInLibrary
-              ? t("detail.removeFromLibrary", {}, "Remove from Library")
-              : t("detail.addToLibrary", {}, "Add to Library")
+              ? t("hero_remove_from_library")
+              : t("hero_add_to_library")
           );
         } else {
           node.textContent = this.isSavedInLibrary
-            ? t("detail.removeFromLibrary", {}, "Remove from Library")
-            : t("detail.addToLibrary", {}, "Add to Library");
+            ? t("hero_remove_from_library")
+            : t("hero_add_to_library");
         }
       });
       Array.from(this.container.querySelectorAll('[data-action="toggleWatched"]')).forEach((node) => {

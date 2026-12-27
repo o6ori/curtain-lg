@@ -1,15 +1,15 @@
 /**
- * The sizes of Curtain's pages and where everything stands, taken from the Fire TV app (FeaturedRows.kt), in pixels of a
- * 1920 wide screen. The wide frame stands still over the start of the chosen row; the posters slide past beneath it.
+ * The sizes of Curtain's pages and where everything stands, taken from the Fire TV app (FeaturedRows.kt), in half dp:
+ * the screen is 2560 of them wide. Posters keep their size there, so theirs are a third more. The wide frame stands still over the start of the chosen row; the posters slide past beneath it.
  */
 export const STAGE = {
   start: 48,
   top: 132,
-  titleHeight: 57,
+  titleHeight: 50,
   titleBottom: 28,
-  posterWidth: 346,
-  posterHeight: 518,
-  frameWidth: 922,
+  posterWidth: 461.33,
+  posterHeight: 690.67,
+  frameWidth: 1229.33,
   gap: 24,
   rowGap: 48,
   detailsHeight: 160

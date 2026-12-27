@@ -1,3 +1,4 @@
+import { showHeadings } from "./streamGroups.js";
 import * as internals from "./streamScreen.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { startStreamBadgeMarquee, stopStreamBadgeMarquee } from "./streamBadgeMarquee.js";
@@ -61,6 +62,7 @@ export function createStreamScreenMethods06() {
       });
 
       // Filters are subsequences of allStreams, so keep the existing DOM order.
+      showHeadings(visibleRows, visibleStreams);
 
       this.container?.querySelectorAll(".stream-route-chip[data-addon]").forEach((chip) => {
         const selected = String(chip.dataset.addon || "all") === targetFilter;

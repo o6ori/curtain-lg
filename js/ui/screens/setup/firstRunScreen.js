@@ -58,7 +58,7 @@ export const FirstRunScreen = {
   },
 
   consumeBackRequest() {
-    requestAppExit();
+    requestAppExit({ ask: true });
     return true;
   },
 

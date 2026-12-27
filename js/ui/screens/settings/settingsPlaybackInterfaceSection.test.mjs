@@ -189,7 +189,8 @@ test("discovery links navigate directly to catalog order and collections in adva
           Router: { navigate: (route) => route },
           t: String,
           escapeHtml: String
-        }
+        },
+        globals: { renderWatchPartyRow: () => "" }
       }
     );
     const screen = {

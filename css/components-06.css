@@ -158,7 +158,7 @@
    minHeight:  40dp             → 80px
    text style: labelLarge = 14sp=28px Medium(500)
    shape:      CircleShape (pill)
-   unfocused:  containerColor passed explicitly = BackgroundCard #242424
+   unfocused:  containerColor passed explicitly = BackgroundCard #191a1f
    focused:    focusedContainerColor = onSurface = #ffffff
                focusedContentColor  = inverseOnSurface = #121212
    scale:      focusedScale = 1.1 (ButtonDefaults.scale default)
@@ -171,7 +171,7 @@
   box-sizing: border-box;
   border-radius: 999px;
   border: none;
-  background: #242424;
+  background: #191a1f;
   color: #ffffff;
   font-size: 28px;
   line-height: 40px;
@@ -647,7 +647,7 @@ body.has-app-update-banner .screen {
   position: relative;
   width: 100%;
   min-height: 152px;
-  background: var(--bg-elevated, #1a1a1a);
+  background: var(--bg-elevated, #121316);
   border-bottom: 2px solid var(--border-color, #333333);
   overflow: hidden;
   box-sizing: border-box;
@@ -737,7 +737,7 @@ body.has-app-update-banner .screen {
   height: 88px;
   border-radius: 50%;
   border: none;
-  background: var(--card-bg, #222222);
+  background: var(--card-bg, #191a1f);
   color: var(--text-color, #ffffff);
   display: inline-flex;
   align-items: center;
@@ -846,7 +846,7 @@ body.has-app-update-banner .screen {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   border-radius: 24px;
-  background: var(--card-bg, #222222);
+  background: var(--card-bg, #191a1f);
   padding: 16px 24px;
   box-sizing: border-box;
   outline: none;

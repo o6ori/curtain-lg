@@ -1,5 +1,6 @@
 /** From a page of the menu to a title or to another page. */
 import { tileParams } from "../../../core/shared/tileCatalog.js";
+import { requestAppExit } from "../../navigation/appExit.js";
 import { Router } from "../../navigation/routerState.js";
 import { openContinueWatching } from "./continueWatching.js";
 
@@ -31,4 +32,10 @@ export function openMenuPage(route, here) {
     PAGES.has(route) && PAGES.has(here) ? { skipStackPush: true, replaceHistory: true } : {}
   );
   return true;
+}
+
+/** Back in the menu: first to Home, and from there out of the app. */
+export function backFromMenu(here) {
+  if (here === "home") requestAppExit();
+  else void Router.navigate("home", {}, { skipStackPush: true, replaceHistory: true });
 }

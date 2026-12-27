@@ -1,6 +1,7 @@
 import { saveReusableStreamLink } from "../../../core/streams/streamLinkReuse.js";
 import { hasClearKeys } from "../../../core/streams/clearKeys.js";
 import { streamProviderHeader } from "../../../core/streams/streamOrdering.js";
+import { FIRST_FILTER, reasonOf, sortChip, tierHeading } from "./streamGroups.js";
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods08() {
@@ -125,6 +126,7 @@ export function createStreamScreenMethods08() {
     buildSourceChipMarkup() {
       return [
         `<button class="stream-route-chip focusable" data-action="refreshStreams" aria-label="${escapeHtml(t("cd_refresh", {}, "Refresh"))}"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.93 9h-2.02A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></button>`,
+        sortChip(this.listSort),
         this.renderChip("all", this.addonFilter === "all", "success"),
         ...this.getOrderedFilterNames().map((name) => {
           const chip = this.sourceChips.find((entry) => entry.name === name) || {
@@ -145,7 +147,7 @@ export function createStreamScreenMethods08() {
         this.addonFilter = "all";
         this.listScrollTop = 0;
         const allStreams = this.getFilteredStreams("all");
-        this.focusState = allStreams.length ? { zone: "card", row: 0, action: "play" } : { zone: "filter", index: 1 };
+        this.focusState = allStreams.length ? { zone: "card", row: 0, action: "play" } : { zone: "filter", index: FIRST_FILTER };
         this.streamVirtualFocusReset = true;
         this.streamVirtualPreferredIndex = allStreams.length ? 0 : null;
         filterReset = true;
@@ -216,7 +218,9 @@ export function createStreamScreenMethods08() {
       // Filename punctuation needs wrap opportunities to avoid an icon-only first line.
       const descriptionLines = getStreamDescriptionLines(stream);
       let addonIdentity = "";
-      if (showAddonLogo) {
+      if (!showAddonLogo) {
+        addonIdentity = `<div class="stream-route-card-side"><div class="stream-route-addon-name" dir="auto">${escapeHtml(stream.addonName || "Addon")}</div></div>`;
+      } else {
         const addonLogoUrl = resolveStreamLogo(stream, this.addonLogoLookup);
         const cachedAddonLogoUrl = getCachedAddonLogoDisplayUrl(addonLogoUrl);
         let displayAddonLogoUrl = cachedAddonLogoUrl || "";
@@ -242,6 +246,7 @@ export function createStreamScreenMethods08() {
           : "";
       return `
           <div class="stream-route-card-row${partyShared ? " is-party-shared" : ""}" data-stream-key="${escapeHtml(String(streamKey))}" data-stream-row="${index}"${virtualRowStyle}>
+            ${tierHeading(stream, previousStream, index ? 0 : this.getFilteredStreams().length)}
             ${providerHeader ? `<div class="stream-route-provider-label" dir="${contentTextDirection(providerHeader)}">${escapeHtml(providerHeader)}</div>` : ""}
             ${partyShared ? `<div class="stream-route-party-label">${escapeHtml(t("party_shared_by", [stream.partyHostName || ""], "Shared by %1$s"))}</div>` : ""}
             <article class="stream-route-card stream-route-card-action focusable${partyShared ? " is-party-marked" : ""}${this.isCardActionFocused(index, "play") ? " focused" : ""}"
@@ -255,6 +260,7 @@ export function createStreamScreenMethods08() {
                 ${partySource ? `<div class="stream-route-party-source" dir="auto">${escapeHtml(t(partySource === "SAME_FILE" ? "party_match_same" : "party_match_likely"))}</div>` : ""}
                 ${descriptionLines.map((line, lineIndex) => `<div class="stream-route-card-line${lineIndex > 0 ? " secondary" : ""}" dir="${contentTextDirection(line)}">${escapeHtml(line).replace(/([._-])(?=\S)/g, "$1<wbr>")}</div>`).join("")}
                 ${bottomBadges || ""}
+                ${reasonOf(stream)}
               </div>
               ${addonIdentity}
             </article>

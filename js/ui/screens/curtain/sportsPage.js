@@ -4,10 +4,9 @@
  */
 import { SharedCore } from "../../../core/shared/sharedCore.js";
 import { I18n } from "../../../i18n/index.js";
-import { requestAppExit } from "../../navigation/appExit.js";
 import { Router } from "../../navigation/routerState.js";
 import { gameParams } from "../player/playerTwoGames.js";
-import { openMenuPage } from "./openPages.js";
+import { backFromMenu, openMenuPage } from "./openPages.js";
 import { featuredCard, glyph, make, sportsCard } from "./sportsCards.js";
 import { SportsDialogs } from "./sportsDialogs.js";
 import { CARD_STEP, CARDS_ACROSS, lineAfter, scrollFor, sportsLines } from "./sportsLines.js";
@@ -18,8 +17,8 @@ import { TopMenu } from "./topMenu.js";
 const DIRECTIONS = { 37: "left", 38: "up", 39: "right", 40: "down" };
 const HOLD_MS = 650;
 /** How much of the page is below the menu, in pixels of a 1920 wide screen. */
-const ROOM = 930;
-const LINES_AROUND = 1100;
+const ROOM = 1290;
+const LINES_AROUND = 1450;
 const LONGEST_LIST = 5000;
 const LARGE = "featured:";
 
@@ -464,7 +463,7 @@ export const SportsPage = {
   consumeBackRequest() {
     if (this.dialogs?.open) this.dialogs.close();
     else if (this.page?.pairing) this.core.pairEvent(null);
-    else if (this.at === "menu") requestAppExit();
+    else if (this.at === "menu") backFromMenu("sports");
     else this.go("menu");
     return true;
   },

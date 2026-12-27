@@ -2,6 +2,13 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.2.4
+
+- Looks like the Fire TV app: the same sizes, colours and rose highlight on Home, titles, sources, search, profiles, settings, pop-ups and in the player.
+- The sources page puts the best matches first and says why, and its list can be sorted. A title has a Sources button to open it.
+- Settings has a search.
+- Back goes to Home first, before it closes the app.
+
 ## 0.2.3
 
 - Connecting Trakt or Simkl for the first time opens your phone for the id they ask for, then goes on to the sign-in code by itself.

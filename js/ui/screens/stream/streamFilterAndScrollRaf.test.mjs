@@ -36,6 +36,7 @@ test("streamScreen updates every [data-card-action] button on addon filter and c
     focusWithoutScroll() {},
     startStreamBadgeMarquee() {},
     stopStreamBadgeMarquee() {},
+    showHeadings() {},
     internals: {
       ScreenUtils: {},
       Environment: {},

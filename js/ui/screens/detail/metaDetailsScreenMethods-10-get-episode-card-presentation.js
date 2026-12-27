@@ -50,7 +50,7 @@ export function createMetaDetailsScreenMethods10() {
         progressRatio,
         shouldBlur,
         thumbnail: String(episode.thumbnail || "").trim(),
-        title: normalizeEpisodeTitle(episode.title, episode.episode)
+        title: `${Number(episode.episode || 0)}. ${normalizeEpisodeTitle(episode.title, episode.episode)}`
       };
     },
     renderEpisodeCard(episode, absoluteIndex, sharedPrefs = null) {
@@ -204,7 +204,22 @@ export function createMetaDetailsScreenMethods10() {
         this.episodeMarqueeMeasuredNode = null;
       }
     },
+    /** What the last chosen part is about, in the lines under the row, as on the Fire TV (EpisodeSynopsisUnderRow.kt). */
+    showEpisodeWords() {
+      const node = this.container?.querySelector("#detailEpisodeWords");
+      if (!node) return;
+      const episodes = this.getSelectedSeasonEpisodes();
+      const chosen = this.container.querySelector(".series-episode-card.focused")?.dataset?.videoId;
+      if (chosen) this.wordsOf = chosen;
+      const episode = episodes.find(({ id }) => id === this.wordsOf) || episodes[0];
+      const about = String(episode?.overview || "").trim();
+      const markup = about
+        ? `<div class="series-episode-words-head"><span>${escapeHtml(t("episodes_episode", {}, "Episode").toUpperCase())} ${Number(episode.episode || 0)}</span><b dir="auto">${escapeHtml(normalizeEpisodeTitle(episode.title, episode.episode))}</b></div><div class="series-episode-words-about" dir="auto">${escapeHtml(about)}</div>`
+        : "";
+      if (this.wordsMarkup !== markup || !node.firstChild) node.innerHTML = this.wordsMarkup = markup;
+    },
     syncEpisodeTitleMarquee() {
+      this.showEpisodeWords();
       const focusedTitle =
         this.container?.querySelector(
           ".series-episode-card.focused .series-episode-title, .detail-trailer-card.focused .detail-trailer-subtitle"

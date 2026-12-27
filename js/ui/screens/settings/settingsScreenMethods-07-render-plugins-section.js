@@ -1,5 +1,6 @@
 import { AppScope } from "../../../core/appScope.js";
 import { renderMediaServersSection } from "./settingsMediaServersSection.js";
+import { renderWatchPartyRow } from "./settingsWatchPartySection.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods07() {
@@ -65,6 +66,7 @@ export function createSettingsScreenMethods07() {
       if (showCollections) {
         this.actionMap.set("contentDiscovery:collections", () => Router.navigate("collections"));
       }
+      const party = renderWatchPartyRow.call(this);
       return `
           ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "contentDiscovery"))}
           <div class="settings-group-card">
@@ -119,6 +121,7 @@ export function createSettingsScreenMethods07() {
             </div>`
               : ""
           }
+          ${party ? `<div class="settings-group-card"><div class="settings-stack">${party}</div></div>` : ""}
         `;
     },
     renderIntegrationHub() {

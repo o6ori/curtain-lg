@@ -143,6 +143,11 @@ export function createProfileSelectionScreenMethods07() {
         return;
       }
 
+      if (profileId === "manage") {
+        this.manage(true);
+        return;
+      }
+
       const profile = this.getProfileById(profileId);
       if (!profile) {
         return;
@@ -313,10 +318,18 @@ export function createProfileSelectionScreenMethods07() {
         this.closeEditor();
         return true;
       }
-      if (!this.isManagementMode) {
+      if (this.managesHere) {
+        this.manage(false);
         return true;
       }
-      return false;
+      return !this.isManagementMode;
+    },
+    /** Changing the profiles from "Who's watching?"; Back returns to choosing one. */
+    manage(on) {
+      this.isManagementMode = on;
+      this.managesHere = on;
+      this.pendingFocusKey = this.lastProfileFocusKey || "profile:1";
+      this.render();
     },
     _destroyDialogs() {
       if (this._optionsDialog) {

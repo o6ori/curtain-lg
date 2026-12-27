@@ -5,8 +5,8 @@ const KEY = "themeSettings";
 
 const DEFAULT_THEME = {
   mode: "dark",
-  themeName: "WHITE",
-  accentColor: "#ffffff",
+  themeName: "ROSE",
+  accentColor: "#d81b60",
   fontFamily: "FIGTREE",
   language: null,
   amoledMode: false,
@@ -14,6 +14,12 @@ const DEFAULT_THEME = {
   settingsUiStyle: "CLASSIC",
   customThemeColors: encodeCustomThemeColors()
 };
+
+/**
+ * White was the first choice before 0.2.4 and was written down for everyone, chosen or not. The Fire TV app starts with
+ * rose, so a white from before this mark becomes rose once; whoever picks white after that keeps it.
+ */
+export const THEME_CHOICE = 2;
 
 const THEME_BY_ACCENT = new Map([
   ["#ffffff", "WHITE"],
@@ -28,6 +34,7 @@ const THEME_BY_ACCENT = new Map([
   ["#ffca28", "AMBER"],
   ["#ffa726", "AMBER"],
   ["#ec407a", "ROSE"],
+  ["#d81b60", "ROSE"],
   ["#e8a91c", "GOLD"],
   ["#ffd45c", "GOLD"],
   ["#22d37c", "JADE"],
@@ -60,7 +67,12 @@ export function accentColorForTheme(themeName) {
   return String(ACCENT_BY_THEME[normalizedThemeName] || DEFAULT_THEME.accentColor).toLowerCase();
 }
 
-function normalizeTheme(settings = {}) {
+function normalizeTheme(stored = {}) {
+  const before = Number(stored?.choice || 0) < THEME_CHOICE;
+  const settings =
+    before && String(stored?.themeName || "").toUpperCase() === "WHITE"
+      ? { ...stored, themeName: undefined, accentColor: undefined }
+      : stored;
   const accent = String(settings?.accentColor || DEFAULT_THEME.accentColor).toLowerCase();
   const storedThemeName = String(settings?.themeName || DEFAULT_THEME.themeName).toUpperCase();
   const themeFromAccent = THEME_BY_ACCENT.get(accent);
@@ -78,6 +90,7 @@ function normalizeTheme(settings = {}) {
   return {
     ...DEFAULT_THEME,
     ...settings,
+    choice: THEME_CHOICE,
     themeName,
     accentColor: normalizedAccent,
     customThemeColors: encodeCustomThemeColors(settings?.customThemeColors),

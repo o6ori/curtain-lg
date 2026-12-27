@@ -1,3 +1,4 @@
+import { PosterWall } from "./posterWall.js";
 import * as internals from "./profileSelectionScreen.js";
 import { focusWithoutScroll } from "../../ui/navigation/focusWithoutScroll.js";
 
@@ -177,14 +178,21 @@ export function createProfileSelectionScreenMethods04() {
         return false;
       }
       if (direction === "up" || direction === "down") {
-        // The cards sit in one row like Android, but the focused card is taller
-        // (scale + PRIMARY label), so geometric up/down would hop sideways.
-        // Keeping focus lets FocusEngine hand Up to the update banner.
+        // Between the profiles and the buttons under them; anywhere else focus
+        // stays, which lets FocusEngine hand Up to the update banner.
         event?.preventDefault?.();
+        const now = this.container?.querySelector(".profile-card.focused");
+        const below = Boolean(now?.matches(".profile-pill"));
+        if (now && below === (direction === "up")) {
+          const last = below && this.container.querySelector(`.profile-card[data-focus-key="${this.lastProfileFocusKey}"]:not(.profile-pill)`);
+          const next = last || this.container.querySelector(below ? ".profile-card:not(.profile-pill)" : ".profile-pill");
+          if (next) focusWithoutScroll(next);
+        }
         return true;
       }
 
-      const cards = Array.from(this.container?.querySelectorAll(".profile-card") || []);
+      const pill = Boolean(this.container?.querySelector(".profile-pill.focused"));
+      const cards = Array.from(this.container?.querySelectorAll(pill ? ".profile-pill" : ".profile-card:not(.profile-pill)") || []);
       if (!cards.length) {
         return false;
       }
@@ -273,6 +281,7 @@ export function createProfileSelectionScreenMethods04() {
         return;
       }
       const imageUrl = String(this.getProfileBackgroundImageUrl(profile) || "").trim();
+      if (!imageUrl) PosterWall.show(layer, String(profile?.id || ""));
       if (String(layer.dataset.imageUrl || "") === imageUrl) {
         return;
       }

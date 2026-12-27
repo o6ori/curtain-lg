@@ -2,8 +2,7 @@
  * Gives a page of the base app Curtain's top menu in place of its bar at the side: Up from the topmost thing reaches the
  * menu, Down leaves it. The page itself stays as it is.
  */
-import { requestAppExit } from "../../navigation/appExit.js";
-import { openMenuPage } from "./openPages.js";
+import { backFromMenu, openMenuPage } from "./openPages.js";
 import { TopMenu } from "./topMenu.js";
 
 const DIALOGS = ["textDialog", "optionDialog", "openPicker"];
@@ -83,7 +82,7 @@ export function withTopMenu(route, screen) {
 
     consumeBackRequest() {
       if (this.menu?.focused) {
-        requestAppExit();
+        backFromMenu(route);
         return true;
       }
       if (screen.consumeBackRequest?.call(this)) return true;

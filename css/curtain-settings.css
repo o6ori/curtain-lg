@@ -1,0 +1,110 @@
+/* Settings as on the Fire TV: a plain menu, a pale bar on the chosen entry, one card with flat rows. SettingsDesignSystem.kt has the sizes. */
+:root { --pill: #e6e8eb; --pill-text: #0b0b0c; --panel: #121316; --hair: rgba(255, 255, 255, 0.07); }
+
+#settings .settings-shell .settings-workspace {
+  width: 100vw; height: 100vh; margin: 0; padding: calc(176 * var(--cp)) calc(88 * var(--cp)) calc(64 * var(--cp)) calc(56 * var(--cp));
+  grid-template-columns: calc(488 * var(--cp)) minmax(0, 1fr); gap: calc(32 * var(--cp));
+  border: 0; border-radius: 0; background: none; transition: none;
+}
+#settings .settings-shell .settings-content, #settings .settings-shell .settings-sidebar { background: none; }
+
+.settings-shell .settings-sidebar { display: block; }
+.settings-shell .settings-nav-item {
+  position: relative; width: 100%; min-height: calc(108 * var(--cp)); margin: 0 0 calc(12 * var(--cp)); padding: 0 calc(16 * var(--cp)); border: 0 !important; border-radius: calc(60 * var(--cp));
+  background: none; color: var(--text-secondary); justify-content: flex-start; font-weight: 500;
+}
+.settings-shell .settings-nav-item.group-start { margin-top: calc(33 * var(--cp)); }
+.settings-shell .settings-nav-item.group-start::before {
+  content: ""; position: absolute; top: calc(-23 * var(--cp)); left: calc(32 * var(--cp)); right: calc(32 * var(--cp)); height: calc(2 * var(--cp)); background: var(--border-color);
+}
+/* The accent mark of the open page while the remote is in its options. */
+.settings-shell .settings-nav-item::after { content: ""; position: absolute; top: 50%; left: calc(16 * var(--cp)); width: calc(6 * var(--cp)); height: calc(32 * var(--cp)); margin-top: calc(-16 * var(--cp)); border-radius: calc(6 * var(--cp)); background: var(--secondary-color); opacity: 0; }
+.settings-shell .settings-nav-item.selected:not(.focused)::after { opacity: 1; }
+.settings-shell .settings-nav-item.selected { background: none; color: #fff; font-weight: 600; }
+.settings-shell .settings-nav-item.focused { background: var(--pill); color: var(--pill-text); font-weight: 600; }
+.settings-shell .settings-nav-leading { padding-left: calc(30 * var(--cp)); gap: 0; }
+.settings-shell .settings-nav-leading > * + * { margin-left: calc(20 * var(--cp)); }
+.settings-shell .settings-nav-icon-material { width: calc(36 * var(--cp)); height: calc(36 * var(--cp)); font-size: calc(36 * var(--cp)); }
+.settings-shell .settings-nav-label { font-size: calc(38 * var(--cp)); line-height: calc(48 * var(--cp)); font-weight: inherit; }
+.settings-shell .settings-nav-chevron { display: none; }
+
+.settings-shell .settings-content { display: block; padding: 0; }
+.settings-shell .settings-slide-panel { display: block; }
+.settings-shell .settings-content-header { display: block; padding: 0 0 calc(16 * var(--cp)) calc(24 * var(--cp)); margin: 0; }
+.settings-shell .settings-title { font-size: calc(57 * var(--cp)); line-height: calc(68 * var(--cp)); font-weight: 600; letter-spacing: 0; }
+.settings-shell .settings-title::after { content: ""; display: block; width: calc(56 * var(--cp)); height: calc(6 * var(--cp)); margin: calc(16 * var(--cp)) 0; border-radius: calc(6 * var(--cp)); background: var(--secondary-color); opacity: 0.14; }
+.settings-shell .settings-subtitle { color: var(--text-tertiary); font-size: calc(33 * var(--cp)); line-height: calc(40 * var(--cp)); }
+
+.settings-shell .settings-group-card {
+  display: block; min-height: 0; margin-top: calc(32 * var(--cp)); padding: calc(20 * var(--cp)) calc(28 * var(--cp)); overflow: visible;
+  border: calc(2 * var(--cp)) solid var(--hair); border-radius: calc(32 * var(--cp)); background: var(--panel); box-shadow: none; contain: none;
+}
+.settings-shell .settings-content-header + .settings-group-card { margin-top: calc(8 * var(--cp)); }
+.settings-shell .settings-group-card .settings-group-card, .settings-shell .settings-subsection-card { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.settings-shell .settings-stack { display: block; }
+.settings-shell .settings-stack > *, .settings-shell .settings-collapsible > * { margin-top: 0; }
+.settings-shell .settings-collapsible { display: block; }
+.settings-shell .settings-collapsible-body { padding: 0 0 0 calc(32 * var(--cp)); }
+.settings-shell .settings-group-heading { display: block; margin: 0; padding: calc(4 * var(--cp)) calc(28 * var(--cp)) calc(8 * var(--cp)); }
+.settings-shell .settings-group-title { color: var(--text-tertiary); font-size: calc(28 * var(--cp)); line-height: calc(36 * var(--cp)); font-weight: 500; letter-spacing: calc(2.8 * var(--cp)); }
+.settings-shell .settings-group-subtitle { color: var(--text-tertiary); font-size: calc(28 * var(--cp)); line-height: calc(36 * var(--cp)); opacity: 0.8; }
+.settings-shell .settings-section-label { padding: calc(24 * var(--cp)) calc(32 * var(--cp)) calc(8 * var(--cp)); color: var(--text-tertiary); font-size: calc(28 * var(--cp)); line-height: calc(36 * var(--cp)); font-weight: 500; letter-spacing: calc(2.4 * var(--cp)); text-transform: none; }
+.settings-shell .settings-section-note { padding: 0 calc(32 * var(--cp)) calc(8 * var(--cp)); font-size: calc(28 * var(--cp)); line-height: calc(38 * var(--cp)); }
+
+.settings-shell .settings-action-row {
+  position: relative; width: 100%; min-height: calc(104 * var(--cp)); margin: calc(4 * var(--cp)) 0; padding: calc(20 * var(--cp)) calc(32 * var(--cp)); gap: 0;
+  border: 0 !important; border-radius: calc(24 * var(--cp)); background: none; color: #fff;
+}
+.settings-shell .settings-action-row::after { content: ""; position: absolute; left: calc(32 * var(--cp)); right: calc(32 * var(--cp)); bottom: 0; height: calc(2 * var(--cp)); background: var(--hair); }
+.settings-shell .settings-action-row.focused { background: var(--pill); color: var(--pill-text); }
+.settings-shell .settings-row-copy { gap: 0; }
+.settings-shell .settings-row-leading-icon { width: calc(48 * var(--cp)); height: calc(48 * var(--cp)); margin-right: calc(32 * var(--cp)); font-size: calc(48 * var(--cp)); color: var(--text-secondary); }
+.settings-shell .settings-row-title { color: inherit; font-size: calc(38 * var(--cp)); line-height: calc(46 * var(--cp)); font-weight: 400; }
+.settings-shell .settings-row-subtitle { margin-top: calc(4 * var(--cp)); font-size: calc(28 * var(--cp)); line-height: calc(38 * var(--cp)); }
+.settings-shell .settings-row-tail { margin-left: calc(20 * var(--cp)); gap: 0; }
+.settings-shell .settings-row-tail > * + * { margin-left: calc(20 * var(--cp)); }
+.settings-shell .settings-row-value { max-width: calc(520 * var(--cp)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(33 * var(--cp)); line-height: calc(40 * var(--cp)); font-weight: 600; }
+.settings-shell .settings-row-icon { width: calc(36 * var(--cp)); height: calc(36 * var(--cp)); color: var(--text-tertiary); }
+.settings-shell .focused .settings-row-leading-icon, .settings-shell .focused .settings-row-title { color: var(--pill-text); }
+.settings-shell .focused .settings-row-subtitle, .settings-shell .focused .settings-row-value, .settings-shell .focused .settings-row-icon { color: rgba(11, 11, 12, 0.72); }
+
+.settings-shell .settings-toggle-pill { width: calc(92 * var(--cp)); height: calc(48 * var(--cp)); padding: calc(4 * var(--cp)); background: var(--border-color); }
+.settings-shell .settings-toggle-thumb { width: calc(40 * var(--cp)); height: calc(40 * var(--cp)); background: #fff; }
+.settings-shell .settings-toggle-pill.is-checked { background: var(--secondary-color); }
+.settings-shell .settings-toggle-pill.is-checked .settings-toggle-thumb { background: var(--on-secondary, #fff); }
+.settings-shell .focused .settings-toggle-pill { background: rgba(11, 11, 12, 0.22); }
+.settings-shell .focused .settings-toggle-thumb { background: var(--pill-text); }
+.settings-shell .focused .settings-toggle-pill.is-checked { background: var(--pill-text); }
+.settings-shell .focused .settings-toggle-pill.is-checked .settings-toggle-thumb { background: #fff; }
+
+.settings-shell .settings-choice-chip, .settings-shell .settings-choice-card, .settings-shell .settings-theme-card, .settings-shell .settings-layout-card { border-radius: calc(24 * var(--cp)); background: rgba(255, 255, 255, 0.055); }
+.settings-shell .settings-choice-chip { font-size: calc(28 * var(--cp)); line-height: calc(36 * var(--cp)); }
+.settings-shell .settings-choice-chip-row, .settings-shell .settings-option-row-title { padding-left: calc(32 * var(--cp)); padding-right: calc(32 * var(--cp)); }
+.settings-shell .settings-option-row-title { padding-top: calc(16 * var(--cp)); padding-bottom: calc(12 * var(--cp)); font-size: calc(33 * var(--cp)); line-height: calc(40 * var(--cp)); }
+.settings-shell .settings-theme-name { font-size: calc(28 * var(--cp)); }
+
+/* Search. */
+.settings-shell .settings-search-field {
+  display: block; width: 100%; height: calc(112 * var(--cp)); margin: calc(8 * var(--cp)) 0 calc(24 * var(--cp)); padding: 0 calc(40 * var(--cp)); border: calc(2 * var(--cp)) solid var(--hair); border-radius: calc(56 * var(--cp));
+  background: #1b1c20; color: #fff; font-size: calc(38 * var(--cp)); outline: none;
+}
+.settings-shell .settings-search-field.focused { border-color: var(--focus-color); box-shadow: 0 0 0 calc(2 * var(--cp)) var(--focus-color); }
+.settings-shell .settings-search-note { margin: 0 calc(24 * var(--cp)); color: var(--text-secondary); font-size: calc(33 * var(--cp)); line-height: calc(46 * var(--cp)); }
+.settings-shell .settings-search-note.is-count { margin: calc(16 * var(--cp)) 0 calc(48 * var(--cp)); font-size: calc(28 * var(--cp)); text-align: center; }
+.settings-shell .settings-search-none { padding-top: calc(160 * var(--cp)); text-align: center; }
+.settings-shell .settings-row-path { margin-top: calc(4 * var(--cp)); color: var(--text-tertiary); font-size: calc(28 * var(--cp)); line-height: calc(38 * var(--cp)); font-weight: 500; }
+.settings-shell .focused .settings-row-path { color: rgba(11, 11, 12, 0.72); }
+
+/* Pop-ups with a list. */
+.settings-shell .settings-dialog { border: calc(2 * var(--cp)) solid var(--hair); border-radius: calc(48 * var(--cp)); background: var(--panel); }
+.settings-shell .settings-dialog-title { font-size: calc(47 * var(--cp)); line-height: calc(58 * var(--cp)); font-weight: 600; }
+.settings-shell .settings-dialog-option { border-radius: calc(24 * var(--cp)); background: none; transform: none; transition: none; }
+.settings-shell .settings-dialog-option.is-selected { background: rgba(255, 255, 255, 0.055); }
+.settings-shell .settings-dialog-option.focused { background: var(--pill); color: var(--pill-text); transform: none; }
+.settings-shell .settings-dialog-option-label { font-size: calc(38 * var(--cp)); line-height: calc(46 * var(--cp)); font-weight: 400; }
+.settings-shell .settings-single-choice-option-description { font-size: calc(28 * var(--cp)); line-height: calc(38 * var(--cp)); }
+
+/* Pictures in front of a row keep their distance, and a row of the tracking page looks like any other. */
+.settings-action-row img, .settings-trakt-panel button img, .settings-content button > img { margin-right: calc(24 * var(--cp)); }
+[dir="rtl"] .settings-action-row img, [dir="rtl"] .settings-trakt-panel button img, [dir="rtl"] .settings-content button > img { margin-right: 0; margin-left: calc(24 * var(--cp)); }
+.settings-tracking-panel .focusable.focused { border-radius: calc(20 * var(--cp)); }

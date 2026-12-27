@@ -3,14 +3,13 @@
  * picks as wide tiles. What it shows is worked out by the shared code; this file draws it and passes presses on.
  */
 import { SharedCore } from "../../../core/shared/sharedCore.js";
-import { requestAppExit } from "../../navigation/appExit.js";
-import { openMenuPage, openTitle } from "./openPages.js";
+import { backFromMenu, openMenuPage, openTitle } from "./openPages.js";
 import { loadPicture, wideAddress } from "./pictures.js";
 import { cardAfter } from "./stageGeometry.js";
 import { TopMenu } from "./topMenu.js";
 
 const DIRECTIONS = { 37: "left", 38: "up", 39: "right", 40: "down" };
-const TILE_STEP = 624;
+const TILE_STEP = 837;
 const TILES_ACROSS = 3;
 
 const make = (className, text) => {
@@ -314,7 +313,7 @@ export const ForYouPage = {
 
   consumeBackRequest() {
     if (this.lengths) this.closeLengths();
-    else if (this.zone === "menu") requestAppExit();
+    else if (this.zone === "menu") backFromMenu("forYou");
     else if (this.core?.forYouBack()) this.go("tabs");
     else this.go("menu");
     return true;

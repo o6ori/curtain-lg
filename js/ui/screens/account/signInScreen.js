@@ -130,7 +130,7 @@ export const SignInScreen = {
 
   consumeBackRequest() {
     if (this.canGoBack && !this.finishing) return false;
-    requestAppExit();
+    requestAppExit({ ask: true });
     return true;
   },
 

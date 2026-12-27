@@ -1,4 +1,4 @@
-import { accentColorForTheme, ThemeStore } from "../../data/local/themeStore.js";
+import { accentColorForTheme, THEME_CHOICE, ThemeStore } from "../../data/local/themeStore.js";
 import { encodeCustomThemeColors, parseCustomThemeColors } from "../util/customThemeColors.js";
 
 import { normalizeFeaturePayload, stringOrNull, booleanOrNull } from "./profileSettingsSyncServiceHelpers-01-pull-rpc.js";
@@ -7,7 +7,8 @@ export const theme_settings = {
   export(profileId) {
     const theme = ThemeStore.getForProfile(profileId);
     return {
-      selected_theme: String(theme.themeName || "WHITE").toUpperCase(),
+      selected_theme: String(theme.themeName || "ROSE").toUpperCase(),
+      theme_choice: THEME_CHOICE,
       custom_theme_colors: encodeCustomThemeColors(theme.customThemeColors),
       selected_font: String(theme.fontFamily || "FIGTREE").toUpperCase(),
       amoled_mode: Boolean(theme.amoledMode),
@@ -18,6 +19,7 @@ export const theme_settings = {
   project(rawFeature = {}) {
     const raw = normalizeFeaturePayload(rawFeature);
     const projected = {};
+    if (Number(raw.theme_choice) > 0) projected.theme_choice = Number(raw.theme_choice);
     if (stringOrNull(raw.selected_theme)) {
       projected.selected_theme = String(raw.selected_theme).toUpperCase();
     }
@@ -37,6 +39,9 @@ export const theme_settings = {
   },
   import(profileId, rawFeature = {}) {
     const raw = normalizeFeaturePayload(rawFeature);
+    // From a TV that still wrote white down for everyone (see THEME_CHOICE).
+    if (!(Number(raw.theme_choice) >= THEME_CHOICE) && String(raw.selected_theme).toUpperCase() === "WHITE")
+      delete raw.selected_theme;
     const partial = {};
     const currentTheme = ThemeStore.getForProfile(profileId);
     const customColors = parseCustomThemeColors(raw.custom_theme_colors);

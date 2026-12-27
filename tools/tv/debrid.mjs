@@ -22,7 +22,7 @@ const invented = () => {
     return real(input, options);
   };
 };
-export const options = { init: `${walk.init};(${invented})();` };
+export const options = { init: `${walk.init};localStorage.setItem("curtainFirstRun",'"over"');(${invented})();` };
 export default async (tv) => {
   await tv.open();
   await tv.until("document.querySelectorAll('.cp-card.drawn').length > 5", 20000).catch(() => {});

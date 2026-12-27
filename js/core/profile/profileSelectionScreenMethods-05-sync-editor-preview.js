@@ -223,7 +223,7 @@ export function createProfileSelectionScreenMethods05() {
       return (
         !this.isManagementMode &&
         Boolean(node?.matches?.(".profile-card.focused, .profile-card")) &&
-        String(node?.dataset?.profileId || "") !== "add"
+        !node.matches(".profile-pill")
       );
     },
     cancelPendingProfileHold() {

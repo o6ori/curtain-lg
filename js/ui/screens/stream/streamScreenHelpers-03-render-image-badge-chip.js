@@ -127,8 +127,8 @@ export function getOrderedFilterNames(sourceChips = [], streams = []) {
   });
 }
 
-export function sortStreamsByAddonOrder(streams = [], sourceChips = [], title = null) {
-  const ranked = title && streams.length > 1 ? rankStreams(streams.filter(Boolean), title) : null;
+export function sortStreamsByAddonOrder(streams = [], sourceChips = [], title = null, sort = null) {
+  const ranked = title && streams.length > 1 ? rankStreams(streams.filter(Boolean), title, sort) : null;
   if (ranked) {
     return ranked;
   }

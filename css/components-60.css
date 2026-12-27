@@ -101,7 +101,7 @@
 .legacy-tizen .modern-sidebar-profile.focused,
 .legacy-tizen .stream-route-card.focused {
   transform: none !important;
-  box-shadow: 0 0 0 2px var(--secondary-color) !important;
+  box-shadow: 0 0 0 calc(5 * var(--cp)) var(--edge-color, #fff) !important;
   will-change: auto !important;
 }
 

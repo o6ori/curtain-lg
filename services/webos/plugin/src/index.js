@@ -9,7 +9,10 @@ try {
 }
 var pluginHttp = require("../../../plugin-http.cjs");
 var SERVICE_ID = "tv.curtain.app.plugin.service";
+// A helper that is still ending, or another app's, can hold the first one.
 var PLUGIN_SERVICE_PORT = 2721;
+var LAST_PLUGIN_SERVICE_PORT = 2725;
+var port = PLUGIN_SERVICE_PORT;
 var MAX_ACTIVE_REQUESTS = 10;
 var MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 var service = new Service(SERVICE_ID);
@@ -54,17 +57,31 @@ function startServer(callback) {
     });
   };
 
-  server.once("listening", function () {
+  var listening = function () {
+    server.removeListener("error", failed);
     finish(null);
-  });
-  server.once("error", function (error) {
+  };
+  var failed = function (error) {
+    if (error.code === "EADDRINUSE" && port < LAST_PLUGIN_SERVICE_PORT) {
+      port += 1;
+      listen();
+      return;
+    }
+    port = PLUGIN_SERVICE_PORT;
+    server.removeListener("listening", listening);
+    server.removeListener("error", failed);
     finish(error);
-  });
-  try {
-    server.listen(PLUGIN_SERVICE_PORT, "127.0.0.1");
-  } catch (error) {
-    finish(error);
-  }
+  };
+  var listen = function () {
+    try {
+      server.listen(port, "127.0.0.1");
+    } catch (error) {
+      failed(error);
+    }
+  };
+  server.once("listening", listening);
+  server.on("error", failed);
+  listen();
 }
 
 // webos-service exits 5 s after its last Luna call and HTTP calls do not count, so the phone page
@@ -114,7 +131,7 @@ service.register("ping", function (message) {
             maxResponseBytes: MAX_RESPONSE_BYTES,
             jsPluginCapability: true,
             networkBoundary: true,
-            port: PLUGIN_SERVICE_PORT
+            port: port
           }
     );
   });
@@ -154,7 +171,7 @@ function forward(method, message) {
     var request = require("http").request(
       {
         hostname: "127.0.0.1",
-        port: PLUGIN_SERVICE_PORT,
+        port: port,
         path:
           method === "diagnostics" ? "/diagnostics" : method === "cancel" ? "/cancel" : "/fetch",
         method: method === "diagnostics" ? "GET" : "POST",

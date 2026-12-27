@@ -129,6 +129,12 @@ const fixtures = {
   normalizeEpisodeTitle: (value, fallback) => String(value || fallback || ""),
   EPISODE_TITLE_MARQUEE_VELOCITY_PX_PER_SECOND: 100,
   streamProviderHeader,
+  FIRST_FILTER: 2,
+  tierHeading: () => "",
+  reasonOf: () => "",
+  sortChip: () => "",
+  showHeadings() {},
+  openSortDialog() {},
   ScreenUtils: { indexFocusables() {} }
 };
 const context = vm.createContext({ fixtures, console });
@@ -386,7 +392,7 @@ const stream = {
   const logo = "https://example.org/logo.png";
   const card = (item, showAddonLogo = true) =>
     renderCard.call(
-      { isCardActionFocused: () => false, addonLogoLookup: { EasyStreams: logo } },
+      { isCardActionFocused: () => false, getFilteredStreams: () => [item], addonLogoLookup: { EasyStreams: logo } },
       item,
       0,
       true,
@@ -410,7 +416,9 @@ const stream = {
   const addon = { ...stream, pluginSourceName: null };
   assert.doesNotMatch(card(addon), /stream-route-addon-badge/);
   assert.ok(card({ ...addon, addonLogo: logo }).includes(`src="${logo}"`));
-  assert.doesNotMatch(card({ ...addon, addonLogo: logo }, false), /stream-route-card-side/);
+  // The add-on's name stands there also without its picture, as on the Fire TV.
+  assert.match(card({ ...addon, addonLogo: logo }, false), /stream-route-addon-name/);
+  assert.doesNotMatch(card({ ...addon, addonLogo: logo }, false), /<img/);
 }
 let stableListApplied = false;
 renderState(null, {
@@ -425,7 +433,7 @@ renderState(null, {
 });
 assert.equal(stableListApplied, true, "modern TVs must retain keyed cards on filter changes");
 for (const placement of ["TOP", "BOTTOM"]) {
-  const html = renderCard.call({ isCardActionFocused: () => false }, stream, 0, true, {
+  const html = renderCard.call({ isCardActionFocused: () => false, getFilteredStreams: () => [] }, stream, 0, true, {
     testBadges: true,
     badgePlacement: placement
   });
@@ -497,7 +505,7 @@ api.createStreamScreenMethods06().applyAddonFilterDomState.call(filterState, [],
 assert.equal(loadingFilterRow.hidden, true);
 
 const filenameMarkup = renderCard.call(
-  { isCardActionFocused: () => false },
+  { isCardActionFocused: () => false, getFilteredStreams: () => [] },
   { ...stream, description: "📁 The.Substance_2024-2160p.mkv <unsafe>" },
   0,
   false,
@@ -507,7 +515,7 @@ assert.ok(filenameMarkup.includes("The.<wbr>Substance_<wbr>2024-<wbr>2160p.<wbr>
 assert.ok(filenameMarkup.includes("&lt;unsafe>"), "wrap opportunities must preserve escaping");
 assert.ok(filenameMarkup.replaceAll("<wbr>", "").includes("📁 The.Substance_2024-2160p.mkv"));
 const multilineMarkup = renderCard.call(
-  { isCardActionFocused: () => true },
+  { isCardActionFocused: () => true, getFilteredStreams: () => [] },
   { ...stream, name: "4K ⚡\n<Web-dl>\n★★★★★" },
   0,
   false,
@@ -604,7 +612,7 @@ console.log(
 // A matched party source is plain text; a separately shared link keeps its attribution.
 for (const shared of [false, true]) {
   const html = renderCard.call(
-    { isCardActionFocused: () => false, isPartySourceStream: () => "SAME_FILE" },
+    { isCardActionFocused: () => false, getFilteredStreams: () => [], isPartySourceStream: () => "SAME_FILE" },
     { ...stream, name: "عنوان طويل ".repeat(12), partyShared: shared, partyHostName: "Host" },
     0
   );

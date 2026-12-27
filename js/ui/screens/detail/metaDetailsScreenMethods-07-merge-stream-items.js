@@ -1,3 +1,4 @@
+import { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
 import { hasWatchProgressStarted, isWatchProgressCompleted } from "../../../domain/model/watchProgress.js";
 import { canShuffleDetailEpisodes, detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import * as internals from "./metaDetailsScreenContext.js";
@@ -175,12 +176,14 @@ export function createMetaDetailsScreenMethods07() {
 
             <div class="series-detail-content">
               <div id="detailHeroSection">${heroMarkup}</div>
+              <div class="series-part-head">${escapeHtml(t("episodes_panel_title", {}, "Episodes"))}</div>
               <div id="detailSeasonRowMount">
                 <div class="series-season-row" data-scroll-key="season-tabs">${this.renderSeasonButtons()}</div>
               </div>
               <div id="detailEpisodeTrackMount">
                 <div class="series-episode-track${this.getSelectedSeasonEpisodes().length > EPISODE_VIRTUALIZATION_THRESHOLD ? " is-virtualized" : ""}" data-scroll-key="episodes:${this.selectedSeason ?? 1}">${this.renderEpisodeCards()}</div>
               </div>
+              <div id="detailEpisodeWords" class="series-episode-words"></div>
               <div id="detailInsightSectionMount">${insightMarkup}</div>
               <div id="detailCommentsSectionMount">${commentsMarkup}</div>
               <div id="detailCompanySectionsMount">${companyMarkup}</div>
@@ -198,6 +201,7 @@ export function createMetaDetailsScreenMethods07() {
       this._detailInsightMarkup = insightMarkup;
       this._detailCommentsMarkup = commentsMarkup;
       this._detailCompanyMarkup = companyMarkup;
+      this.showEpisodeWords();
       this.bindDetailChrome();
       this.scheduleEpisodeVirtualizationSync(this.getRememberedEpisodeIndex());
     },
@@ -234,6 +238,7 @@ export function createMetaDetailsScreenMethods07() {
       if (!this.trailerSource && trailerSource) {
         this.trailerSource = trailerSource;
       }
+      const playAsksForSource = String(PlayerSettingsStore.get().streamAutoPlayMode || "MANUAL") === "MANUAL";
       const trailerButtonEnabled = Boolean(LayoutPreferences.get().detailPageTrailerButtonEnabled);
       const trailerButton =
         trailerButtonEnabled && hasTrailerCandidate
@@ -255,9 +260,10 @@ export function createMetaDetailsScreenMethods07() {
                   <span class="series-btn-icon">${renderPlayGlyph()}</span>
                   <span>${escapeHtml(playLabel)}</span>
                 </button>
+                ${playAsksForSource ? "" : `<button class="series-circle-btn focusable" data-action="chooseSource" aria-label="${escapeAttribute(t("cd_sources"))}"><svg class="series-btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z"/></svg></button>`}
                 ${showShuffleButton ? `<button class="series-secondary-btn focusable" data-action="shuffleEpisodes" aria-label="${escapeAttribute(t("random_episode_title"))}">${escapeHtml(t(shuffleSettings.enabled ? (shuffleSettings.includeWatched ? "shuffle_enabled_all" : "shuffle_enabled_unwatched") : "random_episode_title"))}</button>` : ""}
                 ${this.getActiveResumeProgress() ? `<button class="series-secondary-btn focusable" data-action="playFromBeginning">${escapeHtml(t("detail.playFromBeginning", {}, "Play from Beginning"))}</button>` : ""}
-                <button class="series-circle-btn focusable${this.isSavedInLibrary ? " is-library-selected" : ""}" data-action="toggleLibrary">
+                <button class="series-circle-btn focusable${this.isSavedInLibrary ? " is-library-selected" : ""}" data-action="toggleLibrary" aria-label="${escapeAttribute(t(this.isSavedInLibrary ? "hero_remove_from_library" : "hero_add_to_library"))}">
                   ${renderLibraryGlyph(this.isSavedInLibrary)}
                 </button>
                 ${showWatchedButton ? `<button class="series-circle-btn focusable${this.isMarkedWatched ? " is-selected" : ""}" data-action="toggleWatched" aria-label="${escapeAttribute(this.isMarkedWatched ? t("common.markUnwatched", {}, "Mark Unwatched") : t("common.markWatched", {}, "Mark Watched"))}">${renderWatchedGlyph(this.isMarkedWatched)}</button>` : ""}
@@ -265,10 +271,10 @@ export function createMetaDetailsScreenMethods07() {
                 ${trailerButton}
               </div>
               ${this.renderResumeIndicator()}
+              ${this.renderHeroMetaRows(meta)}
+              <div class="series-detail-description" data-action="openSynopsis" dir="${contentTextDirection(heroDescription)}"><span class="detail-synopsis-preview">${escapeHtml(heroDescription)}</span><span class="detail-synopsis-more" hidden>${escapeHtml(t("hero_synopsis_read_more"))}</span></div>
               ${creditLine ? `<p class="series-detail-support">${escapeHtml(creditPrefix)}: ${escapeHtml(creditLine)}</p>` : ""}
               ${externalRatings}
-              <div class="series-detail-description" data-action="openSynopsis" dir="${contentTextDirection(heroDescription)}"><span class="detail-synopsis-preview">${escapeHtml(heroDescription)}</span><span class="detail-synopsis-more" hidden>${escapeHtml(t("hero_synopsis_read_more"))}</span></div>
-              ${this.renderHeroMetaRows(meta)}
             </div>
           </section>
         `;

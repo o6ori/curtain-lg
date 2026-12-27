@@ -1,10 +1,8 @@
 // Profiles: PINs, an age limit, the kids lock before pages and before a title, and a forgotten PIN taken away by phone.
-import { createRequire } from "node:module";
+// It uses the helpers of the packaged app, as setup.mjs does.
 import { options as curtain } from "./curtain.mjs";
-import { options as setup } from "./setup.mjs";
+import { options as setup, startHelpers } from "./setup.mjs";
 
-const { createPluginHttpServer } = createRequire(import.meta.url)("../../services/plugin-http.cjs");
-const PORT = 2780 + (Number(process.argv[2]) % 40);
 const KEY = "debrid-key-of-the-parents-0001";
 
 const made = (key) => {
@@ -19,7 +17,7 @@ const made = (key) => {
 };
 
 export const options = {
-  init: `${setup.init.replace(/"port":\d+/, `"port":${PORT}`)};${curtain.init};(${made})(${JSON.stringify(KEY)});`,
+  init: `${setup.init};${curtain.init};(${made})(${JSON.stringify(KEY)});`,
   outside(url) {
     const at = new URL(url);
     const id = Number(at.pathname.match(/\/(?:movie|tv)\/(\d+)\/(?:release_dates|content_ratings)$/)?.[1]);
@@ -38,8 +36,7 @@ const where = `(()=>{const seen=n=>n&&n.offsetWidth;const page=[...document.quer
   return '#'+(page?page.id:'')+' '+(dialog?'['+dialog.textContent+'] ('+(sub?sub.textContent.slice(0,120):'')+') ':'')+(on?on.className.split(' ')[0]+': '+on.textContent.replace(/\\s+/g,' ').slice(0,80):'nothing')+' ~ '+((document.querySelector('.profile-pin-heading')||{}).textContent||'')})()`;
 
 export default async (tv) => {
-  const helper = createPluginHttpServer({ port: PORT });
-  if (!helper.listening) await new Promise((resolve) => helper.listen(PORT, "127.0.0.1", resolve));
+  const helpers = await startHelpers();
   const wrong = [];
   const check = (name, right, now) => {
     if (!right) wrong.push(name);
@@ -211,7 +208,6 @@ const words = await tv.js("[...document.querySelectorAll('.cp-menu-item')].filte
     check("no PIN any more, the limit stays", !/"1":{"pin":true/.test(left) && /"limit":"kids"/.test(left), left);
     if (wrong.length) throw new Error("profiles went wrong: " + wrong.join(", "));
   } finally {
-    helper.close();
-    helper.closeAllConnections?.();
+    helpers.kill();
   }
 };

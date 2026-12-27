@@ -215,6 +215,11 @@ export function createMetaDetailsScreenMethods26() {
         return;
       }
 
+      if (action === "chooseSource") {
+        await this.playDefaultFromHero({ manualSelection: true });
+        return;
+      }
+
       if (action === "playFromBeginning") {
         await this.playDefaultFromHero({ startOver: true });
         return;

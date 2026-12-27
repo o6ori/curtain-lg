@@ -22,7 +22,7 @@ export async function openCustomPosterPhoneConfig(screen) {
   const health = await PluginServiceClient.ensureReady({ force: true });
   if (!current()) return;
   const port = Number(health.port || (Platform.isWebOS() ? 2721 : 2711));
-  if (![2711, 2721].includes(port)) throw new Error("web_custom_poster_error_connection");
+  if (port !== 2711 && !(port >= 2721 && port <= 2725)) throw new Error("web_custom_poster_error_connection");
   const control = async (action, extra = {}) =>
     withRequestTimeout(async (signal) => {
       const response = await fetch(`http://127.0.0.1:${port}/poster-config`, {

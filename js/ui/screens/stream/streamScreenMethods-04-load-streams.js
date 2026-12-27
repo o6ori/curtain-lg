@@ -1,3 +1,4 @@
+import { FIRST_FILTER } from "./streamGroups.js";
 import { titleOfScreen } from "../../../core/streams/streamRanker.js";
 import * as internals from "./streamScreen.js";
 
@@ -47,7 +48,7 @@ export function createStreamScreenMethods04() {
       if (!preserveExistingResults) {
         this.streams = [];
         this.addonFilter = "all";
-        this.focusState = { zone: "filter", index: 1 };
+        this.focusState = { zone: "filter", index: FIRST_FILTER };
         this.streamUserMovedFocus = false;
         this.streamInitialResultFocusAssigned = false;
         this.listScrollTop = 0;
@@ -310,7 +311,7 @@ export function createStreamScreenMethods04() {
             action: String(this.focusState?.action || "play")
           };
         } else if (!this.streams.length) {
-          this.focusState = { zone: "filter", index: 1 };
+          this.focusState = { zone: "filter", index: FIRST_FILTER };
         }
         this.requestRender();
         this.scheduleErrorChipCleanup();

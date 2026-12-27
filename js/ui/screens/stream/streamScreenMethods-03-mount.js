@@ -1,3 +1,4 @@
+import { FIRST_FILTER } from "./streamGroups.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import * as internals from "./streamScreen.js";
 
@@ -33,7 +34,7 @@ export function createStreamScreenMethods03() {
       this.streamLastNavigationRepeatAt = 0;
       this.loadToken = (this.loadToken || 0) + 1;
       const token = this.loadToken;
-      this.focusState = { zone: "filter", index: 1 };
+      this.focusState = { zone: "filter", index: FIRST_FILTER };
       this.streamUserMovedFocus = false;
       this.streamInitialResultFocusAssigned = false;
       this.listScrollTop = 0;
@@ -44,6 +45,7 @@ export function createStreamScreenMethods03() {
       this.sourceChips = [];
       this.addonLogoLookup = {};
       this.addonFilter = "all";
+      this.listSort = null;
       this.hasRenderedStreamRouteShell = false;
       this.renderedStreamListStable = false;
       this.renderedStreamListStreams = null;
@@ -116,7 +118,7 @@ export function createStreamScreenMethods03() {
         this.error = String(restored.error || "");
         this.streams = Array.isArray(restored.streams) ? restored.streams.map((stream) => ({ ...stream })) : [];
         this.addonFilter = String(restored.addonFilter || "all");
-        this.focusState = restored.focusState ? { ...restored.focusState } : { zone: "filter", index: 1 };
+        this.focusState = restored.focusState ? { ...restored.focusState } : { zone: "filter", index: FIRST_FILTER };
         this.sourceChips = Array.isArray(restored.sourceChips) ? restored.sourceChips.map((chip) => ({ ...chip })) : [];
         this.addonLogoLookup =
           restored.addonLogoLookup && typeof restored.addonLogoLookup === "object"

@@ -118,6 +118,7 @@ test("renderSeriesLayout attribute-escapes backdrop style URL", () => {
     getRememberedEpisodeIndex: () => 0,
     getTrailerShellStateClasses: () => "",
     scheduleEpisodeVirtualizationSync: () => {},
+    showEpisodeWords: () => {},
     bindDetailChrome: () => {}
   };
 

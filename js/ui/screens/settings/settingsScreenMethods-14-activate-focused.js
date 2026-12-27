@@ -1,4 +1,5 @@
 import { backToMore } from "./settingsMoreSection.js";
+import { backToSearch, staysInSearchField } from "./settingsSearchSection.js";
 import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./settingsScreenContext.js";
 import { allowDpadRepeat } from "../../navigation/dpadRepeatThrottle.js";
@@ -186,7 +187,7 @@ export function createSettingsScreenMethods14() {
           await this.render({ refreshModel: false });
           return;
         }
-        if (backToMore.call(this)) {
+        if (backToSearch.call(this) || backToMore.call(this)) {
           await this.render({ refreshModel: false });
           return;
         }
@@ -268,6 +269,7 @@ export function createSettingsScreenMethods14() {
         }
       }
 
+      if (staysInSearchField(code)) return;
       if (code === 38 || code === 40 || code === 37 || code === 39) {
         if (!allowDpadRepeat(this, event)) {
           return;
@@ -300,31 +302,6 @@ export function createSettingsScreenMethods14() {
         }
 
         if (this.focusZone === "nav") {
-          const horizonStyle = String(this.model?.theme?.settingsUiStyle || "CLASSIC") === "HORIZON";
-          if (horizonStyle && code === 37) {
-            this.moveNavFocus(this.navIndex - 1);
-            return;
-          }
-          if (horizonStyle && code === 39) {
-            this.moveNavFocus(this.navIndex + 1);
-            return;
-          }
-          if (horizonStyle && code === 40) {
-            const firstContent = this.container.querySelector(".settings-content-focusable");
-            if (firstContent) {
-              this.focusZone = "content";
-              this.contentFocusKey = String(firstContent.dataset.focusKey || "");
-              this.applyFocus();
-            }
-            return;
-          }
-          if (horizonStyle && code === 38) {
-            const sidebarNodes = getRootSidebarNodes(this.container, this.layoutPrefs);
-            const selectedSidebarNode = getRootSidebarSelectedNode(this.container, this.layoutPrefs);
-            this.sidebarFocusIndex = Math.max(0, sidebarNodes.indexOf(selectedSidebarNode));
-            await this.openSidebar();
-            return;
-          }
           if (code === 38) {
             this.moveNavFocus(this.navIndex - 1);
             return;
@@ -352,14 +329,6 @@ export function createSettingsScreenMethods14() {
         }
 
         if (this.focusZone === "content") {
-          if (code === 38 && String(this.model?.theme?.settingsUiStyle || "CLASSIC") === "HORIZON") {
-            if (!this.moveContent("up")) {
-              this.syncNavFocusToActive();
-              this.focusZone = "nav";
-              this.applyFocus();
-            }
-            return;
-          }
           if (code === 37) {
             const moved = this.moveContent("left");
             if (!moved) {
@@ -423,7 +392,7 @@ export function createSettingsScreenMethods14() {
         void this.render({ refreshModel: false });
         return true;
       }
-      if (backToMore.call(this)) {
+      if (backToSearch.call(this) || backToMore.call(this)) {
         void this.render({ refreshModel: false });
         return true;
       }

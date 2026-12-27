@@ -381,7 +381,7 @@
   margin-right: max(-10px, -0.52vw);
   border: 2px solid var(--bg-color);
   border-radius: min(0.31vw, 6px);
-  background: var(--bg-elevated, #2a2a2a);
+  background: var(--bg-elevated, #1d1e24);
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -486,7 +486,7 @@
   flex: 0 0 min(10.83vw, 208px);
   aspect-ratio: 16 / 9;
   border-radius: min(0.83vw, 16px); /* ATV radii.sm */
-  background: var(--bg-elevated, #2a2a2a);
+  background: var(--bg-elevated, #1d1e24);
   overflow: hidden;
 }
 
@@ -560,7 +560,7 @@
 
 .calendar-episode-chip.is-upcoming {
   padding: min(0.21vw, 4px) min(0.83vw, 16px);
-  background: var(--bg-elevated, #2a2a2a);
+  background: var(--bg-elevated, #1d1e24);
   color: var(--text-color);
 }
 
@@ -593,7 +593,7 @@
   height: min(4.17vw, 80px);
   margin-top: min(0.83vw, 16px); /* ATV Spacer lg after the sm gap */
   padding: 0 min(1.67vw, 32px);
-  background: var(--bg-elevated, #2a2a2a);
+  background: var(--bg-elevated, #1d1e24);
   font-size: min(1.46vw, 28px);
   font-weight: 500;
 }

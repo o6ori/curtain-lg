@@ -86,7 +86,7 @@ export function fixture(url, req, res) {
     });
   }
   if ((q = p.match(/^meta\/(\w+)\/tt9\d(\d+)\.json$/))) {
-    const x = preview(q[1], Number(q[2]));
+    const x = { ...preview(q[1], Number(q[2])), cast: ["Anna Berg", "Tom Hill", "Mira Stone", "Jan Vos", "Lea Frost"], director: ["Ian Park"] };
     if (q[1] === "series")
       x.videos = [1, 2].flatMap((s) =>
         [1, 2, 3, 4, 5, 6].map((e) => ({

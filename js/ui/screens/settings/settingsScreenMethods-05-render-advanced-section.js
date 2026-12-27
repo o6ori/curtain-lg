@@ -628,29 +628,6 @@ export function createSettingsScreenMethods05() {
           </div>
           <div class="settings-group-card settings-appearance-group-card">
             <div class="settings-group-heading">
-              <div class="settings-group-title">${escapeHtml(t("appearance_settings_style"))}</div>
-              <div class="settings-group-subtitle">${escapeHtml(t("appearance_settings_style_subtitle"))}</div>
-            </div>
-            <div class="settings-choice-card-row" role="radiogroup">
-              ${["CLASSIC", "ZEN", "HORIZON"]
-                .map((style) => {
-                  const focusKey = `appearance:settingsUiStyle:${style}`;
-                  this.actionMap.set(focusKey, () => ThemeStore.set({ settingsUiStyle: style }));
-                  const selected = String(model.theme.settingsUiStyle || "CLASSIC") === style;
-                  const id = style.toLowerCase();
-                  return `
-                <button class="settings-choice-card settings-content-focusable focusable${selected ? " is-selected" : ""}"
-                        role="radio" aria-checked="${selected ? "true" : "false"}" data-zone="content"
-                        ${this.registerAction(focusKey, this.actionMap.get(focusKey))}>
-                  <span class="settings-choice-card-title">${escapeHtml(t(`settings_style_${id}`))}</span>
-                  <span class="settings-choice-card-description">${escapeHtml(t(`settings_style_${id}_desc`))}</span>
-                </button>`;
-                })
-                .join("")}
-            </div>
-          </div>
-          <div class="settings-group-card settings-appearance-group-card">
-            <div class="settings-group-heading">
               <div class="settings-group-title">${escapeHtml(t("appearance_launcher_artwork"))}</div>
               <div class="settings-group-subtitle">${escapeHtml(t("appearance_launcher_artwork_subtitle"))}</div>
             </div>

@@ -1,10 +1,6 @@
 // The Sports page: a link and a key typed on the phone, the cards, the filters, the tables, a game that plays.
-import { createRequire } from "node:module";
-import { options as setup } from "./setup.mjs";
+import { options as setup, startHelpers } from "./setup.mjs";
 
-const { createPluginHttpServer } = createRequire(import.meta.url)("../../services/plugin-http.cjs");
-// Several engines can be tried at once.
-const PORT = 2740 + (Number(process.argv[2]) % 40);
 const HOUR = 3_600_000;
 const badge = (hue) => `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><path d="M48 4 88 20v32q0 26-40 40Q8 78 8 52V20z" fill="hsl(${hue},80%,45%)"/><path d="M30 34h36v10H30zm0 18h36v10H30z" fill="#fff"/></svg>`;
 const teams = ["Copper Hawks", "Salt Kings", "Harbor Bears", "Glass Foxes", "Iron Gulls", "Paper Wolves", "River Stags", "Night Owls", "Red Comets", "Blue Rams"];
@@ -18,7 +14,7 @@ const played = {
 const table = { data: [{ leagueName: "East", data: teams.map((_, n) => ({ team: team(n), statistics: [{ value: String(12 - n), displayName: "Wins" }, { value: String(n), displayName: "Losses" }] })) }] };
 
 export const options = {
-  init: setup.init.replace(/"port":\d+/, `"port":${PORT}`),
+  init: setup.init,
   outside(url) {
     const at = new URL(url);
     if (at.host === "logos.example") return { type: "image/svg+xml", body: badge((parseInt(at.pathname.slice(1), 10) * 53) % 360) };
@@ -35,8 +31,7 @@ const where = `(()=>{const on=document.querySelector('.nuvio-dialog-button.focus
   const dialog=document.querySelector('.nuvio-dialog-title');const page=[...document.querySelectorAll('.screen')].find(n=>n.offsetWidth);return '#'+(page?page.id:'')+' '+(dialog?'['+dialog.textContent+'] ':'')+(on?on.className.split(' ')[0]+': '+on.textContent.replace(/\\s+/g,' ').slice(0,90):'nothing')})()`;
 
 export default async (tv) => {
-  const helper = createPluginHttpServer({ port: PORT });
-  if (!helper.listening) await new Promise((resolve) => helper.listen(PORT, "127.0.0.1", resolve));
+  const helpers = await startHelpers();
   const steps = [];
   const check = (name, right, now) => {
     steps.push(right);
@@ -47,6 +42,10 @@ export default async (tv) => {
     await tv.wait(150);
     const now = await tv.js(where);
     check(keys, expect.test(now), now);
+  };
+  // The first Back only puts the controls away while they are on the screen.
+  const leave = async () => {
+    for (let i = 0; i < 3 && /#player/.test(await tv.js(where)); i += 1) await tv.key("back", 1, 1600);
   };
   try {
     await tv.open();
@@ -114,7 +113,7 @@ export default async (tv) => {
     await tv.wait(1500);
     await tv.shot("g9-plays");
     console.log("plays:", await tv.js(where));
-    await tv.key("back", 1, 900);
+    await leave();
     await tv.wait(700);
     const back = await tv.js(where);
     check("back on the card", /#sports sp-card.*Hawks/.test(back), back);
@@ -126,15 +125,14 @@ export default async (tv) => {
     const said = await tv.until(`/None of the links/.test(${text})`, 40000).then(() => true, () => false);
     await tv.shot("g10-broken");
     check("a dead channel says so", said, await tv.js(`${text}.slice(0,300)`));
-    await tv.key("back", 1, 1200);
+    await leave();
     await press("right", /sp-card.*Mended/);
     await tv.key("ok");
     const mended = await tv.until("document.querySelector('video') && document.querySelector('video').currentTime > 0.5", 40000).then(() => true, () => false);
     await tv.shot("g11-mended");
     check("the second link takes over", mended, await tv.js(`${text}.slice(0,200)`));
     // The first Back only puts the buttons away.
-    await tv.key("back", 1, 700);
-    await tv.key("back", 1, 1200);
+    await leave();
     check("back again", /#sports/.test(await tv.js(where)), await tv.js(where));
     // Two games: a channel is held, a second one is picked, and OK goes from one to the other.
     await press("left", /sp-card.*Broken/).catch(() => null);
@@ -166,12 +164,10 @@ export default async (tv) => {
     await tv.shot("g15-swapped");
     await tv.key("up", 1, 500);
     check("up brings the buttons", await tv.js("!!document.querySelector('#playerUiRoot.controls-visible')"), "");
-    await tv.key("back", 1, 700);
-    await tv.key("back", 1, 1200);
+    await leave();
     check("one Back to Sports", /#sports/.test(await tv.js(where)), await tv.js(where));
     if (steps.includes(false)) throw new Error("the Sports page went wrong");
   } finally {
-    helper.close();
-    helper.closeAllConnections?.();
+    helpers.kill();
   }
 };

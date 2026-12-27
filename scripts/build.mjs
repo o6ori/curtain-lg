@@ -1,3 +1,4 @@
+import { curtainSizePlugin } from "./curtain-size.mjs";
 import { cp, mkdir, readFile, rm, writeFile, readdir } from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import path from "node:path";
@@ -667,7 +668,10 @@ async function buildCSS() {
 
     // Strip all @imports: remote ones are hoisted above, local ones are
     // inlined by this concatenation (e.g. components.css manifest).
-    const body = raw.replace(remoteImportPattern, "").replace(localImportPattern, "").trim();
+    let body = raw.replace(remoteImportPattern, "").replace(localImportPattern, "").trim();
+    if (body && componentFiles.includes(file)) {
+      body = (await postcss([curtainSizePlugin()]).process(body, { from: path.join(cssDir, file) })).css;
+    }
     if (body) {
       bodies.push(`/* ${file} */\n${body}`);
     }

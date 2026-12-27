@@ -334,7 +334,9 @@ export class NuvioDialog {
 
   _renderButtons() {
     if (!this._actionsEl) return;
-    this._actionsEl.className = `nuvio-dialog-actions${this.actionsClassName ? ` ${this.actionsClassName}` : ""}`;
+    // A list to choose one of looks flat; what does something is a row of buttons.
+    const choice = this.buttons.some((button) => "selected" in button);
+    this._actionsEl.className = `nuvio-dialog-actions${choice ? " is-choice" : ""}${this.actionsClassName ? ` ${this.actionsClassName}` : ""}`;
     this._actionsEl.textContent = "";
     this._buttonEls = [];
 
@@ -351,6 +353,11 @@ export class NuvioDialog {
       const label = document.createElement("span");
       label.className = "nuvio-dialog-button-label";
       label.textContent = btn.label;
+      if (btn.note) {
+        const note = document.createElement("small");
+        note.textContent = btn.note;
+        label.appendChild(note);
+      }
       el.appendChild(label);
       this._setButtonSelected(el, Boolean(btn.selected));
       el.dataset.key = btn.key || String(i);

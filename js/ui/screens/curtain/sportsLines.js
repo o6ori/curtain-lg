@@ -1,8 +1,8 @@
-/** Where everything on the Sports page stands, in pixels of a 1920 wide screen, taken from the Fire TV app. */
+/** Where everything on the Sports page stands, in half dp, the screen being 2560 of them wide, taken from the Fire TV app. */
 const GAP = 24;
 const HEIGHT = { chips: 72, note: 36, large: 276, row: 243, empty: 420 };
 export const CARD_STEP = 372;
-export const CARDS_ACROSS = 4;
+export const CARDS_ACROSS = 6;
 
 /** What the page shows from top to bottom, with where each part starts; only those with [stops] take the remote. */
 export function sportsLines(page) {

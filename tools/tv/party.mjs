@@ -52,8 +52,8 @@ export default async (host) => {
     for (let i = 0; i < 8 && !(await tv.js("!!document.querySelector('.cp-menu-item.focused')")); i += 1) await tv.key("up", 1, 250);
     for (let i = 0; i < 8 && !(await tv.js("!!document.querySelector('.cp-menu-item.focused[data-route=settings]')")); i += 1) await tv.key("right", 1, 200);
     await tv.key("ok");
-    await tv.until("document.querySelector('[data-section=watchParty]')", 15000);
-    await tv.js("document.querySelector('[data-section=watchParty]').click()");
+    await tv.until("document.querySelector('[data-section=contentDiscovery]')", 15000);
+    await tv.js("document.querySelector('[data-section=contentDiscovery]').click()");
     await tv.until("document.querySelector('[data-focus-key=\"watchParty:open\"]')", 5000);
     await tv.shot(`w0-settings-${tv === host ? "host" : "guest"}`);
     await tv.js("document.querySelector('[data-focus-key=\"watchParty:open\"]').click()");

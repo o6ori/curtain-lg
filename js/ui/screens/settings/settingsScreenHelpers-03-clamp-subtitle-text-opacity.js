@@ -159,6 +159,7 @@ export const TRAKT_COMMENTS_OPTIONS = [
 ];
 
 export const SECTION_META = [
+  { id: "search", labelKey: "settings_search_rail", subtitleKey: "settings_search_subtitle" },
   {
     id: "account",
     labelKey: "settings.sections.account.label",
@@ -169,7 +170,6 @@ export const SECTION_META = [
     labelKey: "settings.sections.profiles.label",
     subtitleKey: "settings.sections.profiles.subtitle"
   },
-  { id: "watchParty", labelKey: "party_title", subtitleKey: "party_settings_subtitle" },
   {
     id: "appearance",
     labelKey: "settings.sections.appearance.label",
@@ -234,10 +234,15 @@ export const getSettingsSection = (id) => SECTION_META.find((section) => section
 /** The menu's last page leads to these: everything that is not needed day to day. */
 export const PAGES_BEHIND_MORE = SECTION_META.filter((section) => section.moreKey);
 export const isBehindMore = (sectionId) => PAGES_BEHIND_MORE.some((section) => section.id === sectionId);
+/** The first entry of each group of the menu but the first: a line is drawn above it. */
+const GROUPS = [["search"], ["account", "profiles"], ["appearance", "layout"], ["contentDiscovery", "playback"], ["integration"], ["more"]];
+const groupOf = (sectionId) => GROUPS.findIndex((group) => group.includes(sectionId));
+export const startsNewGroup = (sections, index) => index > 0 && groupOf(sections[index - 1].id) !== groupOf(sections[index].id);
 /** The menu entry that is marked while [sectionId] is open. */
 export const menuEntryOf = (sectionId) => (isBehindMore(sectionId) ? "more" : sectionId);
 
 export const SECTION_ICONS = {
+  search: "search",
   account: "person",
   profiles: "people",
   watchParty: "groups",

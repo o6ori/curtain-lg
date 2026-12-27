@@ -1,12 +1,12 @@
 /** Home, Shows and Movies: the top menu over rows of titles. A page keeps its rows and its place between visits. */
 import { I18n } from "../../../i18n/index.js";
+import { PosterWall } from "../../../core/profile/posterWall.js";
 import { PosterOptionsDialogController } from "../../components/posterOptionsMenu.js";
-import { requestAppExit } from "../../navigation/appExit.js";
 import { KidsNote } from "./kidsNote.js";
 import { CurtainRows } from "./curtainRows.js";
 import { RowStage } from "./rowStage.js";
 import { learnFacts } from "./titleFacts.js";
-import { openMenuPage, openTitle } from "./openPages.js";
+import { backFromMenu, openMenuPage, openTitle } from "./openPages.js";
 import { TopMenu } from "./topMenu.js";
 
 const HOLD_MS = 650;
@@ -51,6 +51,7 @@ export function createCurtainPage(page) {
       this.isInitialHomeLoading = page === "home" && !rows?.some((row) => row.items.length);
       if (!rows) return;
       this.stage.setRows(rows);
+      if (page === "home") PosterWall.remember(rows);
       const kids = KidsNote.text();
       this.note.textContent = rows.length
         ? ""
@@ -168,7 +169,7 @@ export function createCurtainPage(page) {
 
     consumeBackRequest() {
       this.stirred = true;
-      if (this.menu.focused) requestAppExit();
+      if (this.menu.focused) backFromMenu(page);
       else this.toMenu();
       return true;
     },

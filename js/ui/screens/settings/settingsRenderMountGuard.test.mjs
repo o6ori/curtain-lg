@@ -31,7 +31,8 @@ test("SettingsScreen.render skips rendering when unmounted before or during coll
     menuEntryOf: (id) => id,
     closeForYouSettings: () => {},
     renderAmbientSection: () => "",
-    renderWatchPartySection: () => "",
+    renderSearchSection: () => "",
+    bindSearchField: () => {},
     internals: makeInternalsProxy({
       getVisibleSections: () => [{ id: "appearance" }],
       getSettingsSectionById: () => ({ id: "appearance" }),
@@ -97,7 +98,8 @@ test("SettingsScreen.mount sets isMounted before initial cached render and abort
     menuEntryOf: (id) => id,
     closeForYouSettings: () => {},
     renderAmbientSection: () => "",
-    renderWatchPartySection: () => "",
+    renderSearchSection: () => "",
+    bindSearchField: () => {},
     internals: makeInternalsProxy({
       Router: { getCurrent: () => "settings" },
       ScreenUtils: { show() {}, routeEnterClass: () => "", indexFocusables() {} },

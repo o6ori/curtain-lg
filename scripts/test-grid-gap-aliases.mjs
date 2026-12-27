@@ -16,11 +16,12 @@ function ruleBody(selector) {
 
 test("gap rules keep legacy grid-gap aliases for Tizen 5 Chromium 63", () => {
   for (const [selector, alias, modern] of [
-    [".settings-workspace", "grid-gap:32px", "gap:32px"],
-    [".settings-layout-grid", "grid-gap:24px", "gap:24px"],
-    [".qr-layout", "grid-gap:36px", "gap:36px"],
-    [".player-dialog-item", "grid-column-gap:12px", "column-gap:12px"],
-    [".player-dialog-style-item", "grid-column-gap:14px", "column-gap:14px"]
+    // Three quarters of what the stylesheets say (curtain-size.mjs).
+    [".settings-workspace", "grid-gap:24px", "gap:24px"],
+    [".settings-layout-grid", "grid-gap:18px", "gap:18px"],
+    [".qr-layout", "grid-gap:27px", "gap:27px"],
+    [".player-dialog-item", "grid-column-gap:9px", "column-gap:9px"],
+    [".player-dialog-style-item", "grid-column-gap:10.5px", "column-gap:10.5px"]
   ]) {
     const body = ruleBody(selector);
     assert.ok(body.includes(alias), `${selector} must emit ${alias}`);

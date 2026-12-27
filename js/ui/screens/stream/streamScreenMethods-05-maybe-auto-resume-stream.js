@@ -1,3 +1,4 @@
+import { FIRST_FILTER } from "./streamGroups.js";
 import { titleOfScreen } from "../../../core/streams/streamRanker.js";
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
@@ -381,7 +382,7 @@ export function createStreamScreenMethods05() {
       ) {
         return cache.result;
       }
-      const orderedStreams = sortStreamsByAddonOrder(this.streams, this.sourceChips, titleOfScreen(this.params));
+      const orderedStreams = sortStreamsByAddonOrder(this.streams, this.sourceChips, titleOfScreen(this.params), this.listSort);
       const filtered = filter === "all" ? orderedStreams : orderedStreams.filter((stream) => stream.addonName === filter);
       const result = shared ? [shared, ...filtered] : filtered;
       this._filteredStreamsCache = {
@@ -423,7 +424,7 @@ export function createStreamScreenMethods05() {
         const ordered = ["all", ...this.getOrderedFilterNames()];
         this.focusState = {
           zone: "filter",
-          index: 1 + clamp(ordered.indexOf(targetFilter), 0, Math.max(0, ordered.length - 1))
+          index: FIRST_FILTER + clamp(ordered.indexOf(targetFilter), 0, Math.max(0, ordered.length - 1))
         };
       }
       // Android's LazyColumn effect is keyed by the selected addon, so

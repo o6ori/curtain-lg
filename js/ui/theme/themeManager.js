@@ -40,6 +40,12 @@ function toRgbChannels(hex, fallback = "255 255 255") {
   return `${parseInt(normalized.slice(0, 2), 16)} ${parseInt(normalized.slice(2, 4), 16)} ${parseInt(normalized.slice(4, 6), 16)}`;
 }
 
+/** The colour of the edge around a chosen picture: the theme's own, seven tenths of the way to white, as on the Fire TV. */
+export function edgeColor(hex) {
+  const channels = toRgbChannels(hex).split(" ").map((value) => Math.round(Number(value) * 0.3 + 255 * 0.7));
+  return `#${channels.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
+
 function toLegacyRgbChannels(hex, fallback = "255, 255, 255") {
   const value = String(hex || "").trim();
   const match = value.match(/^#([0-9a-f]{6})$/i);
@@ -178,6 +184,8 @@ function injectLegacyTheme(css) {
   document.head.appendChild(el);
 }
 
+const SURFACES = { "--bg-color": "#0d0d0d", "--bg-elevated": "#121316", "--card-bg": "#191a1f", "--focus-bg": "#2d2d36" };
+
 export const ThemeManager = {
   apply({ enforceAccess = false, access = null } = {}) {
     ensureMemberAccessSubscription();
@@ -201,6 +209,8 @@ export const ThemeManager = {
     const colors = {
       ...ThemeColors.getPalette(theme.themeName, customColors)
     };
+    // Curtain's surfaces are the same in every colour; only the accent and the edge around what is chosen change.
+    Object.assign(colors, SURFACES, { "--focus-color": edgeColor(colors["--focus-color"]) });
     if (theme.amoledMode) {
       colors["--bg-color"] = "#000000";
       if (theme.amoledSurfacesMode) {
@@ -222,6 +232,7 @@ export const ThemeManager = {
       ),
       "--focus-color-rgb": toRgbChannels(colors["--focus-color"], "255 255 255"),
       "--focus-color-rgb-legacy": toLegacyRgbChannels(colors["--focus-color"], "255, 255, 255"),
+      "--edge-color": colors["--focus-color"],
       "--player-secondary": colors["--secondary-color"],
       "--player-accent-gradient": colors["--accent-gradient"] || colors["--secondary-color"],
       "--player-on-secondary": colors["--on-secondary"],

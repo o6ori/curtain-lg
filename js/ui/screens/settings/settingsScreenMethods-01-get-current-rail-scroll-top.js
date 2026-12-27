@@ -1,5 +1,5 @@
 import { closeForYouSettings } from "./settingsForYouSection.js";
-import { menuEntryOf } from "./settingsScreenHelpers-03-clamp-subtitle-text-opacity.js";
+import { menuEntryOf, startsNewGroup } from "./settingsScreenHelpers-03-clamp-subtitle-text-opacity.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods01() {
@@ -209,6 +209,7 @@ export function createSettingsScreenMethods01() {
       const nextSectionId = sectionId || null;
       if (nextSectionId !== "layout") this.closeCustomPosterPhoneConfig?.();
       if (this.activeSection === "trakt" && nextSectionId !== "trakt") this.stopTrackingWork?.();
+      if (nextSectionId === "search") this.settingsSearchItems = null;
       if (nextSectionId !== "forYou") closeForYouSettings.call(this);
       if (this.activeSection && this.activeSection !== nextSectionId) {
         this.rememberAppearanceThemeFocusKey();
@@ -326,7 +327,7 @@ export function createSettingsScreenMethods01() {
       return this.visibleSections
         .map(
           (item, index) => `
-          <button class="settings-nav-item focusable${menuEntryOf(this.activeSection) === item.id ? " selected" : ""}"
+          <button class="settings-nav-item focusable${startsNewGroup(this.visibleSections, index) ? " group-start" : ""}${menuEntryOf(this.activeSection) === item.id ? " selected" : ""}"
                   data-zone="nav" role="tab" aria-selected="${menuEntryOf(this.activeSection) === item.id ? "true" : "false"}"
                   data-nav-index="${index}"
                   data-focus-key="nav:${item.id}"

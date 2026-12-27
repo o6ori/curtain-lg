@@ -12,7 +12,7 @@ import {
   setAutoInstallNoticeEnabled,
   setUpdateBannerEnabled
 } from "../../../core/update/updateController.js";
-import { renderWatchPartySection } from "./settingsWatchPartySection.js";
+import { bindSearchField, renderSearchSection } from "./settingsSearchSection.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods12() {
@@ -214,7 +214,7 @@ export function createSettingsScreenMethods12() {
     renderSection(section, model) {
       if (section.id === "account") return this.renderAccountSection(model);
       if (section.id === "profiles") return this.renderProfilesSection(model);
-      if (section.id === "watchParty") return renderWatchPartySection.call(this);
+      if (section.id === "search") return renderSearchSection.call(this);
       if (section.id === "appearance") return this.renderAppearanceSection(model);
       if (section.id === "layout") return this.renderLayoutSection(model);
       if (section.id === "contentDiscovery") return this.renderContentDiscoverySection();
@@ -248,7 +248,7 @@ export function createSettingsScreenMethods12() {
         this.visibleSections = [SECTION_META.find((item) => item.id === "appearance") || SECTION_META[0]];
       }
       if (!this.visibleSections.some((section) => section.id === menuEntryOf(this.activeSection))) {
-        this.setActiveSection(this.visibleSections[0]?.id || "appearance");
+        this.setActiveSection(this.visibleSections[1]?.id || "appearance");
       }
       this.navIndex = clamp(
         Number.isFinite(this.navIndex) ? this.navIndex : this.visibleSections.findIndex((item) => item.id === menuEntryOf(this.activeSection)),
@@ -266,7 +266,7 @@ export function createSettingsScreenMethods12() {
 
       const shell = this.container.querySelector(".settings-shell");
       if (shell) {
-        shell.dataset.settingsStyle = String(this.model.theme.settingsUiStyle || "CLASSIC").toLowerCase();
+        shell.dataset.settingsStyle = "classic";
         const enterClass = ScreenUtils.routeEnterClass(this, this.settingsRouteEnterPending, " settings-route-enter");
         shell.classList.toggle("settings-route-enter", enterClass === " settings-route-enter");
         shell.classList.toggle("tizen-fade-enter", enterClass === " tizen-fade-enter");
@@ -373,6 +373,7 @@ export function createSettingsScreenMethods12() {
         this.optionDialog.onRender(dialogSlot);
       }
       this.bindTextDialogEvents();
+      bindSearchField.call(this);
 
       bindRootSidebarEvents(this.container, {
         currentRoute: "settings",

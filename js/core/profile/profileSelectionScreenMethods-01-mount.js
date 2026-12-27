@@ -16,6 +16,9 @@ export function createProfileSelectionScreenMethods01() {
     resolveProfileAvatarUrl
   } = internals;
 
+  const GEAR =
+    "M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54A.48.48 0 0 0 13.92 2.4h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z";
+
   return {
     async mount(params = {}) {
       this.container = document.getElementById("profileSelection");
@@ -28,6 +31,7 @@ export function createProfileSelectionScreenMethods01() {
       this.screenMode = String(params?.mode || "selection").toLowerCase();
       this.returnRoute = String(params?.returnRoute || "");
       this.isManagementMode = this.screenMode === "management";
+      this.managesHere = false;
       this.activeProfileId = String(ProfileManager.getActiveProfileId() || "1");
       this.focusKey = "";
       this.focusedNode = null;
@@ -216,7 +220,7 @@ export function createProfileSelectionScreenMethods01() {
     render() {
       const visibleProfiles = this.getVisibleProfiles();
       const canAddProfile = visibleProfiles.length < MAX_PROFILES;
-      const totalItems = visibleProfiles.length + (canAddProfile ? 1 : 0);
+      const totalItems = visibleProfiles.length;
       const gridClass = totalItems >= 5 ? "profile-grid profile-grid-compact" : "profile-grid";
       const title = this.isManagementMode
         ? t("profile_manage_title", {}, "Manage Profiles")
@@ -247,8 +251,8 @@ export function createProfileSelectionScreenMethods01() {
 
               <div class="${gridClass}" id="profileGrid" data-profile-item-count="${totalItems}">
                 ${visibleProfiles.map((profile) => this.renderProfileCard(profile)).join("")}
-                ${canAddProfile ? this.renderAddProfileCard() : ""}
               </div>
+              ${this.renderPills(canAddProfile)}
 
               <p class="profile-hint">${escapeHtml(hint)}</p>
             </div>
@@ -290,19 +294,17 @@ export function createProfileSelectionScreenMethods01() {
           </div>
         `;
     },
-    renderAddProfileCard() {
-      return `
-          <div class="profile-card profile-card-add profile-focusable focusable" role="button"
-               data-profile-id="add"
-               data-focus-key="profile:add"
-               tabindex="0">
-            <div class="profile-avatar-ring">
-              <div class="profile-avatar profile-avatar-add" aria-hidden="true"></div>
-            </div>
-            <div class="profile-name">${escapeHtml(t("profile_add_new", {}, "Add Profile"))}</div>
-            <div class="profile-badge-slot" aria-hidden="true"></div>
-          </div>
-        `;
+    /** Under the profiles, as on the Fire TV: a new one, and the page to change them. */
+    renderPills(canAddProfile) {
+      const pill = (id, text, icon) => `
+          <div class="profile-card profile-pill profile-focusable focusable" role="button" data-profile-id="${id}" data-focus-key="profile:${id}" tabindex="0">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="${icon}"/></svg><span dir="auto">${escapeHtml(text)}</span>
+          </div>`;
+      const pills = [
+        canAddProfile && pill("add", t("profile_add_new", {}, "Add profile"), "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"),
+        !this.isManagementMode && pill("manage", t("profile_manage_title", {}, "Manage profiles"), GEAR)
+      ];
+      return `<div class="profile-pills">${pills.filter(Boolean).join("")}</div>`;
     }
   };
 }
