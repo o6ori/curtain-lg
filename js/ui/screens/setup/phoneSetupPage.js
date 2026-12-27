@@ -84,7 +84,7 @@ refresh().catch(() => {});`;
 const link = (address) => `<p><a href="https://${address}" target="_blank" rel="noreferrer">${address}</a></p>`;
 
 /** [sections] says which parts there are, in this order: services, links (or addons, to change them too), sports, games, tmdb, scores, warnings, trackers (or trakt or simkl alone), anilist. */
-export function buildPhoneSetupPage({ t, locale, sections }) {
+export function buildPhoneSetupPage({ t, locale, sections, title = t("setup_phone_title") }) {
   const s = (key) => h(t(key));
   const field = (id, label, button, secret) => `
 <label for="${id}">${s(label)}</label>
@@ -141,12 +141,12 @@ export function buildPhoneSetupPage({ t, locale, sections }) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<title>${s("setup_phone_title")}</title>
+<title>${h(title)}</title>
 <style>${STYLE}</style>
 </head>
 <body>
 <main>
-<header><h1>${s("setup_phone_title")}</h1><p>${s("setup_web_intro")}</p></header>
+<header><h1>${h(title)}</h1><p>${s("setup_web_intro")}</p></header>
 ${sections.map((name) => cards[name]()).join("\n")}
 </main>
 <script>const words = ${JSON.stringify(words).replace(/</g, "\\u003c")};${SCRIPT}</script>

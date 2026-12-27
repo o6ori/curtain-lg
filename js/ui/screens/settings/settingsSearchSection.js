@@ -152,7 +152,11 @@ function results(screen) {
 }
 
 export function renderSearchSection() {
-  this.actionMap.set(FIELD, () => {});
+  // OK ends the typing and goes on to what was found, as on the search page.
+  this.actionMap.set(FIELD, () => {
+    const first = this.container?.querySelector("[data-settings-search-results] [data-focus-key]");
+    if (first) this.contentFocusKey = first.dataset.focusKey;
+  });
   const query = this.settingsSearchQuery || "";
   const words = this.escapeMediaServerText(t("settings_search_title"));
   return `

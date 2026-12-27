@@ -101,7 +101,7 @@ function loadFactory(relPath, factoryName, internals, globals) {
   return sandbox.__factory;
 }
 
-function createRouter({ isWebOS = true } = {}) {
+function createRouter({ isWebOS = true, dismissTopDialog = () => false } = {}) {
   const history = createHistory();
   const exits = [];
   const mounted = [];
@@ -120,6 +120,7 @@ function createRouter({ isWebOS = true } = {}) {
   ]);
 
   const internals = {
+    dismissTopDialog,
     Platform: {
       isWebOS: () => isWebOS,
       isTizen: () => false,
@@ -253,6 +254,30 @@ test("every route webOS can restore keeps a way back", async () => {
     assert.equal(exits.length, 0, `${route} exits the app on Back when restored`);
     assert.equal(router.current, "home", `${route} does not return to Home on Back`);
   }
+});
+
+test("the TV's own Back goes to Home from every menu page, however often", async () => {
+  const { router, history } = createRouter();
+  await router.navigate("home");
+  for (let i = 0; i < 6; i += 1) {
+    await router.navigate("settings", {}, i % 2 ? { replaceHistory: true, skipStackPush: true } : {});
+    await history.back();
+    await new Promise(setImmediate);
+    assert.equal(router.current, "home", `visit ${i + 1} does not come back to Home`);
+    assert.equal(history.leftApp, false, `visit ${i + 1} leaves the app`);
+  }
+});
+
+test("the TV's own Back closes an open pop-up and nothing else", async () => {
+  let open = true;
+  const { router, history } = createRouter({ dismissTopDialog: () => open && !(open = false) });
+  await router.navigate("home");
+  await router.navigate("settings");
+  await history.back();
+  assert.equal(open, false);
+  assert.equal(router.current, "settings");
+  await history.back();
+  assert.equal(router.current, "home");
 });
 
 test("opening a folder from Home is unchanged", async () => {

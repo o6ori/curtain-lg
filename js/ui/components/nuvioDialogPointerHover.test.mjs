@@ -43,6 +43,8 @@ function createDialog(options) {
     window: { addEventListener() {} },
     contentTextDirection: () => "ltr",
     focusWithoutScroll() {},
+    dialogOpened() {},
+    dialogClosed() {},
     requestAnimationFrame() {}
   });
   vm.runInContext(`${source}\nglobalThis.NuvioDialog = NuvioDialog;`, context);

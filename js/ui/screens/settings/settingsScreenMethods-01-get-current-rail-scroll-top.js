@@ -98,7 +98,9 @@ export function createSettingsScreenMethods01() {
       this.railScrollTop = persistedUiState.railScrollTop;
       this.suppressNextRailFocusScroll = Boolean(navigationContext?.isBackNavigation);
       this.activeSection = persistedUiState.activeSection || this.activeSection || null;
-      this.focusZone = "nav";
+      // Back from a page that a row opened lands on that row, not in the menu.
+      this.focusZone = navigationContext?.isBackNavigation && this.leftFromContent && persistedUiState.contentFocusKey ? "content" : "nav";
+      this.leftFromContent = false;
       this.sidebarFocusIndex = Number.isFinite(this.sidebarFocusIndex) ? this.sidebarFocusIndex : 0;
       this.navIndex = Number.isFinite(persistedUiState.navIndex)
         ? persistedUiState.navIndex

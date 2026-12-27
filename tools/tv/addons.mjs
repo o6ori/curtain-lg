@@ -82,7 +82,9 @@ export default async (tv) => {
     await tv.shot("a6-order");
     await tv.key("back");
     await tv.wait(1200);
+    check("back lands on the add-on it left", await tv.js("Number((document.querySelector('.addons-focusable.focused')||{dataset:{}}).dataset.row) > 1"), "");
 
+    await tv.key("up", 8, 200);
     await tv.key("down", 1);
     await tv.key("ok");
     const { ask, html } = await phone(".su-address");

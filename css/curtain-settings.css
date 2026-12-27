@@ -108,3 +108,6 @@
 .settings-action-row img, .settings-trakt-panel button img, .settings-content button > img { margin-right: calc(24 * var(--cp)); }
 [dir="rtl"] .settings-action-row img, [dir="rtl"] .settings-trakt-panel button img, [dir="rtl"] .settings-content button > img { margin-right: 0; margin-left: calc(24 * var(--cp)); }
 .settings-tracking-panel .focusable.focused { border-radius: calc(20 * var(--cp)); }
+/* The web address under a QR code, big enough to type it from the sofa. */
+.settings-phone-qr-dialog .settings-phone-qr-instruction { font-size: calc(33 * var(--cp)); line-height: calc(46 * var(--cp)); }
+.settings-phone-qr-dialog .settings-phone-qr-url { color: #fff; font-size: calc(38 * var(--cp)); line-height: calc(52 * var(--cp)); font-weight: 600; }

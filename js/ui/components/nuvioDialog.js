@@ -47,6 +47,7 @@
 
 import { contentTextDirection } from "../../core/util/contentTextDirection.js";
 import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
+import { dialogClosed, dialogOpened } from "./openDialogs.js";
 
 function formatDialogMaxWidth(value) {
   const plane = globalThis.__NUVIO_WEBOS_UI_PLANE__;
@@ -162,6 +163,7 @@ export class NuvioDialog {
   }
 
   mount(container = document.body) {
+    dialogOpened(this);
     this._ambientHandler = () => this._dismiss("ambient");
     document.addEventListener("nuvio:ambient-shown", this._ambientHandler);
     // Backdrop
@@ -584,6 +586,7 @@ export class NuvioDialog {
   destroy({ afterExit = null } = {}) {
     if (this._destroyed) return;
     this._destroyed = true;
+    dialogClosed(this);
     document.removeEventListener("nuvio:ambient-shown", this._ambientHandler);
     window.removeEventListener("keydown", this._keyHandler, { capture: true });
     window.removeEventListener("keyup", this._keyUpHandler, { capture: true });

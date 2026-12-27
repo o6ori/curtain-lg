@@ -4,9 +4,15 @@ import { WebOSPlayerExtensions } from "../webos/webosPlayerExtensions.js";
 export const webosAdapter = {
   name: "webos",
 
-  exitApp() {
-    if (globalThis.webOSSystem && typeof globalThis.webOSSystem.close === "function") {
-      globalThis.webOSSystem.close();
+  /** With [ask] the TV's own way out: LG's question from webOS 6 on, its home screen before that. */
+  exitApp({ ask = false } = {}) {
+    const system = globalThis.webOSSystem || globalThis.PalmSystem;
+    if (ask && typeof system?.platformBack === "function") {
+      system.platformBack();
+    } else if (typeof system?.close === "function") {
+      system.close();
+    } else {
+      globalThis.close?.();
     }
   },
 

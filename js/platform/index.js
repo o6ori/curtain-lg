@@ -137,7 +137,7 @@ export const Platform = {
     return TV_PLATFORMS.has(this.getName());
   },
 
-  exitApp() {
+  exitApp(options = {}) {
     if (globalThis.document && typeof globalThis.CustomEvent === "function") {
       const beforeExitEvent = new CustomEvent("nuvio:beforeExitApp", {
         cancelable: true
@@ -147,7 +147,7 @@ export const Platform = {
         return false;
       }
     }
-    return getAdapter().exitApp();
+    return getAdapter().exitApp(options);
   },
 
   isBackEvent(event) {

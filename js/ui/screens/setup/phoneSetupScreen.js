@@ -31,11 +31,15 @@ export const PhoneSetupScreen = {
     void this.start(this.open);
   },
 
+  trackerName() {
+    return this.tracker === "trakt" ? "Trakt" : "Simkl";
+  },
+
   async start(visit) {
     const wanted = () => this.open === visit;
     try {
       const session = await startPhoneSession({
-        html: buildPhoneSetupPage({ t, locale: I18n.getLocale?.(), sections: this.sections }),
+        html: buildPhoneSetupPage({ t, locale: I18n.getLocale?.(), sections: this.sections, title: this.tracker ? t("lg_tracker_title", [this.trackerName()]) : undefined }),
         wanted,
         tokenBytes: 5,
         handle: createPhoneSetup({
@@ -96,7 +100,7 @@ export const PhoneSetupScreen = {
     }
     const lines = [{ text: t(this.forgottenPinOf ? "setup_phone_pin_title" : "setup_phone_title"), kind: "title" }];
     if (this.tracker) {
-      const name = this.tracker === "trakt" ? "Trakt" : "Simkl";
+      const name = this.trackerName();
       lines[0].text = t("lg_tracker_title", [name]);
       lines.push({ text: t("lg_tracker_body", [name]) });
     }

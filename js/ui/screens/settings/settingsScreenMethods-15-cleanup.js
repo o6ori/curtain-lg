@@ -19,6 +19,7 @@ export function createSettingsScreenMethods15() {
       this.networkSpeedTestAbortController = null;
       this.streamSpeedTestAbortController?.abort?.();
       this.streamSpeedTestAbortController = null;
+      this.leftFromContent = this.focusZone === "content";
       this.isMounted = false;
       this.settingsMountToken = (this.settingsMountToken || 0) + 1;
       this.memberAccessUnsubscribe?.();

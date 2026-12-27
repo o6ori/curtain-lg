@@ -29,12 +29,12 @@ const ADDONS_ROUTE_ENTER_DURATION_MS = 350;
 const icon = (name) => `<span class="material-icons" aria-hidden="true">${name}</span>`;
 
 export const PluginScreen = {
-  async mount() {
+  async mount(_params, context) {
     this.container = document.getElementById("plugin");
     ScreenUtils.show(this.container);
     this.pluginRouteEnterPending = true;
-    this.row = 0;
-    this.col = 0;
+    // Back from the phone page or a catalog lands on the button that opened it.
+    if (!context?.isBackNavigation || this.row == null) this.row = this.col = 0;
     this.typed = "";
     this.said = "";
     this.removing = null;

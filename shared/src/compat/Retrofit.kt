@@ -25,6 +25,8 @@ class HttpException(val code: Int) : RuntimeException("HTTP $code")
 class WebHttp {
     suspend fun ask(verb: String, base: String, address: String, set: Ask.() -> Unit): WebAnswer {
         val ask = Ask(address).apply(set)
+        // Without a key the answer is always this one, so the question isn't sent.
+        if (ask.lacksKey) return WebAnswer(401, Headers(emptyMap()), "")
         val answer = Wire.ask(verb, ask.full(base), ask.headers, ask.content(), 30_000)
         return WebAnswer(answer.status, Headers(answer.headers), answer.text)
     }
@@ -34,6 +36,7 @@ class Ask internal constructor(private var address: String) {
     internal val headers = LinkedHashMap<String, String>()
     private val query = ArrayList<String>()
     private val fields = ArrayList<String>()
+    internal val lacksKey: Boolean get() = "api_key=" in query
     private var whole: String? = null
     @PublishedApi internal var written: String? = null
 

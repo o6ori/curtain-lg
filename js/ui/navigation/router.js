@@ -45,9 +45,11 @@ import {
   createLicensesAttributionsRoute
 } from "./routeChunkDescriptors.js";
 import { guardRoutes } from "./guardedPages.js";
+import { dismissTopDialog } from "../components/openDialogs.js";
 import { openPendingLaunchDeepLink } from "../../core/deeplink/launchDeepLink.js";
 
 export {
+  dismissTopDialog,
   Router,
   HomeScreen,
   SignInScreen,

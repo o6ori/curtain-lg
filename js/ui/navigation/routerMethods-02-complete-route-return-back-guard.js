@@ -134,7 +134,7 @@ export function createRouterMethods02() {
       if (typeof window.history.replaceState !== "function" || typeof window.history.pushState !== "function") {
         return false;
       }
-      window.history.replaceState(homeState, "");
+      window.history.replaceState({ ...homeState, oldest: true }, "");
       // The restored route replaces this second entry, leaving Home underneath.
       window.history.pushState(homeState, "");
       this.historyInitialized = true;
@@ -304,6 +304,11 @@ export function createRouterMethods02() {
           // this one is the new stack top.
           previousRoute: (dropCurrentRoute ? getStackEntryRoute(this.stack[this.stack.length - 1]) : previousRoute) || null
         };
+        // The oldest entry carries a mark: on webOS a Back from there leaves the app.
+        const webOs = Platform.isWebOS();
+        if (webOs && (!this.historyInitialized || window.history.state?.oldest)) {
+          if (!this.historyInitialized || fromHistory || replaceHistory || NON_BACKSTACK_ROUTES.has(previousRoute)) state.oldest = true;
+        }
         if (!this.historyInitialized) {
           window.history.replaceState(state, "");
           this.historyInitialized = true;
@@ -317,8 +322,10 @@ export function createRouterMethods02() {
         // webOS handles the remote Back button through the History API by
         // default. Keep one Home entry available so overlays can consume Back
         // before the platform treats it as a request to exit the app.
-        if (Platform.isWebOS() && (this.current === "home" || this.current === "profileSelection") && !this.webOsHomeBackGuardInitialized) {
-          window.history.pushState(state, "");
+        // Coming back to Home can land on the oldest entry again, which uses the spare one up.
+        const usedUp = fromHistory && Boolean(window.history.state?.oldest);
+        if (webOs && (this.current === "home" || this.current === "profileSelection") && (!this.webOsHomeBackGuardInitialized || usedUp)) {
+          window.history.pushState({ ...state, oldest: false }, "");
           this.webOsHomeBackGuardInitialized = true;
         }
       }

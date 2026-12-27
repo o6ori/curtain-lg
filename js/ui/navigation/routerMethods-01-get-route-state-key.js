@@ -277,6 +277,7 @@ export function createRouterMethods01() {
             ? null
             : previousState?.route || null
       };
+      if (previousState?.oldest && previousState.route === currentState.route) currentState.oldest = true;
       if (previousState?.route === currentState.route && typeof window.history.replaceState === "function") {
         // The browser already points at this route. Replace only the params so a
         // duplicate popstate does not append another identical history entry.
@@ -310,6 +311,10 @@ export function createRouterMethods01() {
           this.restoreCurrentHistoryState(state);
           return;
         }
+        if (internals.dismissTopDialog?.()) {
+          this.restoreCurrentHistoryState(state);
+          return;
+        }
         if (this.consumeRouteReturnBackGuard()) {
           // A physical Tizen Back can also move browser history after its key
           // event has already completed an in-app route return. Keep that late
@@ -340,7 +345,9 @@ export function createRouterMethods01() {
           }
           return;
         }
-        if (this.current === "home" && (!state?.route || NON_BACKSTACK_ROUTES.has(state.route))) {
+        if (this.current === "home" && (!state?.route || NON_BACKSTACK_ROUTES.has(state.route) || state.oldest)) {
+          // Stay a step away from the end, or the next Back would leave without asking the app.
+          if (state?.oldest) window.history.pushState({ ...state, oldest: false }, "");
           requestAppExit();
           return;
         }

@@ -2,6 +2,14 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.2.5
+
+- Back goes to Home from every page, every time, and closes an open list such as "Sort this list" first.
+- Back from a phone page lands on the row that opened it.
+- The web address under a code is large enough to read from the sofa.
+- In the settings search, OK goes on to the results.
+- Without a TMDB key, nothing is asked of TMDB any more.
+
 ## 0.2.4
 
 - Looks like the Fire TV app: the same sizes, colours and rose highlight on Home, titles, sources, search, profiles, settings, pop-ups and in the player.

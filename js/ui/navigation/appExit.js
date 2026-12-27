@@ -26,9 +26,10 @@ function showExitHint() {
 
 /** Android MainActivity.handleExitApp: with "Confirm Exit" on, Back must be pressed twice within 2 s; with [ask] always. */
 export function requestAppExit({ ask = false } = {}) {
-  if ((!ask && !ProfileManager.isConfirmExitEnabled()) || Date.now() < confirmUntil) {
+  const confirmed = Date.now() < confirmUntil;
+  if ((!ask && !ProfileManager.isConfirmExitEnabled()) || confirmed) {
     confirmUntil = 0;
-    Platform.exitApp();
+    Platform.exitApp({ ask: !confirmed });
     return true;
   }
   confirmUntil = Date.now() + CONFIRM_WINDOW_MS;
