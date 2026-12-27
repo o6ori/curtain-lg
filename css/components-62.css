@@ -1,0 +1,70 @@
+/* The short messages of the whole app, the watch party in the player, and its marks on sources. */
+/* ---- global toast ---- */
+.party-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  z-index: 10050;
+  max-width: 70vw;
+  padding: 20px 40px;
+  border-radius: 999px;
+  background: rgba(30, 30, 30, 0.94);
+  color: #fff;
+  font-size: 28px;
+  line-height: 1.25;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+.party-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---- player ---- */
+.player-control-btn.is-party-active .player-control-icon-mask {
+  background-color: var(--player-secondary, var(--secondary-color, #f5f5f5));
+}
+.player-control-btn.is-party-active.focused .player-control-icon-mask {
+  background-color: #000;
+}
+
+/* ---- stream screen ---- */
+.stream-route-party-label {
+  color: var(--text-secondary);
+  font-size: 28px;
+  font-weight: 500;
+  padding: 0 8px 12px;
+}
+/* Android marks party cards with NuvioTheme.colors.Primary (neutral500, #9E9E9E). */
+.stream-route-card.is-party-marked {
+  box-shadow: inset 0 0 0 2px rgba(158, 158, 158, 0.65);
+}
+.stream-route-party-source {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 22px;
+  font-weight: 500;
+  overflow-wrap: break-word;
+}
+
+.player-playback-badges {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+  margin-top: 8px;
+}
+.player-playback-badges[hidden] {
+  display: none;
+}
+.player-playback-badges .stream-route-stream-badge {
+  flex: 0 0 auto;
+}
+.player-playback-badges .stream-route-stream-badge + .stream-route-stream-badge {
+  margin-left: 8px;
+}

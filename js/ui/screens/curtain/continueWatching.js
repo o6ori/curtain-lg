@@ -1,0 +1,38 @@
+/** What was left half watched and which episodes come next, worked out by the base's own code. */
+import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
+import { watchProgressRepository } from "../../../data/repository/watchProgressRepository.js";
+import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
+import { HomeScreen } from "../home/homeScreen.js";
+import { collectCompletedEpisodeSeeds, isActiveSeriesResume } from "../home/continueWatchingResumeRules.js";
+import { CW_MAX_VISIBLE_ITEMS } from "../home/homeConstants.js";
+import { sortContinueWatchingItemsForDisplay } from "../home/homeScreenHelpers-07-map-absolute-watched-episode-keys.js";
+import { selectContinueWatchingDisplayItems } from "../home/homeScreenHelpers-09-normalize-continue-watching-item.js";
+import { isLiveContinueWatchingItem } from "../home/liveContinueWatching.js";
+
+/** The old Home page's knowledge without its page. */
+const helper = Object.create(HomeScreen, { container: { value: null, writable: true } });
+
+const listOf = (promise) => promise.then((list) => (Array.isArray(list) ? list : []), () => []);
+
+export async function readContinueWatching() {
+  const prefs = LayoutPreferences.get();
+  helper.layoutPrefs = prefs;
+  if (prefs.continueWatchingEnabled === false) return [];
+  const [everything, recent, watchedItems] = await Promise.all([
+    listOf(watchProgressRepository.getAllForContinueWatching()),
+    listOf(watchProgressRepository.getRecent(CW_MAX_VISIBLE_ITEMS, { enrichMetadata: false })),
+    listOf(watchedItemsRepository.getAll(2000))
+  ]);
+  const allProgress = everything.filter((entry) => !isLiveContinueWatchingItem(entry));
+  const seeds = collectCompletedEpisodeSeeds(allProgress, watchedItems);
+  const started = recent.filter(
+    (entry) => !isLiveContinueWatchingItem(entry) && isActiveSeriesResume(entry, seeds, prefs.nextUpFromFurthestEpisode !== false)
+  );
+  const known = await helper.enrichContinueWatching(started, { allProgress, watchedItems });
+  return selectContinueWatchingDisplayItems(sortContinueWatchingItemsForDisplay(known, prefs.continueWatchingSortMode).slice(0, CW_MAX_VISIBLE_ITEMS));
+}
+
+export function openContinueWatching(entry) {
+  helper.layoutPrefs = LayoutPreferences.get();
+  return helper.openContinueWatchingSelection(entry);
+}

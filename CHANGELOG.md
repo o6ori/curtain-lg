@@ -1,0 +1,11 @@
+# Changes
+
+What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
+
+## 0.2.0
+
+- Curtain's own pages: Home, Shows, Movies, For you and Sports, with the menu at the top.
+- Setting up from your phone, a first start, AllDebrid, and the Fire TV app's rules for which source plays.
+- A Curtain account, the same as on Fire TV.
+- Profiles with PINs and limits for kids, private viewing, Trakt, SIMKL and AniList.
+- Watch parties, also with Fire TVs, and a second game a press away.

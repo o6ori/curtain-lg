@@ -1,0 +1,42 @@
+// For you, with a stand-in for TMDB: the picks, a mood, a length, a surprise, a title and back.
+import { options as made } from "./curtain.mjs";
+export const options = made;
+const say = (tv) =>
+  tv.js(`(()=>{const t=s=>(document.querySelector(s)||{}).textContent;return [location.hash,'focus: '+t('.fy-focus, .cp-menu-item.focused'),'hero: '+[...document.querySelectorAll('.fy-hero > div')].map(n=>n.textContent).join(' / '),'tab: '+t('.fy-tab.on'),'tiles: '+[...document.querySelectorAll('.fy-tile-name')].slice(0,4).map(n=>n.textContent).join(', ')].join(' | ')})()`);
+export default async (tv) => {
+  await tv.open();
+  await tv.until("document.querySelectorAll('.cp-card.drawn').length > 5", 20000);
+  await tv.wait(500);
+  await tv.key("back");
+  await tv.key("right", 3);
+  await tv.key("ok");
+  await tv.until("document.querySelectorAll('.fy-tile').length > 3", 20000).catch((e) => console.log(e.message));
+  await tv.wait(1500);
+  await tv.shot("f1-you");
+  console.log("for you:", await say(tv));
+  await tv.key("right", 3);
+  await tv.wait(1800);
+  await tv.shot("f2-mood");
+  console.log("mood:", await say(tv));
+  await tv.key("down");
+  await tv.key("right", 3);
+  await tv.wait(900);
+  await tv.shot("f3-tiles");
+  console.log("tiles:", await say(tv));
+  await tv.key("up", 2);
+  await tv.key("right", 2);
+  await tv.key("ok");
+  await tv.wait(1500);
+  await tv.key("right", 3);
+  await tv.key("ok");
+  await tv.wait(300);
+  await tv.shot("f4-length");
+  await tv.key("back");
+  await tv.key("down", 2);
+  await tv.key("ok");
+  await tv.wait(2500);
+  console.log("title:", await tv.js("location.hash+' '+document.body.innerText.replace(/\\n+/g,' / ').slice(0,120)"));
+  await tv.key("back");
+  await tv.wait(1200);
+  console.log("back:", await say(tv));
+};

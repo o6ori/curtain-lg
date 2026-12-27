@@ -1,0 +1,34 @@
+/** From a page of the menu to a title or to another page. */
+import { tileParams } from "../../../core/shared/tileCatalog.js";
+import { Router } from "../../navigation/routerState.js";
+import { openContinueWatching } from "./continueWatching.js";
+
+const PAGES = new Set(["home", "shows", "movies", "forYou", "sports"]);
+
+export function openTitle(item) {
+  if (item.type === "folder")
+    return Router.navigate("catalogSeeAll", tileParams(item.collection, item.folder));
+  if (item.entry) return openContinueWatching(item.entry);
+  return Router.navigate("detail", {
+    itemId: item.id,
+    itemType: item.type,
+    fallbackTitle: item.title,
+    fallbackPoster: item.poster || "",
+    fallbackBackground: item.background || "",
+    addonBaseUrl: item.addonBaseUrl,
+    addonId: item.addonId,
+    addonName: item.addonName,
+    catalogType: item.catalogType
+  });
+}
+
+/** From one page of the menu to another nothing is left behind; the other pages come back to where they were opened. */
+export function openMenuPage(route, here) {
+  if (route === here) return false;
+  void Router.navigate(
+    route,
+    {},
+    PAGES.has(route) && PAGES.has(here) ? { skipStackPush: true, replaceHistory: true } : {}
+  );
+  return true;
+}

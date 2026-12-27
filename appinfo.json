@@ -1,0 +1,42 @@
+{
+  "id": "tv.curtain.app",
+  "version": "0.2.0",
+  "vendor": "Curtain",
+  "type": "web",
+  "main": "index.html",
+  "title": "Curtain",
+  "appDescription": "A player for your own sources.",
+  "keywords": [
+    "streaming",
+    "video",
+    "media",
+    "tv"
+  ],
+  "category": "entertainment",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "splashBackground": "splash.png",
+  "iconColor": "#0d0d0d",
+  "handlesRelaunch": true,
+  "resolution": "1920x1080",
+  "transparent": false,
+  "services": [
+    "tv.curtain.app.service"
+  ],
+  "requiredPermissions": [
+    "internet",
+    "media.operation",
+    "media.query"
+  ],
+  "requiredACG": [
+    "application.launcher",
+    "application.query",
+    "arc.query",
+    "externalinput.query",
+    "profile.query",
+    "settings.query",
+    "systemconfig.query",
+    "activity.operation",
+    "applicationinstall.devmode"
+  ]
+}
