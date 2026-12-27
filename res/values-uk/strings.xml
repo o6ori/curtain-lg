@@ -3793,4 +3793,5 @@
     <string name="stream_list_sort_addons_desc">Як їх перелічують адони</string>
     <string name="stream_list_sort_resolution_desc">Спершу найвища роздільність, потім найбільший файл</string>
     <string name="stream_list_sort_quickest_desc">Спершу готові до відтворення та менші файли</string>
+    <string name="playback_speculative_stream_search">Шукати джерела до натискання «Дивитися»</string>
 </resources>

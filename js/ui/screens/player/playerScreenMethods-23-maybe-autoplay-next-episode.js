@@ -1,4 +1,4 @@
-import { titleOfScreen } from "../../../core/streams/streamRanker.js";
+import { GREAT_GRACE_MS, titleOfScreen } from "../../../core/streams/streamRanker.js";
 import { buildNextFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { scraperIdFromPluginBingeGroup } from "../../../core/streams/pluginBingeGroup.js";
 import { USENET_GROUP_NAME } from "../../../core/usenet/builtInUsenetService.js";
@@ -262,7 +262,8 @@ export function createPlayerScreenMethods23() {
         preferredBingeGroup,
         preferBingeGroupInSelection: preferBingeGroup,
         preferredAddonName,
-        bingeGroupOnly: Boolean(options.bingeGroupOnly || bingeGroupOnlyManualMode)
+        bingeGroupOnly: Boolean(options.bingeGroupOnly || bingeGroupOnlyManualMode),
+        greatOnly: options.greatOnly === true
       });
     },
     async resolveNextEpisodeStreamByAutoPlayPolicy(nextEpisode, itemType, settings) {
@@ -323,6 +324,7 @@ export function createPlayerScreenMethods23() {
       let settled = false;
       let resolveSelection;
       let selectionTimer = null;
+      let greatTimer = null;
       let hardTimeout = null;
 
       const selection = new Promise((resolve) => {
@@ -334,6 +336,7 @@ export function createPlayerScreenMethods23() {
         }
         settled = true;
         clearTimeout(selectionTimer);
+        clearTimeout(greatTimer);
         clearTimeout(hardTimeout);
         resolveSelection({
           selectedStream: selectedStream || null,
@@ -350,6 +353,18 @@ export function createPlayerScreenMethods23() {
           finish(selected);
         }
         return selected;
+      };
+      // A great source need not wait for slower add-ons: they get a moment longer, then it plays.
+      const great = () =>
+        this.selectNextEpisodeStreamByAutoPlayPolicy(latestStreams, settings, { ...selectionOptions, greatOnly: true });
+      const startOnGreat = async () => {
+        if (greatTimer || autoPlayMode !== "QUALITY_RANK" || timeoutSeconds === 2147483647) return;
+        if (!(await great()) || settled || greatTimer) return;
+        greatTimer = setTimeout(async () => {
+          greatTimer = null;
+          const selected = await great();
+          if (selected) finish(selected);
+        }, GREAT_GRACE_MS);
       };
       const onChunk = (streams) => {
         latestStreams = Array.isArray(streams) ? streams : latestStreams;
@@ -371,7 +386,9 @@ export function createPlayerScreenMethods23() {
                 selectionOptions
               )
             );
+            return;
           }
+          await startOnGreat();
         })();
       };
 

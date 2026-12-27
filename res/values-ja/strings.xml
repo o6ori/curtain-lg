@@ -3999,4 +3999,5 @@
     <string name="stream_list_sort_addons_desc">アドオンが並べた順</string>
     <string name="stream_list_sort_resolution_desc">解像度が高い順、次にファイルが大きい順</string>
     <string name="stream_list_sort_quickest_desc">すぐ再生できるものと小さいファイルを優先</string>
+    <string name="playback_speculative_stream_search">再生前にソースを検索</string>
 </resources>

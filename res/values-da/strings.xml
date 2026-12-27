@@ -3787,4 +3787,5 @@
     <string name="stream_list_sort_addons_desc">Som dine addons lister dem</string>
     <string name="stream_list_sort_resolution_desc">Højeste opløsning først, derefter største fil</string>
     <string name="stream_list_sort_quickest_desc">Klar-til-afspilning og mindre filer først</string>
+    <string name="playback_speculative_stream_search">Søg kilder før Afspil</string>
 </resources>

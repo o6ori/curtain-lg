@@ -54,7 +54,7 @@ private fun reasons(list: List<Reason>): Array<dynamic> = list.map { reason ->
 }.toTypedArray()
 
 /**
- * Orders [streams] and picks one, by place in the list: { style, shown: [{ at, tier, reasons, also }], hidden, nothingMatched, pick }.
+ * Orders [streams] and picks one, by place in the list: { style, shown: [{ at, tier, reasons, also }], hidden, nothingMatched, pick, great }.
  * On the Fire TV the source list and the player ask the same rules the same way.
  */
 internal fun sourcesOut(streams: List<Stream>, title: TitleIn, ask: AskIn, player: PlayerSettings, base: StreamRules): dynamic {
@@ -86,5 +86,7 @@ internal fun sourcesOut(streams: List<Stream>, title: TitleIn, ask: AskIn, playe
     )
     out.pick = pick?.let { place[it.stream] }
     out.why = pick?.let { reasons(it.reasons) }
+    // So good that Play need not wait for the add-ons still searching; for a list, about its first source.
+    out.great = (pick?.stream ?: list.shown.firstOrNull()?.stream)?.let { StreamChoice.isGreat(list, it, rules, title.language) } ?: false
     return out
 }

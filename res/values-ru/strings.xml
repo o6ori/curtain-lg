@@ -3840,4 +3840,5 @@
     <string name="stream_list_sort_addons_desc">Как их перечисляют аддоны</string>
     <string name="stream_list_sort_resolution_desc">Сначала высшее разрешение, затем самый большой файл</string>
     <string name="stream_list_sort_quickest_desc">Сначала готовые к воспроизведению и файлы поменьше</string>
+    <string name="playback_speculative_stream_search">Искать источники до нажатия «Смотреть»</string>
 </resources>

@@ -1,5 +1,7 @@
 const DEFAULT_COMPLETED_TTL_MS = 15 * 60 * 1000;
 const DEFAULT_MAX_ENTRIES = 12;
+// How long an unfinished search nobody listens to any more is kept, for a page that opens and asks for the same one.
+const UNUSED_KEPT_MS = 1500;
 const EMPTY_RESULT = Object.freeze({ status: "success", data: [] });
 
 function normalizeKey(key = {}) {
@@ -84,7 +86,7 @@ export class StreamSearchSessionCache {
 
   observe(
     key,
-    { forceRefresh = false, signal = null, onAddon = null, onChunk = null, producer } = {}
+    { forceRefresh = false, signal = null, onAddon = null, onChunk = null, dropUnused = false, producer } = {}
   ) {
     if (signal?.aborted) {
       return Promise.resolve(EMPTY_RESULT);
@@ -115,6 +117,7 @@ export class StreamSearchSessionCache {
     const abortSubscriber = () => {
       removeSubscriber();
       resolveAborted?.(EMPTY_RESULT);
+      if (dropUnused) setTimeout(() => this.dropUnused(selected), UNUSED_KEPT_MS);
     };
     signal?.addEventListener?.("abort", abortSubscriber, { once: true });
 
@@ -199,7 +202,7 @@ export class StreamSearchSessionCache {
     if (session.invalidated || !chunk || chunk.status !== "success") return;
     const data = Array.isArray(chunk.data) ? chunk.data : [];
     if (!data.length) return;
-    const replayable = { ...chunk, data: [...data] };
+    const replayable = { ...chunk, data: [...data], at: this.now() };
     session.chunks.push(replayable);
     if (session.chunks.length > 512) session.chunks.shift();
     session.subscribers.forEach((subscriber) =>
@@ -233,7 +236,7 @@ export class StreamSearchSessionCache {
     if (hasSuccessfulData(result)) {
       safeNotify(
         subscriber.onChunk,
-        { ...result, data: [...result.data] },
+        { ...result, data: [...result.data], at: session.completedAt },
         "Stream chunk callback failed"
       );
     }
@@ -256,6 +259,14 @@ export class StreamSearchSessionCache {
     if (this.sessions.get(id) === session) {
       this.sessions.delete(id);
     }
+  }
+
+  /** Ends a search that is still running although nobody waits for it. */
+  dropUnused(session) {
+    if (session.settled || session.subscribers.size) return;
+    const id = keyString(session.key);
+    if (this.sessions.get(id) === session) this.sessions.delete(id);
+    this.invalidate(session);
   }
 
   invalidate(session) {

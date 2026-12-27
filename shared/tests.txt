@@ -42,6 +42,7 @@ core/streamrules/FormatsHelpersTest.kt
 core/streamrules/MoreLanguagesTest.kt
 core/streamrules/PinnedSourceTest.kt
 core/streamrules/StreamChoiceCustomTest.kt
+core/streamrules/StreamChoiceGreatTest.kt
 core/streamrules/StreamChoiceQualityChecksTest.kt
 core/streamrules/StreamChoiceSeaDexTest.kt
 core/streamrules/StreamChoiceStyledTest.kt

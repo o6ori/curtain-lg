@@ -3872,4 +3872,5 @@
     <string name="stream_list_sort_addons_desc">Taip, kaip juos pateikia jūsų priedai</string>
     <string name="stream_list_sort_resolution_desc">Pirmiausia didžiausia skiriamoji geba, tada didžiausias failas</string>
     <string name="stream_list_sort_quickest_desc">Pirmiausia paruošti atkurti ir mažesni failai</string>
+    <string name="playback_speculative_stream_search">Ieškoti šaltinių prieš paleidžiant</string>
 </resources>

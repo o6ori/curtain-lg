@@ -4284,4 +4284,5 @@
     <string name="stream_list_sort_addons_desc">Eklentilerinizin listelediği gibi</string>
     <string name="stream_list_sort_resolution_desc">Önce en yüksek çözünürlük, sonra en büyük dosya</string>
     <string name="stream_list_sort_quickest_desc">Önce oynatmaya hazır ve daha küçük dosyalar</string>
+    <string name="playback_speculative_stream_search">Oynat\'tan önce kaynak ara</string>
 </resources>

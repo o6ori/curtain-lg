@@ -4556,4 +4556,5 @@
     <string name="stream_list_sort_addons_desc">Come li elencano i tuoi addon</string>
     <string name="stream_list_sort_resolution_desc">Prima la risoluzione più alta, poi il file più grande</string>
     <string name="stream_list_sort_quickest_desc">Prima i file pronti da riprodurre e più piccoli</string>
+    <string name="playback_speculative_stream_search">Cerca le sorgenti prima di Riproduci</string>
 </resources>

@@ -175,8 +175,7 @@ export function createMetaDetailsScreenMethods13() {
           openDetailShuffle(this);
           return;
         }
-        const targetEpisode =
-          this.nextEpisodeToWatch || this.episodes?.find((entry) => entry.season === this.selectedSeason) || this.episodes?.[0] || null;
+        const targetEpisode = this.episodeOfPlay();
         if (targetEpisode?.id) {
           await this.openEpisodeStreamChooser(targetEpisode.id, { startOver, manualSelection });
         }

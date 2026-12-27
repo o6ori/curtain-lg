@@ -3790,4 +3790,5 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="stream_list_sort_addons_desc">Slik tilleggene dine lister dem</string>
     <string name="stream_list_sort_resolution_desc">Høyeste oppløsning først, deretter største fil</string>
     <string name="stream_list_sort_quickest_desc">Klare og mindre filer først</string>
+    <string name="playback_speculative_stream_search">Søk etter kilder før Spill av</string>
 </resources>

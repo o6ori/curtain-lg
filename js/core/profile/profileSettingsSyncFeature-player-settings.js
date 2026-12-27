@@ -67,6 +67,7 @@ export const player_settings = {
       stream_auto_play_next_episode_enabled: Boolean(settings.autoplayNextEpisode),
       stream_auto_play_prefer_bingegroup_next_episode: Boolean(settings.streamAutoPlayPreferBingeGroupForNextEpisode),
       stream_auto_play_reuse_binge_group: Boolean(settings.streamAutoPlayReuseBingeGroup),
+      speculative_stream_search_enabled: settings.searchBeforePlay !== false,
       stream_reuse_last_link_enabled: Boolean(settings.streamReuseLastLinkEnabled),
       stream_reuse_last_link_cache_hours: Math.min(
         168,
@@ -374,6 +375,9 @@ export const player_settings = {
     }
     if (booleanOrNull(raw.stream_auto_play_reuse_binge_group) != null) {
       partial.streamAutoPlayReuseBingeGroup = Boolean(raw.stream_auto_play_reuse_binge_group);
+    }
+    if (booleanOrNull(raw.speculative_stream_search_enabled) != null) {
+      partial.searchBeforePlay = Boolean(raw.speculative_stream_search_enabled);
     }
     if (booleanOrNull(raw.stream_reuse_last_link_enabled) != null) {
       partial.streamReuseLastLinkEnabled = Boolean(raw.stream_reuse_last_link_enabled);

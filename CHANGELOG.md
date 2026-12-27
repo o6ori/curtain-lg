@@ -2,6 +2,11 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.3.3
+
+- Play starts sooner. The app already looks for sources while the page of a title is open. You can turn that off in Settings, Playback ("Search sources before Play").
+- Play no longer waits for slow add-ons once it has a source as good as your quality choice asks for. That also goes for the next episode.
+
 ## 0.3.2
 
 - In the profile editor, the keyboard for the name opens only when you press OK, so Up and Down always work.

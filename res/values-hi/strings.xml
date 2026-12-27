@@ -3782,4 +3782,5 @@
     <string name="stream_list_sort_addons_desc">जैसे आपके ऐडऑन उन्हें सूचीबद्ध करते हैं</string>
     <string name="stream_list_sort_resolution_desc">सबसे ऊँचा रिज़ॉल्यूशन पहले, फिर सबसे बड़ी फ़ाइल</string>
     <string name="stream_list_sort_quickest_desc">चलने के लिए तैयार और छोटी फ़ाइलें पहले</string>
+    <string name="playback_speculative_stream_search">प्ले से पहले सोर्स खोजें</string>
 </resources>

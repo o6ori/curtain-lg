@@ -4402,4 +4402,5 @@
     <string name="stream_list_sort_addons_desc">Ahogy a kiegészítőid listázzák</string>
     <string name="stream_list_sort_resolution_desc">Először a legnagyobb felbontás, utána a legnagyobb fájl</string>
     <string name="stream_list_sort_quickest_desc">Először a lejátszásra kész és kisebb fájlok</string>
+    <string name="playback_speculative_stream_search">Források keresése Lejátszás előtt</string>
 </resources>

@@ -3879,4 +3879,5 @@
     <string name="stream_list_sort_addons_desc">Seperti yang dicantumkan addon Anda</string>
     <string name="stream_list_sort_resolution_desc">Resolusi tertinggi lebih dulu, lalu file terbesar</string>
     <string name="stream_list_sort_quickest_desc">Yang siap putar dan file lebih kecil lebih dulu</string>
+    <string name="playback_speculative_stream_search">Cari sumber sebelum Putar</string>
 </resources>

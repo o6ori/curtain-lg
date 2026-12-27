@@ -1,5 +1,5 @@
 import { FIRST_FILTER } from "./streamGroups.js";
-import { titleOfScreen } from "../../../core/streams/streamRanker.js";
+import { GREAT_GRACE_MS, lastListStartsGreat, titleOfScreen } from "../../../core/streams/streamRanker.js";
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { BuiltInUsenetService } from "../../../core/usenet/builtInUsenetService.js";
@@ -240,7 +240,8 @@ export function createStreamScreenMethods05() {
         return;
       }
       const waitingForSelectionWindow = !allLoaded && !this.autoPlaySelectionReady;
-      if (waitingForSelectionWindow && !preferredBingeGroup) return;
+      const greatOnly = waitingForSelectionWindow && !preferredBingeGroup;
+      if (greatOnly && !this.greatSourceMayPlay(autoPlayMode)) return;
       const installedAddonNames = new Set(
         (addonRepository.getCachedInstalledAddons() || [])
           .map((addon) => String(addon?.displayName || addon?.name || "").trim())
@@ -260,7 +261,8 @@ export function createStreamScreenMethods05() {
           preferredFilename: expectedEpisodeFilename(savedPreference?.filename, this.params?.season, this.params?.episode ?? 0),
           preferredInfoHash: savedPreference?.infoHash,
           preferBingeGroupInSelection: Boolean(preferredBingeGroup),
-          bingeGroupOnly: Boolean(preferredBingeGroup && waitingForSelectionWindow)
+          bingeGroupOnly: Boolean(preferredBingeGroup && waitingForSelectionWindow),
+          greatOnly
         }
       );
       if (!selected?.id) {
@@ -286,7 +288,28 @@ export function createStreamScreenMethods05() {
       this.cancelAutoPlaySelectionWait();
       void this.playStream(selected.id, { autoSelected: true });
     },
+    /** A great source need not wait for slower add-ons: they get a moment longer, then it plays. */
+    greatSourceMayPlay(autoPlayMode) {
+      if (autoPlayMode !== "QUALITY_RANK" || this.autoPlayTimeoutUnlimited || this.getPartySharedEntry()) return false;
+      if (this.greatGraceOver) return true;
+      if (!this.greatSourceTimer) {
+        this.getFilteredStreams();
+        if (lastListStartsGreat()) {
+          // It may have been there for a while, from the search the title's page started.
+          const waited = Math.max(0, Date.now() - (this.lastSourcesAt || Date.now()));
+          this.greatSourceTimer = setTimeout(() => {
+            this.greatSourceTimer = null;
+            this.greatGraceOver = true;
+            this.maybeAutoPlayStream();
+          }, Math.max(0, GREAT_GRACE_MS - waited));
+        }
+      }
+      return false;
+    },
     cancelAutoPlaySelectionWait() {
+      clearTimeout(this.greatSourceTimer);
+      this.greatSourceTimer = null;
+      this.greatGraceOver = false;
       if (this.autoPlaySelectionWaitTimer) {
         clearTimeout(this.autoPlaySelectionWaitTimer);
         this.autoPlaySelectionWaitTimer = null;

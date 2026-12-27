@@ -3791,4 +3791,5 @@
     <string name="stream_list_sort_addons_desc">Tak, jak je doplňky uvádějí</string>
     <string name="stream_list_sort_resolution_desc">Nejdřív nejvyšší rozlišení, pak největší soubor</string>
     <string name="stream_list_sort_quickest_desc">Nejdřív připravené k přehrání a menší soubory</string>
+    <string name="playback_speculative_stream_search">Hledat zdroje před Přehrát</string>
 </resources>

@@ -3782,4 +3782,5 @@
     <string name="stream_list_sort_addons_desc">So, wie Ihre Add-ons sie auflisten</string>
     <string name="stream_list_sort_resolution_desc">Höchste Auflösung zuerst, dann die größte Datei</string>
     <string name="stream_list_sort_quickest_desc">Abspielbereite und kleinere Dateien zuerst</string>
+    <string name="playback_speculative_stream_search">Quellen vor dem Abspielen suchen</string>
 </resources>

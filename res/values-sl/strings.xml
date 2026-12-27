@@ -4403,4 +4403,5 @@
     <string name="stream_list_sort_addons_desc">Kot jih navajajo dodatki</string>
     <string name="stream_list_sort_resolution_desc">Najprej najvišja ločljivost, nato največja datoteka</string>
     <string name="stream_list_sort_quickest_desc">Najprej pripravljeni za predvajanje in manjše datoteke</string>
+    <string name="playback_speculative_stream_search">Išči vire pred predvajanjem</string>
 </resources>

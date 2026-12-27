@@ -95,6 +95,11 @@ export function registerPlaybackActionsPart01(model) {
       streamAutoPlayReuseBingeGroup: !PlayerSettingsStore.get().streamAutoPlayReuseBingeGroup
     });
   });
+  this.actionMap.set("playback:searchBeforePlay", () => {
+    PlayerSettingsStore.set({
+      searchBeforePlay: PlayerSettingsStore.get().searchBeforePlay === false
+    });
+  });
   this.actionMap.set("playback:reuseLastLink", () => {
     PlayerSettingsStore.set({
       streamReuseLastLinkEnabled: !PlayerSettingsStore.get().streamReuseLastLinkEnabled

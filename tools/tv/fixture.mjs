@@ -77,6 +77,15 @@ export function fixture(url, req, res) {
       )
     });
   let q;
+  // An addon with sources only, that takes its time: after<ms>/<what it has>/manifest.json
+  if ((q = p.match(/^after(\d+)\/([^/]+)\/(manifest\.json|stream\/.*)$/))) {
+    const [, ms, about, what] = q;
+    if (what === "manifest.json")
+      return json({ id: `test.after${ms}`, version: "1.0.0", name: `After ${ms}`, description: about, types: ["movie", "series"], idPrefixes: ["tt9"], resources: ["stream"], catalogs: [] });
+    const filename = `Test.Film.2020.${about.replace(/ /g, ".")}-FLUX.mkv`;
+    setTimeout(() => json({ streams: [{ name: `After ${ms}`, title: filename, url: `${base}/film.mp4?after${ms}`, behaviorHints: { videoSize: 16e9, filename } }] }), Number(ms));
+    return true;
+  }
   if ((q = p.match(/^catalog\/(\w+)\/\w+-(\d+)(?:\/(.*))?\.json$/))) {
     const skip = Number((q[3] || "").match(/skip=(\d+)/)?.[1] || 0);
     const s = (q[3] || "").match(/search=([^&]+)/)?.[1]?.toLowerCase();

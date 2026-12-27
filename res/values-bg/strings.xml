@@ -3868,4 +3868,5 @@
     <string name="stream_list_sort_addons_desc">Както ги подреждат добавките</string>
     <string name="stream_list_sort_resolution_desc">Първо най-високата резолюция, после най-големият файл</string>
     <string name="stream_list_sort_quickest_desc">Първо готовите за пускане и по-малките файлове</string>
+    <string name="playback_speculative_stream_search">Търси източници преди Пусни</string>
 </resources>

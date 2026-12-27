@@ -3,7 +3,7 @@
  * waiting, so this answers null for as long as the shared code isn't running, and they keep to add-on order.
  */
 let ask = null;
-let last = { from: new Set(), title: "", ordered: [] };
+let last = { from: new Set(), title: "", ordered: [], great: false };
 // Why a source stands where it does, for as long as the source is there.
 const said = new WeakMap();
 
@@ -12,7 +12,7 @@ const whole = (value) => (value == null || value === "" || !Number.isFinite(Numb
 /** Given by the shared code when it runs, and called again when a setting changed what it would answer. */
 export function useStreamRules(sources) {
   ask = sources;
-  last = { from: new Set(), title: "", ordered: [] };
+  last = { from: new Set(), title: "", ordered: [], great: false };
 }
 
 /** What the rules want to know about the title, from a screen's parameters. */
@@ -63,16 +63,26 @@ export function rankStreams(streams, title, sort = null) {
   answer.shown.forEach((one) => one.also.forEach((at) => places.add(at)));
   answer.hidden.forEach((one) => places.add(one.at));
   streams.forEach((_, at) => places.add(at));
-  last = { from: new Set(streams), title: key, ordered: [...places].map((at) => streams[at]) };
+  last = { from: new Set(streams), title: key, ordered: [...places].map((at) => streams[at]), great: answer.great === true };
   return last.ordered.slice();
 }
 
 /** What the rules said about a source of the last list: { tier, reasons, alsoOn }. Null when they were not asked. */
 export const wordAbout = (stream) => (stream && ask && said.get(stream)) || null;
 
-/** The source to play by itself: undefined without rules, null when none of [streams] should. */
-export function pickStream(streams, title, question) {
+/** How long Play still listens for other add-ons once it has a great source. The Fire TV waits as long. */
+export const GREAT_GRACE_MS = 500;
+
+/** True when the first source of the list that was last put in order is a great one, so asking for the pick is worth it. */
+export const lastListStartsGreat = () => Boolean(ask && last.great);
+
+/**
+ * The source to play by itself: undefined without rules, null when none of [streams] should. With [greatOnly] only one so
+ * good that the add-ons still searching could hardly bring a better one.
+ */
+export function pickStream(streams, title, question, { greatOnly = false } = {}) {
   const answer = rules(streams, title, question);
   if (!answer) return undefined;
+  if (greatOnly && !answer.great) return null;
   return answer.pick == null ? null : streams[answer.pick];
 }

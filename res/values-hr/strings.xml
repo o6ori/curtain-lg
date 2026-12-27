@@ -4293,4 +4293,5 @@
     <string name="stream_list_sort_addons_desc">Kako ih navode dodaci</string>
     <string name="stream_list_sort_resolution_desc">Prvo najviša rezolucija, pa najveća datoteka</string>
     <string name="stream_list_sort_quickest_desc">Prvo spremno za reprodukciju i manje datoteke</string>
+    <string name="playback_speculative_stream_search">Traži izvore prije reprodukcije</string>
 </resources>

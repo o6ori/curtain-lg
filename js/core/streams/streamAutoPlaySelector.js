@@ -317,13 +317,19 @@ export function selectAutoPlayStream(streams, options = {}) {
     return null;
   }
 
+  // Before the wait is over only a great source may play, and only the rules can say that one is.
+  if (options.greatOnly && mode !== STREAM_AUTO_PLAY_MODE.QUALITY_RANK) {
+    return null;
+  }
+
   if (mode === STREAM_AUTO_PLAY_MODE.QUALITY_RANK) {
     const playable = candidates.filter((stream) => isPlayableStream(stream));
     const best = pickStream(playable, options.title || {}, {
       purpose: options.purpose || "AUTO_PLAY",
       installed: [...installedAddonNames],
       bingeGroup: preferredBingeGroup || null
-    });
+    }, { greatOnly: options.greatOnly === true });
+    if (options.greatOnly) return best || null;
     // Until the rules run, the list is in add-on order and its first source is the best guess.
     return best === undefined ? playable[0] || null : best;
   }

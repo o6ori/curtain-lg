@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pickStream, rankStreams, titleOfScreen, useStreamRules } from "./streamRanker.js";
+import { lastListStartsGreat, pickStream, rankStreams, titleOfScreen, useStreamRules } from "./streamRanker.js";
 import { selectAutoPlayStream } from "./streamAutoPlaySelector.js";
 import { orderStreamsByAddonOrder } from "./streamOrdering.js";
 
@@ -53,4 +53,18 @@ test("a title is described from the screen, or from the next episode", () => {
   const params = { itemId: "tt1", itemType: "series", season: "1", episode: 2, videoId: "tt1:1:2", genres: ["Drama"] };
   assert.deepEqual(titleOfScreen(params), { type: "series", contentId: "tt1", videoId: "tt1:1:2", season: 1, episode: 2, genres: ["Drama"], language: null, minutes: null });
   assert.equal(titleOfScreen(params, { season: 1, episode: 3, videoId: "tt1:1:3" }).videoId, "tt1:1:3");
+});
+
+test("before the wait is over only a source the rules call great plays, and only in best quality", () => {
+  useStreamRules(() => ({ ...answer, great: true }));
+  rankStreams(streams, { type: "movie" });
+  assert.equal(lastListStartsGreat(), true);
+  assert.equal(selectAutoPlayStream(streams, { mode: "QUALITY_RANK", greatOnly: true }).name, "c");
+  assert.equal(selectAutoPlayStream(streams, { mode: "FIRST_STREAM", greatOnly: true }), null);
+  useStreamRules(() => ({ ...answer, great: false }));
+  rankStreams(streams, { type: "movie" });
+  assert.equal(lastListStartsGreat(), false);
+  assert.equal(selectAutoPlayStream(streams, { mode: "QUALITY_RANK", greatOnly: true }), null);
+  useStreamRules(null);
+  assert.equal(selectAutoPlayStream(streams, { mode: "QUALITY_RANK", greatOnly: true }), null);
 });

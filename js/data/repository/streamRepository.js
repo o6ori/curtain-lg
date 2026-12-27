@@ -214,6 +214,7 @@ class StreamRepository {
       signal: options?.signal || null,
       onAddon: options?.onAddon,
       onChunk: options?.onChunk,
+      dropUnused: options?.dropUnused === true,
       producer: ({ signal, emitAddon, emitChunk, emitResult }) =>
         this.fetchStreamsFromAllSources(
           type,
@@ -228,6 +229,18 @@ class StreamRepository {
           installedAddons
         )
     });
+  }
+
+  /**
+   * Searches before Play, for a title whose page is open: the stream page then finds the answers, or joins the search.
+   * What it returns ends the search again, unless the stream page has taken it over.
+   */
+  searchAhead(type, videoId, options = {}) {
+    const leaving = new AbortController();
+    this.getStreamsFromAllAddons(type, videoId, { ...options, signal: leaving.signal, dropUnused: true }).catch((error) => {
+      console.warn("Search before Play failed", error);
+    });
+    return () => leaving.abort();
   }
 
   async fetchStreamsFromAllSources(type, videoId, options = {}, sourceAddons = null) {

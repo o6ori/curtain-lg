@@ -4550,4 +4550,5 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="stream_list_sort_addons_desc">Como las listan tus complementos</string>
     <string name="stream_list_sort_resolution_desc">Primero la resolución más alta, luego el archivo más grande</string>
     <string name="stream_list_sort_quickest_desc">Primero las listas para reproducir y las más pequeñas</string>
+    <string name="playback_speculative_stream_search">Buscar fuentes antes de Reproducir</string>
 </resources>

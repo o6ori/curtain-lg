@@ -4407,4 +4407,5 @@
     <string name="stream_list_sort_addons_desc">Như các tiện ích của bạn liệt kê</string>
     <string name="stream_list_sort_resolution_desc">Độ phân giải cao nhất trước, rồi tệp lớn nhất</string>
     <string name="stream_list_sort_quickest_desc">Sẵn sàng phát và tệp nhỏ hơn trước</string>
+    <string name="playback_speculative_stream_search">Tìm nguồn trước khi nhấn Phát</string>
 </resources>

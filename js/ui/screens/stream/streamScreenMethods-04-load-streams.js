@@ -246,6 +246,7 @@ export function createStreamScreenMethods04() {
             return;
           }
           const groups = Array.isArray(chunkResult.data) ? chunkResult.data : [];
+          this.lastSourcesAt = chunkResult.at;
           queueChunkGroups(groups);
         }
       };

@@ -4417,4 +4417,5 @@
     <string name="stream_list_sort_addons_desc">Tak, jak podają je dodatki</string>
     <string name="stream_list_sort_resolution_desc">Najpierw najwyższa rozdzielczość, potem największy plik</string>
     <string name="stream_list_sort_quickest_desc">Najpierw gotowe do odtwarzania i mniejsze pliki</string>
+    <string name="playback_speculative_stream_search">Szukaj źródeł przed Odtwórz</string>
 </resources>

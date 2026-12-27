@@ -39,7 +39,7 @@ export const KEY = {
   pause: 19
 };
 
-export async function openTv(engine, outDir, { dist = path.join(root, "dist"), init = "", outside = null, account = false } = {}) {
+export async function openTv(engine, outDir, { dist = process.env.DIST || path.join(root, "dist"), init = "", outside = null, account = false } = {}) {
   fs.mkdirSync(outDir, { recursive: true });
   const requests = [];
   const server = http.createServer((req, res) => {

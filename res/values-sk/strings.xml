@@ -4415,4 +4415,5 @@
     <string name="stream_list_sort_addons_desc">Tak, ako ich doplnky uvádzajú</string>
     <string name="stream_list_sort_resolution_desc">Najprv najvyššie rozlíšenie, potom najväčší súbor</string>
     <string name="stream_list_sort_quickest_desc">Najprv pripravené na prehratie a menšie súbory</string>
+    <string name="playback_speculative_stream_search">Hľadať zdroje pred Prehrať</string>
 </resources>

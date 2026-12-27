@@ -4405,4 +4405,5 @@
     <string name="stream_list_sort_addons_desc">Zoals je add-ons ze opsommen</string>
     <string name="stream_list_sort_resolution_desc">Hoogste resolutie eerst, dan het grootste bestand</string>
     <string name="stream_list_sort_quickest_desc">Afspeelklare en kleinere bestanden eerst</string>
+    <string name="playback_speculative_stream_search">Bronnen zoeken voor het afspelen</string>
 </resources>

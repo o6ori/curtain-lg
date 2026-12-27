@@ -4844,4 +4844,6 @@
     <string name="profile_photo_zoom">Zoom</string>
     <string name="profile_photo_unreadable">This file can\'t be used as a picture. Try another one.</string>
     <string name="profile_photo_sent">The TV has it. Press Save on the TV to keep it.</string>
+    <string name="playback_speculative_stream_search">Search sources before Play</string>
+    <string name="playback_search_before_play_sub">Look for sources while the page of a title is open, so that Play starts sooner. Some add-ons fetch files when they are searched; turn this off if yours does.</string>
 </resources>

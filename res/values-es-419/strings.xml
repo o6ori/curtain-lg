@@ -4407,4 +4407,5 @@
     <string name="stream_list_sort_addons_desc">Tal como los listan tus addons</string>
     <string name="stream_list_sort_resolution_desc">Primero la resolución más alta, luego el archivo más grande</string>
     <string name="stream_list_sort_quickest_desc">Primero los listos para reproducir y los más pequeños</string>
+    <string name="playback_speculative_stream_search">Buscar fuentes antes de Reproducir</string>
 </resources>

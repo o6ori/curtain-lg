@@ -135,6 +135,7 @@ export function createMetaDetailsScreenMethods02() {
               return;
             }
             this.updateRenderedDetailSections(this.meta, this.pendingFocusRestore || null);
+            this.searchAheadOfPlay?.();
           })
           .catch((error) => {
             console.warn("Detail playback state refresh failed", error);

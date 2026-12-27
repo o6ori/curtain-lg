@@ -4407,4 +4407,5 @@
     <string name="stream_list_sort_addons_desc">كما تسردها إضافاتك</string>
     <string name="stream_list_sort_resolution_desc">الأعلى دقة أولًا، ثم الأكبر حجمًا</string>
     <string name="stream_list_sort_quickest_desc">الجاهز للتشغيل والملفات الأصغر أولًا</string>
+    <string name="playback_speculative_stream_search">البحث عن المصادر قبل التشغيل</string>
 </resources>

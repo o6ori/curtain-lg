@@ -108,6 +108,8 @@ const DEFAULTS = {
   streamReuseLastLinkEnabled: false,
   streamReuseLastLinkCacheHours: 24,
   streamAutoPlayTimeoutSeconds: 3,
+  // Fire TV "Search sources before Play": a title's page already looks for them.
+  searchBeforePlay: true,
   // Android "Fallback to next matching source on failure" (synced like Android).
   streamAutoPlayNextEpisodeFallbackEnabled: true,
   preloadNextEpisodeSources: false,
@@ -401,6 +403,7 @@ export function normalizePlayerSettings(settings = {}) {
     streamAutoPlayReuseBingeGroup: Boolean(
       persistentSettings.streamAutoPlayReuseBingeGroup ?? DEFAULTS.streamAutoPlayReuseBingeGroup
     ),
+    searchBeforePlay: Boolean(persistentSettings.searchBeforePlay ?? DEFAULTS.searchBeforePlay),
     streamReuseLastLinkEnabled: Boolean(
       persistentSettings.streamReuseLastLinkEnabled ?? DEFAULTS.streamReuseLastLinkEnabled
     ),

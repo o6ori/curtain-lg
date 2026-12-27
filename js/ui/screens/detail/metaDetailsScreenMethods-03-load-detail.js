@@ -245,6 +245,7 @@ export function createMetaDetailsScreenMethods03() {
       const startRequestedPlayback = () => {
         this.maybeAutoOpenContinueWatchingStream();
         this.maybePlayOnLoad(token);
+        this.searchAheadOfPlay?.();
       };
       if (trackingReady) {
         startRequestedPlayback();
@@ -314,6 +315,7 @@ export function createMetaDetailsScreenMethods03() {
           if (!this.isBackNavigation)
             this.selectedSeason = this.resolveInitialSelectedSeason(latestProgress, currentProgressItemsForDetail);
           this.nextEpisodeToWatch = this.computeNextEpisodeToWatch(latestProgress);
+          this.searchAheadOfPlay?.();
         }
         if (!this.isTrailerPlaying && !this.trailerHandoff && this.trailerSource?.kind !== "video") {
           this.trailerSource = resolveTrailerSource(this.meta);

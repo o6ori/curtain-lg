@@ -4292,4 +4292,5 @@
     <string name="stream_list_sort_addons_desc">Som dina tillägg listar dem</string>
     <string name="stream_list_sort_resolution_desc">Högsta upplösning först, sedan största filen</string>
     <string name="stream_list_sort_quickest_desc">Färdiga och mindre filer först</string>
+    <string name="playback_speculative_stream_search">Sök källor före Spela</string>
 </resources>

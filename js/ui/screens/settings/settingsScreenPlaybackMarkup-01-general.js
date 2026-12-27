@@ -93,6 +93,12 @@ export function renderPlaybackGroups(model) {
               )
             })}
             ${this.renderToggleRow({
+              focusKey: "playback:searchBeforePlay",
+              title: t("playback_speculative_stream_search"),
+              subtitle: t("playback_search_before_play_sub"),
+              checked: player.searchBeforePlay !== false
+            })}
+            ${this.renderToggleRow({
               focusKey: "playback:preloadNextEpisode",
               title: t("autoplay_preload_next_episode"),
               subtitle: t("autoplay_preload_next_episode_sub"),

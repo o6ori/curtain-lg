@@ -4409,4 +4409,5 @@
     <string name="stream_list_sort_addons_desc">Όπως τις παραθέτουν τα πρόσθετά σας</string>
     <string name="stream_list_sort_resolution_desc">Πρώτα η υψηλότερη ανάλυση, μετά το μεγαλύτερο αρχείο</string>
     <string name="stream_list_sort_quickest_desc">Πρώτα τα έτοιμα για αναπαραγωγή και τα μικρότερα αρχεία</string>
+    <string name="playback_speculative_stream_search">Αναζήτηση πηγών πριν την Αναπαραγωγή</string>
 </resources>
