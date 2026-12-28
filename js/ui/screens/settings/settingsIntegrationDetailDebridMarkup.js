@@ -92,7 +92,7 @@ export function renderDebridIntegrationMarkup(model, state) {
                           `Connect your ${provider.displayName} account.`
                         ),
                   value: maskValue(
-                    provider.authMethod === DEBRID_AUTH_METHODS.DEVICE_CODE ? "" : DebridProviders.apiKeyFor(model.debrid, provider.id),
+                    provider.authMethod !== DEBRID_AUTH_METHODS.API_KEY ? "" : DebridProviders.apiKeyFor(model.debrid, provider.id),
                     DebridProviders.apiKeyFor(model.debrid, provider.id)
                       ? t("debrid_connected", {}, "Connected")
                       : t("settings.integration.debrid.notSet", {}, "Not set")

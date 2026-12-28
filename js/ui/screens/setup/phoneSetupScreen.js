@@ -16,7 +16,7 @@ export const PhoneSetupScreen = {
   mount(params) {
     this.forgottenPinOf = params?.forgottenPinOf || null;
     this.tracker = params?.tracker || null;
-    this.sections = this.forgottenPinOf ? ["pin"] : params?.addonsOnly ? ["addons"] : this.tracker ? [this.tracker] : SECTIONS;
+    this.sections = this.forgottenPinOf ? ["pin"] : params?.addonsOnly ? ["addons"] : params?.aiOnly ? ["ai"] : this.tracker ? [this.tracker] : SECTIONS;
     this.container = document.getElementById("phoneSetup");
     this.container.style.display = "block";
     this.page = new SetupPage();

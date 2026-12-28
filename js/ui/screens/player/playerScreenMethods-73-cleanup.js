@@ -18,6 +18,7 @@ export function createPlayerScreenMethods73() {
       this.stopWatchingLiveLinks?.();
       this.stopTrackingBeforeTeardown();
       this.unbindParty();
+      this.unbindSleepTimer?.();
       this.stopTellingOtherGame?.();
       try {
         this.cancelSourceLoad();

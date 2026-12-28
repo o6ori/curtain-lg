@@ -29,6 +29,8 @@ object Texts {
         return all[locale.toLanguageTag()]?.get(name) ?: all[locale.language]?.get(name) ?: all["en"]?.get(name) ?: name
     }
 
+    fun say(id: Int, vararg given: Any?): String = jvm.printf(of(id), given)
+
     /** A text that goes by a number; [name] is the one of the Android app's plurals. */
     fun counted(name: String, count: Int): String {
         val locale = Locale.getDefault()

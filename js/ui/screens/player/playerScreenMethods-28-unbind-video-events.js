@@ -104,6 +104,15 @@ export function createPlayerScreenMethods28() {
         });
       }
 
+      if (this.toggleSleepPanel) {
+        base.push({
+          action: "sleepTimer",
+          icon: "assets/icons/ic_player_sleep.svg",
+          useMask: true,
+          title: t("sleep_timer_title", {}, "Sleep timer")
+        });
+      }
+
       // Speed, picture shape and stream details may confuse a casual user: the switch is in Settings, Playback.
       if (PlayerSettingsStore.get().morePlayerButtonsEnabled) {
         base.push({
@@ -330,7 +339,7 @@ export function createPlayerScreenMethods28() {
         this.chaptersPanelVisible ||
         this.episodePanelVisible ||
         this.speedDialogVisible ||
-        Boolean(this.partyPanelVisible)
+        Boolean(this.partyPanelVisible || this.sleepPanelVisible)
       );
     },
     syncPlayerOverlayLayoutState() {

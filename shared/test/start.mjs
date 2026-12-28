@@ -33,7 +33,7 @@ export function start({ saved = {}, answers = () => null, ...options } = {}) {
     ask: async (verb, url, headers, kind, content) => {
       asked.push({ verb, url, headers, content });
       const own = await answers({ verb, url, headers, kind, content });
-      if (own) return { status: own.status || 200, headers: own.headers || { "Content-Type": "application/json" }, text: typeof own.body === "string" ? own.body : JSON.stringify(own.body) };
+      if (own) return { status: own.status || 200, url: own.url, headers: own.headers || { "Content-Type": "application/json" }, text: typeof own.body === "string" ? own.body : JSON.stringify(own.body) };
       const found = url.startsWith("https://api.themoviedb.org/") ? tmdb(url) : url.startsWith("https://starter.example/") ? starter(url) : null;
       return found ? { status: 200, headers: {}, text: JSON.stringify(found) } : { status: 404, headers: {}, text: "{}" };
     },

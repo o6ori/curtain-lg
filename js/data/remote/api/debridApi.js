@@ -1,3 +1,4 @@
+import { sharedAsk } from "../../../core/shared/sharedAsk.js";
 import { withRequestTimeout } from "../../../core/network/requestTimeout.js";
 import { fetchViaWebOsDebridAuthProxy } from "../../../platform/webos/webosSupabaseProxy.js";
 
@@ -5,6 +6,7 @@ const TORBOX_BASE_URL = "https://api.torbox.app/";
 const PREMIUMIZE_BASE_URL = "https://www.premiumize.me/";
 const REAL_DEBRID_BASE_URL = "https://api.real-debrid.com/rest/1.0/";
 const ALL_DEBRID_BASE_URL = "https://api.alldebrid.com/";
+const DEEPBRID_USER_URL = "https://www.deepbrid.com/api/v1/user";
 // Same stall budget as the Android TV debrid client (30 s connect/read timeouts).
 const DEFAULT_DEBRID_TIMEOUT_MS = 30000;
 
@@ -132,8 +134,18 @@ export const DebridApi = {
     return response.ok && response.data?.status === "success";
   },
 
+  async validateDeepbridApiKey(apiKey) {
+    return ["ok", "free"].includes(await this.checkKey("deepbrid", apiKey));
+  },
+
   /** "ok", "free" when the account has no paid plan, "refused", or "unreachable" when nobody answered. */
   async checkKey(providerId, apiKey) {
+    if (providerId === "deepbrid") {
+      const answer = await sharedAsk("GET", DEEPBRID_USER_URL, authHeaders(apiKey)).catch(() => null);
+      if (!answer?.status || answer.status >= 500 || answer.status === 429) return "unreachable";
+      if (answer.status >= 400) return "refused";
+      return /"type"\s*:\s*"free"/i.test(answer.text) ? "free" : "ok";
+    }
     const [base, path, isFree] = {
       torbox: [TORBOX_BASE_URL, "v1/api/user/me", (data) => data?.data?.plan === 0],
       premiumize: [PREMIUMIZE_BASE_URL, "api/account/info", (data) => data?.premium_until === null || data?.premium_until === false],

@@ -211,6 +211,7 @@ export function createPlayerScreenMethods01() {
       this.bindPlayerExitCleanup();
       if (!this.isExternalFrameMode()) {
         this.bindParty();
+        this.bindSleepTimer();
       }
       this.pauseOverlayMeta = this.buildPauseOverlayMeta();
       if (!this.isExternalFrameMode()) {

@@ -15,6 +15,7 @@ object Assert {
     fun assertEquals(note: String?, expected: Long, actual: Long) = assertEquals(note, expected as Any?, actual as Any?)
     fun assertEquals(expected: Double, actual: Double, near: Double) { if (kotlin.math.abs(expected - actual) > near) fail(null, "expected <$expected> but was <$actual>") }
     fun assertEquals(expected: Float, actual: Float, near: Float) = assertEquals(expected.toDouble(), actual.toDouble(), near.toDouble())
+    fun assertArrayEquals(expected: ByteArray?, actual: ByteArray?) = assertEquals(expected?.toList(), actual?.toList())
     fun assertNotEquals(other: Any?, actual: Any?) { if (other == actual) fail(null, "did not expect <$actual>") }
     fun assertNotEquals(note: String?, other: Any?, actual: Any?) { if (other == actual) fail(note, "did not expect <$actual>") }
     fun assertNull(value: Any?) = assertNull(null, value)

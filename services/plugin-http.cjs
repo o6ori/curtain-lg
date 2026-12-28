@@ -1373,6 +1373,7 @@ function createPluginHttpServer(options) {
         if (bodyError) return send(response, 400, { returnValue: false });
         try {
           var phone = require("./phone-config.cjs");
+          if (payload.kind === "remote") phone = phone.remote;
           if (payload.action === "start") {
             phone.start(payload).then(
               function (result) {
@@ -1382,6 +1383,10 @@ function createPluginHttpServer(options) {
                 send(response, 503, { returnValue: false });
               }
             );
+          } else if (payload.action === "next") {
+            phone.next(payload.token, Number(payload.wait)).then(function (state) {
+              send(response, state ? 200 : 410, state || { returnValue: false });
+            });
           } else if (payload.action === "read") {
             var state = phone.read(payload.token);
             send(response, state ? 200 : 410, state || { returnValue: false });
@@ -1556,6 +1561,7 @@ function createPluginHttpServer(options) {
       require("./custom-poster-config.cjs").stopAll();
       require("./subtitle-font-upload.cjs").stopAll();
       require("./phone-config.cjs").stopAll();
+      require("./phone-config.cjs").remote.stopAll();
     } catch (_) {}
     destroyRouteAgents(networkState);
   });

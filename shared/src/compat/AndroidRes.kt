@@ -9,10 +9,17 @@ object AssetManager {
     fun list(folder: String): Array<String> = lg.Assets.list(folder)
 }
 
-object Resources {
-    val configuration = Configuration()
+open class Resources(locale: () -> Locale) {
+    val configuration = Configuration(locale)
     val displayMetrics = DisplayMetrics()
-    fun getSystem(): Resources = this
+
+    companion object {
+        /** In the language chosen in the app. */
+        internal val app = Resources { Locale.getDefault() }
+        /** As the TV itself is set, which also says where it stands. */
+        private val system = Resources { Locale.forLanguageTag(js("typeof navigator !== 'undefined' && navigator.language || 'en-US'") as String) }
+        fun getSystem(): Resources = system
+    }
 }
 
 class DisplayMetrics {
@@ -21,6 +28,6 @@ class DisplayMetrics {
     val density = 2f
 }
 
-class Configuration {
-    val locales: List<Locale> get() = listOf(Locale.getDefault())
+class Configuration(private val locale: () -> Locale) {
+    val locales: List<Locale> get() = listOf(locale())
 }

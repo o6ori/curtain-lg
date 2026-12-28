@@ -1,0 +1,54 @@
+// The sleep timer: chosen in the player, warned about, kept going with OK, and leaving the player by itself.
+import { options as curtain } from "./curtain.mjs";
+export const options = curtain;
+const later = (ms) => `(()=>{const real=window.realNow||(window.realNow=performance.now.bind(performance));window.ahead=(window.ahead||0)+${ms};performance.now=()=>real()+window.ahead})()`;
+const pill = `document.querySelector('#playerSleepPill:not(.hidden)')`;
+const chosen = `document.querySelector(".sl-panel:not(.hidden) .su-row.on")`;
+const onText = `(document.querySelector('.sl-panel:not(.hidden) .su-row.on')||{}).textContent||''`;
+const must = (right, what) => {
+  console.log(right ? "ok " : "BAD", what);
+  if (!right) throw new Error(what);
+};
+export default async (tv) => {
+  const openPanel = async () => {
+    await tv.js(`document.querySelector('.player-control-btn[data-action="sleepTimer"]').click()`);
+    await tv.until(chosen, 3000);
+  };
+  await tv.open();
+  await tv.until("document.querySelectorAll('.cp-card.drawn').length > 5", 20000).catch(() => {});
+  await tv.wait(1500);
+  await tv.key("right");
+  await tv.wait(500);
+  await tv.key("ok");
+  await tv.until("document.querySelector('video') && document.querySelector('video').currentTime > 0.5", 25000);
+  await tv.wait(1500);
+  await tv.key("up");
+  await tv.wait(400);
+  await tv.shot("s0-controls");
+  await openPanel();
+  await tv.wait(300);
+  await tv.shot("s1-panel");
+  must(/^Off/.test(await tv.js(onText)), "opens on Off");
+  await tv.key("down");
+  await tv.key("ok");
+  await openPanel();
+  await tv.shot("s2-chosen");
+  must(/15 minutes.*15 min left/.test(await tv.js(onText)), "15 minutes, 15 min left");
+  await tv.key("back");
+  must(!(await tv.js(chosen + "?1:0")), "Back closes it");
+  await tv.js(later(880000));
+  await tv.until(pill, 3000);
+  await tv.shot("s3-warning");
+  must(/stopping in \d+/.test(await tv.js(pill + ".textContent")), "warns");
+  await tv.key("ok");
+  must(!(await tv.js(pill + "?1:0")) && (await tv.js("!document.querySelector('video').paused")), "OK keeps it playing");
+  await tv.key("up");
+  await openPanel();
+  await tv.key("down");
+  await tv.key("ok");
+  await tv.js(later(901000));
+  await tv.until("!document.querySelector('#playerUiRoot')", 8000);
+  await tv.wait(1200);
+  await tv.shot("s4-after");
+  must(true, "leaves the player");
+};

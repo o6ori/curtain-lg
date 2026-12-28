@@ -238,20 +238,20 @@ function serviceDegradedFailure(response = {}, providerName = "Debrid") {
   return failure("service_degraded", `${providerName} service returned HTTP ${status}.`);
 }
 
-const ALL_DEBRID_ANSWERS = {
+const SHARED_ANSWERS = {
   NotCached: "not_cached",
   MissingApiKey: "missing_api_key",
   AccountRefused: "account_refused",
   Stale: "stale"
 };
 
-// The shared code already knows the account's key.
-async function resolveAllDebrid(resolve, season, episode, stream) {
+// AllDebrid, Deepbrid and LinkSnappy: the shared code already knows the account's key.
+async function resolveInSharedCode(provider, resolve, season, episode, stream, mayAdd) {
   const core = await SharedCore.ready();
-  const link = await core.allDebridLink(streamOf({ ...stream, clientResolve: resolve }), season, episode);
+  const link = await core.debridLink(provider.id, streamOf({ ...stream, clientResolve: resolve }), season, episode, mayAdd);
   return link.answer === "Success"
     ? success(link.url, link.filename, link.size)
-    : failure(ALL_DEBRID_ANSWERS[link.answer] || "error", "AllDebrid: " + link.answer);
+    : failure(SHARED_ANSWERS[link.answer] || "error", `${provider.displayName}: ${link.answer}`);
 }
 
 async function resolveTorbox(resolve, apiKey, season, episode) {
@@ -487,7 +487,8 @@ export const DirectDebridResolver = {
   },
 
   // forceRefresh drops the remembered link first, so the provider is asked for a new one.
-  async resolve(stream = {}, { season = null, episode = null, forceRefresh = false } = {}) {
+  /** [ahead] is before anybody pressed Play: nothing is added to an account that can't say what it has. */
+  async resolve(stream = {}, { season = null, episode = null, forceRefresh = false, ahead = false } = {}) {
     if (getStreamUrl(stream)) {
       return { status: "success", stream };
     }
@@ -555,7 +556,9 @@ export const DirectDebridResolver = {
         case DEBRID_PROVIDER_IDS.REAL_DEBRID:
           return resolveRealDebrid(resolve, apiKey, season, episode);
         case DEBRID_PROVIDER_IDS.ALL_DEBRID:
-          return resolveAllDebrid(resolve, season, episode, stream);
+        case DEBRID_PROVIDER_IDS.DEEPBRID:
+        case DEBRID_PROVIDER_IDS.LINKSNAPPY:
+          return resolveInSharedCode(provider, resolve, season, episode, stream, !ahead);
         default:
           return failure("error");
       }

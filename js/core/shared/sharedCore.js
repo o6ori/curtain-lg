@@ -1,5 +1,5 @@
 /**
- * Curtain's Android code (shared/) inside the TV app: rows, picks, sports, scores, AllDebrid and which source plays.
+ * Curtain's Android code (shared/) inside the TV app: rows, picks, sports, scores, some debrid services and which source plays.
  * It runs beside the page, not in it (coreLink.js), and it is told whatever the page's own stores hold.
  */
 import { I18n } from "../../i18n/index.js";
@@ -11,6 +11,7 @@ import { TRACKER_APPS, TrackerAppStore } from "../../data/local/trackerAppStore.
 import { WatchProgressStore } from "../../data/local/watchProgressStore.js";
 import { WatchedItemsStore } from "../../data/local/watchedItemsStore.js";
 import { addonRepository } from "../../data/repository/addonRepository.js";
+import { PrivateViewing } from "../privacy/privateViewing.js";
 import { ProfileManager } from "../profile/profileManager.js";
 import { LocalStore } from "../storage/localStore.js";
 import { useStreamRules } from "../streams/streamRanker.js";
@@ -86,8 +87,9 @@ function feed(core) {
   Object.entries(parts).forEach(([key, tell]) => LocalStore.watch(key, key === "profiles" ? tell : soon(tell)));
   let key = null;
   const debrid = () => {
-    const typed = DebridSettingsStore.get().allDebridApiKey || "";
-    if (typed !== key) void core.saveAllDebridKey((key = typed));
+    const { allDebridApiKey: alldebrid, deepbridApiKey: deepbrid, linkSnappyCookie: linksnappy } = DebridSettingsStore.get();
+    const typed = JSON.stringify({ alldebrid, deepbrid, linksnappy });
+    if (typed !== key) void core.saveDebridKeys(JSON.parse((key = typed)));
   };
   debrid();
   DebridSettingsStore.subscribe(debrid);
@@ -101,8 +103,12 @@ function feed(core) {
     debrid();
   });
   // At once: the next thing asked is what this profile may see.
+  const unseen = () => core.privateViewing(PrivateViewing.now());
+  unseen();
+  PrivateViewing.watch(unseen);
   LocalStore.watch("activeProfileId", () => {
     core.profile(Number(profileId()) || 1);
+    unseen();
     tellRest();
   });
 }

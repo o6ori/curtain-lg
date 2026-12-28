@@ -69,6 +69,7 @@ function createHarness() {
     supportsMembershipFor: () => true,
     NuvioDialog: FakeNuvioDialog,
     ListPickerDialog: FakeNuvioDialog,
+    addToMix: { action: "addToMix", label: "Add to a mix", run() {} },
     ...watchedTitleBadge
   });
   context.globalThis = context;

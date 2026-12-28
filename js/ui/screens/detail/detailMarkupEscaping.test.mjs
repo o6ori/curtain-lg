@@ -150,6 +150,7 @@ test("renderHeroSection keeps an addon logo URL inside the src attribute", () =>
     renderResumeIndicator: () => "",
     getActiveResumeProgress: () => null,
     renderRatingButton: () => "",
+    renderWarningsButton: () => "",
     renderHeroMetaRows: () => "",
     renderLibraryGlyph: () => "",
     renderWatchedGlyph: () => "",

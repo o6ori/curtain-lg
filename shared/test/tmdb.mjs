@@ -33,11 +33,15 @@ export function tmdb(url) {
   }
   if ((m = path.match(/^\/(movie|tv)\/(\d+)\/recommendations$/))) return list(m[1], Number(m[2]) * 10, page);
   if ((m = path.match(/^\/(movie|tv)\/(\d+)\/similar$/))) return list(m[1], Number(m[2]) * 10 + 40, page);
+  // "Film 7" is found as such.
+  if ((m = path.match(/^\/search\/(movie|tv)$/)) && /^(Film|Show) \d+$/.test(at.searchParams.get("query")))
+    return { page: 1, results: [title(m[1], Number(at.searchParams.get("query").slice(5)))], total_pages: 1, total_results: 1 };
+  if ((m = path.match(/^\/search\/(movie|tv)$/))) return list(m[1], 1000 + hash(at.searchParams.get("query") || ""), page);
   if ((m = path.match(/^\/find\/tt(\d+)$/))) {
     const id = Number(m[1]);
     return id < 1000 ? (id % 2 ? { movie_results: [title("movie", id)], tv_results: [] } : { movie_results: [], tv_results: [title("tv", id)] }) : { movie_results: [title("movie", id)], tv_results: [title("tv", id)] };
   }
-  if ((m = path.match(/^\/(movie|tv)\/(\d+)\/external_ids$/))) return { imdb_id: `tt${m[2]}` };
+  if ((m = path.match(/^\/(movie|tv)\/(\d+)\/external_ids$/))) return { id: Number(m[2]), imdb_id: `tt${m[2]}` };
   if ((m = path.match(/^\/(movie|tv)\/(\d+)$/))) {
     const t = title(m[1], Number(m[2]));
     return { ...t, genres: t.genre_ids.map((id) => ({ id, name: `Genre ${id}` })), runtime: 100, number_of_seasons: 2, seasons: [{ id: 1, season_number: 1 }, { id: 2, season_number: 2 }], episode_run_time: [45], status: "Ended",

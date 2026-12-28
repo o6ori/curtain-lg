@@ -8,6 +8,16 @@ let tell = null;
 export const tilesKnown = new Promise((resolve) => (tell = resolve));
 const LONGEST_WAIT_MS = 10000;
 
+/** Tiles that no row of Home has, such as those of More filters: known from the moment they are opened. */
+const opened = new Map();
+
+export function openedTile(running, collection, folder) {
+  core = core || running;
+  opened.set(`${collection.id}/${folder.id}`, folder);
+  tell();
+  return tileParams(collection, folder);
+}
+
 export const isTileBase = (url) => String(url || "").startsWith(BASE);
 
 export function setTiles(running, collections) {
@@ -36,7 +46,7 @@ export const tileParams = (collection, folder) => ({
 /** [pages] pages in: one page of every source of the tile, their titles taken in turn. */
 export async function readTile(id, pages = 0) {
   if (!core) await Promise.race([tilesKnown, new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT_MS))]);
-  const folder = tiles.get(id);
+  const folder = tiles.get(id) || opened.get(id);
   if (!core || !folder) return { status: "error", message: "not ready" };
   const read = await Promise.all((folder.sources || []).map((source) => core.source(source, pages + 1).catch(() => null)));
   const rows = read.filter((row) => row?.items?.length);

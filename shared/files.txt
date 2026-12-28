@@ -1,3 +1,5 @@
+core/aitranslate/TranslateConnectors.kt
+core/aitranslate/TranslateSpend.kt
 core/catalog/BuiltInCatalogs.kt
 core/catalog/PageRows.kt
 core/catalog/ServiceCards.kt
@@ -9,7 +11,9 @@ core/debrid/DebridFileSelection.kt
 core/debrid/DebridJson.kt
 core/debrid/DebridProvider.kt
 core/debrid/DebridStreamFormatterDefaults.kt
+core/debrid/DeepbridDirectDebridResolver.kt
 core/debrid/DirectDebridStreamFilter.kt
+core/debrid/LinkSnappyDirectDebridResolver.kt
 core/debrid/LocalDebridAvailabilityService.kt
 core/debrid/LocalDebridService.kt
 core/debrid/NotReadyRetry.kt
@@ -31,6 +35,7 @@ core/party/PartyCode.kt
 core/party/PartyCrypto.kt
 core/party/PartyEngine.kt
 core/party/PartyFriends.kt
+core/party/PartyInbox.kt
 core/party/PartyLinkPolicy.kt
 core/party/PartyMessages.kt
 core/party/PartyPlayer.kt
@@ -40,6 +45,7 @@ core/party/PartySyncPolicy.kt
 core/party/PartyTransport.kt
 core/player/AutoPlaySelection.kt
 core/player/FilenameEpisodeMatcher.kt
+core/player/ScoutMixSession.kt
 core/player/ServerFirstPick.kt
 core/player/StreamAutoPlaySelector.kt
 core/player/StreamListOrder.kt
@@ -58,6 +64,7 @@ core/scout/DiscoverDeck.kt
 core/scout/MoodRows.kt
 core/scout/QuickPicks.kt
 core/scout/ScoutAddonArt.kt
+core/scout/ScoutAiTags.kt
 core/scout/ScoutAnimeRecaps.kt
 core/scout/ScoutAnswers.kt
 core/scout/ScoutArtwork.kt
@@ -70,9 +77,12 @@ core/scout/ScoutLeaveOut.kt
 core/scout/ScoutLeaveOutLanguages.kt
 core/scout/ScoutLimitFit.kt
 core/scout/ScoutLocalAwards.kt
+core/scout/ScoutMixLibrary.kt
 core/scout/ScoutMixRecipe.kt
 core/scout/ScoutMixSuggestions.kt
+core/scout/ScoutMoodAi.kt
 core/scout/ScoutMoodArt.kt
+core/scout/ScoutPicksAi.kt
 core/scout/ScoutPicksBuilder.kt
 core/scout/ScoutPicksFinder.kt
 core/scout/ScoutPicksLogic.kt
@@ -83,6 +93,17 @@ core/scout/ScoutRegion.kt
 core/scout/ScoutRests.kt
 core/scout/ScoutSlices.kt
 core/scout/ScoutTaste.kt
+core/scout/ask/AskConnectors.kt
+core/scout/ask/AskDoor.kt
+core/scout/ask/AskKeyVault.kt
+core/scout/ask/AskModels.kt
+core/scout/ask/AskPicksAi.kt
+core/scout/ask/AskPrompt.kt
+core/scout/ask/AskRecipe.kt
+core/scout/ask/AskRows.kt
+core/scout/ask/AskRunner.kt
+core/scout/ask/AskService.kt
+core/scout/ask/AskTitleMatch.kt
 core/scout/sync/ScoutRatingSyncLogic.kt
 core/server/SetupServer.kt
 core/sports/Games.kt
@@ -138,6 +159,7 @@ core/tracking/TrackingWrites.kt
 core/util/EpisodeReleaseDateParser.kt
 core/util/RuntimeParser.kt
 core/util/TextNormalization.kt
+core/warnings/ContentWarnings.kt
 data/anilist/AniListApi.kt
 data/anilist/AniListAuth.kt
 data/anilist/AniListIds.kt
@@ -156,6 +178,8 @@ data/mapper/MetaMapper.kt
 data/mapper/MetadataFieldMappers.kt
 data/mapper/StreamMapper.kt
 data/remote/api/AllDebridApi.kt
+data/remote/api/DeepbridApi.kt
+data/remote/api/LinkSnappyApi.kt
 data/remote/api/PremiumizeApi.kt
 data/remote/api/RealDebridApi.kt
 data/remote/api/ScoutTmdbModels.kt
@@ -220,6 +244,13 @@ ui/screens/home/HomeShelf.kt
 ui/screens/home/HomeViewModelCatalogUtils.kt
 ui/screens/player/SlowStartServer.kt
 ui/screens/player/SourceFailoverSelection.kt
+ui/screens/scout/OneAtATimeViewModel.kt
+ui/screens/scout/ScoutCountryPage.kt
+ui/screens/scout/ScoutMixOwnScreen.kt
+ui/screens/scout/ScoutMixViewModel.kt
+ui/screens/scout/ScoutPickerViewModel.kt
+ui/screens/scout/ScoutReadyMixesPage.kt
+ui/screens/scout/ScoutTasteViewModel.kt
 ui/screens/search/ForgivingSearch.kt
 ui/screens/sports/SportsPageRows.kt
 ui/screens/sports/SportsViewModel.kt

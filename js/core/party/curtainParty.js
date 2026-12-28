@@ -1,16 +1,23 @@
 /**
  * Watching together (the Fire TV app's PartyRuntime). The party itself runs in the shared code, the same as on Fire TV,
- * so both kinds of TV can be in one. Nothing is started, and no relay is asked, before somebody starts or joins.
+ * so both kinds of TV can be in one. Nothing is started, and no relay is asked, before somebody starts or joins, or has a
+ * friend who may send an invite.
  */
+import { PrivateViewing } from "../privacy/privateViewing.js";
 import { ProfileManager } from "../profile/profileManager.js";
 import { SharedCore } from "../shared/sharedCore.js";
 import { LocalStore } from "../storage/localStore.js";
 
 const NONE = Object.freeze({ active: false, members: [], media: null });
+const ALONE = Object.freeze({ any: false, friends: [], invited: [], invite: null, request: null, added: null, mayAdd: true });
+/** Whether a profile on this TV has friends, so the TV listens for their invites after a start. */
+const HAS_FRIENDS = "partyHasFriends";
 const listeners = new Set();
 let core = null;
 let opening = null;
 let state = NONE;
+let friends = ALONE;
+const tellAll = () => listeners.forEach((tell) => tell(state));
 let openTitle = () => {};
 /** Which files are what the party watches, as far as the shared code has said so. */
 let matches = { of: null, known: new Map() };
@@ -31,7 +38,7 @@ function askMatch(key, file) {
     })
     .then(() => {
       matched += 1;
-      listeners.forEach((tell) => tell(state));
+      tellAll();
     })
     .catch(() => {});
 }
@@ -39,7 +46,7 @@ function askMatch(key, file) {
 function look() {
   const id = String(ProfileManager.getActiveProfileId() || "1");
   const mine = (LocalStore.get("profiles", null) || []).find((profile) => String(profile.id) === id);
-  core.partyAs({ name: String(mine?.name || "").slice(0, 24), colour: mine?.avatarColorHex || null });
+  core.partyAs({ name: String(mine?.name || "").slice(0, 24), colour: mine?.avatarColorHex || null, avatar: mine?.avatarUrl || null, leavesNothing: PrivateViewing.now() });
 }
 
 function open() {
@@ -48,9 +55,18 @@ function open() {
       core = ready;
       look();
       ["profiles", "activeProfileId"].forEach((key) => LocalStore.watch(key, look));
+      PrivateViewing.watch(look);
+      core.onPartyFriends((next) => {
+        friends = next;
+        if (Boolean(LocalStore.get(HAS_FRIENDS, false)) !== next.any) LocalStore.set(HAS_FRIENDS, next.any);
+        tellAll();
+      });
+      const seen = () => core.partyVisible(!document.hidden);
+      document.addEventListener("visibilitychange", seen);
+      seen();
       core.onParty((next) => {
         state = next;
-        listeners.forEach((tell) => tell(state));
+        tellAll();
       });
       core.onPartyTitle((media) => openTitle(media));
     },
@@ -102,6 +118,20 @@ export const CurtainParty = {
   shareLink: (shared) => core?.partySharesLink(shared),
   startTogether: () => core?.partyStartTogether(),
   goOn: () => core?.partyGoOn(),
+
+  /** { friends, invited, invite, request, added, mayAdd } of the profile in use; see PartyFriendly.kt. */
+  friends: () => friends,
+  openForFriends: () => open(),
+  hasFriends: () => LocalStore.get(HAS_FRIENDS, false) === true,
+  addFriend: (memberId) => core?.addPartyFriend(memberId),
+  answerRequest: (accept) => core?.answerFriendRequest(accept),
+  addedSeen: () => core?.friendNoticeSeen(),
+  removeFriend: (key) => core?.removePartyFriend(key),
+  invite: (key) => open().then(() => core.inviteToParty(key)),
+  cancelInvite: (key) => core?.cancelPartyInvite(key),
+  /** The profile to open first; the party is joined as soon as it is. */
+  joinInvite: () => core.joinPartyInvite(),
+  dismissInvite: () => core?.dismissPartyInvite(),
 
   /** The player that is open and what it plays. It is remembered by the party when one starts later. */
   attach: (player, media) => open().then(() => core.partyPlayer(player, media)),

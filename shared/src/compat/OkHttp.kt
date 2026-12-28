@@ -9,18 +9,27 @@ import lg.Wire
 
 class Headers(private val values: Map<String, String>) {
     operator fun get(name: String): String? = values[name.lowercase()]
+    /** Several cookies arrive as one line; a comma inside a date is not between two of them. */
+    fun values(name: String): List<String> = get(name)?.split(Regex(",(?=\\s*[^;,=\\s]+=)"))?.map { it.trim() }.orEmpty()
     fun getDate(name: String): Date? = get(name)?.let { kotlin.js.Date(it).getTime() }?.takeIf { !it.isNaN() }?.let { Date(it.toLong()) }
 }
 
-class HttpUrl private constructor(private val root: String, private val path: String, private val query: List<Pair<String, String>>) {
+class HttpUrl private constructor(private val root: String, private val path: String, private val query: List<Pair<String, String?>>) {
     fun newBuilder(): Builder = Builder(root, path, query)
     val host: String get() = root.substringAfter("://").substringAfterLast('@').let { if (it.startsWith("[")) it.drop(1).substringBefore(']') else it.substringBefore(':') }.lowercase()
     val encodedPath: String get() = path.ifEmpty { "/" }
     val pathSegments: List<String> get() = path.removePrefix("/").split('/').map { part -> runCatching { js("decodeURIComponent")(part) as String }.getOrDefault(part) }
-    fun queryParameter(name: String): String? = query.firstOrNull { it.first == name }?.let { js("decodeURIComponent")(it.second.replace("+", "%20")) as String }
-    override fun toString(): String = root + path + if (query.isEmpty()) "" else query.joinToString("&", "?") { "${it.first}=${it.second}" }
+    /** [link] as a page at this address would mean it. */
+    fun resolve(link: String): HttpUrl? = when {
+        link.contains("://") -> link.toHttpUrlOrNull()
+        link.startsWith("//") -> (root.substringBefore("//") + link).toHttpUrlOrNull()
+        link.startsWith("/") -> (root + link).toHttpUrlOrNull()
+        else -> (root + path.substringBeforeLast('/') + "/" + link).toHttpUrlOrNull()
+    }
+    fun queryParameter(name: String): String? = query.firstOrNull { it.first == name }?.let { it.second?.let { value -> js("decodeURIComponent")(value.replace("+", "%20")) as String } }
+    override fun toString(): String = root + path + if (query.isEmpty()) "" else query.joinToString("&", "?") { (name, value) -> if (value == null) name else "$name=$value" }
 
-    class Builder internal constructor(private val root: String, private var path: String, query: List<Pair<String, String>>) {
+    class Builder internal constructor(private val root: String, private var path: String, query: List<Pair<String, String?>>) {
         private val query = query.toMutableList()
         fun addPathSegments(more: String) = apply { path = path.trimEnd('/') + "/" + more.trimStart('/') }
         fun addPathSegment(more: String) = addPathSegments(encode(more))
@@ -34,7 +43,7 @@ class HttpUrl private constructor(private val root: String, private val path: St
             val root = Regex("^https?://[^/?#]+").find(this)?.value ?: throw IllegalArgumentException(this)
             val rest = removePrefix(root).substringBefore('#')
             val asked = rest.substringAfter('?', "")
-            return HttpUrl(root, rest.substringBefore('?').ifEmpty { "/" }, asked.split('&').filter { it.isNotEmpty() }.map { it.substringBefore('=') to it.substringAfter('=', "") })
+            return HttpUrl(root, rest.substringBefore('?').ifEmpty { "/" }, asked.split('&').filter { it.isNotEmpty() }.map { it.substringBefore('=') to if ('=' in it) it.substringAfter('=') else null })
         }
         fun String.toHttpUrlOrNull(): HttpUrl? = runCatching { toHttpUrl() }.getOrNull()
     }
@@ -83,6 +92,7 @@ class Source internal constructor(internal val text: String) {
     fun inputStream(): InputStream = InputStream(text)
     fun readUtf8(): String = text
     fun exhausted(): Boolean = text.isEmpty()
+    fun clone(): Source = this
     fun request(count: Long): Boolean = text.length >= count
     fun peek(): Source = this
     fun rangeEquals(at: Long, other: String): Boolean = text.startsWith(other, at.toInt())
@@ -103,6 +113,7 @@ class OkHttpClient(private val limitMs: Int = 30_000) {
 
     class Builder internal constructor(private var limitMs: Int) {
         constructor() : this(30_000)
+        fun connectTimeout(count: Long, unit: TimeUnit) = this
         fun callTimeout(count: Long, unit: TimeUnit) = apply { limitMs = unit.toMillis(count).toInt() }
         fun cache(cache: Nothing?) = this
         /** A browser follows every redirect by itself and never shows where it led. */
@@ -118,7 +129,8 @@ class Call internal constructor(private val request: Request, private val limitM
     suspend fun execute(): Response {
         val answer = Wire.ask(if (request.content == null) "GET" else "POST", request.url, request.headers, request.content?.let { it.kind.toString() to it.text }, limitMs)
         val headers = Headers(answer.headers)
-        return Response(answer.status, headers, ResponseBody(answer.text, headers["Content-Type"]), request)
+        val led = answer.url?.let { Request(it, request.headers, request.content) } ?: request
+        return Response(answer.status, headers, ResponseBody(answer.text, headers["Content-Type"]), led)
     }
 }
 

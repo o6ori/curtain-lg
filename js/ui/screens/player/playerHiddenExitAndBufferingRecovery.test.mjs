@@ -153,7 +153,7 @@ test("1. PlayerScreen.navigateBackToStreamScreen recovers back latch via state c
     isSeriesItemType: () => false
   };
 
-  const methods21 = loadFactory(player21Source, "createPlayerScreenMethods21", internals)();
+  const methods21 = loadFactory(player21Source, "createPlayerScreenMethods21", internals, { MixPlay: { matches: () => false } })();
   const methods73 = loadFactory(player73Source, "createPlayerScreenMethods73", internals)();
 
   const makeScreen = (overrides = {}) => ({
@@ -294,7 +294,7 @@ test("2. PlayerScreen.consumeBackRequest preserves 'history' return on startup e
     isSeriesItemType: () => false
   };
 
-  const methods21 = loadFactory(player21Source, "createPlayerScreenMethods21", internals)();
+  const methods21 = loadFactory(player21Source, "createPlayerScreenMethods21", internals, { MixPlay: { matches: () => false } })();
   const methods70 = loadFactory(player70Source, "createPlayerScreenMethods70", internals)();
 
   const screen = {

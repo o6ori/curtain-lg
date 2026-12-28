@@ -18,7 +18,10 @@ data class PlayerSettings(
     /** How long the page waits for links before it plays the best one. */
     val streamAutoPlayTimeoutSeconds: Int = 3,
     val addonStreamTimeoutSeconds: Int = 60,
-    val pluginSearchTimeoutSeconds: Int = 45
+    val pluginSearchTimeoutSeconds: Int = 45,
+    /** After so many episodes in a row a mix waits for somebody to press Play. */
+    val stillWatchingEnabled: Boolean = true,
+    val stillWatchingEpisodeThreshold: Int = 3
 ) {
     companion object {
         const val STREAM_AUTOPLAY_TIMEOUT_UNLIMITED = Int.MAX_VALUE

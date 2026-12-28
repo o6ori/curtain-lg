@@ -1,3 +1,4 @@
+import { signInToLinkSnappy } from "../../../core/debrid/linkSnappySignIn.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods03() {
@@ -240,6 +241,35 @@ export function createSettingsScreenMethods03() {
             DebridSettingsStore.setProviderApiKey(state.provider.id, "");
           }
           return true;
+        }
+      });
+    },
+    /** The name first, then the password, which is used once and not kept. */
+    openDebridPasswordDialog(provider) {
+      const returnFocusKey = `integration:debrid:key:${provider.id}`;
+      const connected = Boolean(DebridProviders.apiKeyFor(DebridSettingsStore.get(), provider.id));
+      const askPassword = (name) =>
+        this.openTextDialog({
+          title: `${provider.displayName}: ${t("lg_linksnappy_password")}`,
+          subtitle: t("lg_linksnappy_untried"),
+          secret: true,
+          returnFocusKey,
+          onSubmit: async (password) => {
+            const answer = await signInToLinkSnappy(name, String(password || ""));
+            if (answer === "SAVED") return true;
+            if (this.textDialog) this.textDialog.statusMessage = t(answer === "REFUSED" ? "lg_linksnappy_refused" : "lg_linksnappy_unreachable");
+            return false;
+          }
+        });
+      this.openTextDialog({
+        title: `${provider.displayName}: ${t("lg_linksnappy_user")}`,
+        subtitle: t("lg_linksnappy_untried"),
+        returnFocusKey,
+        ...(connected ? { clearLabel: t("debrid_disconnect", {}, "Disconnect"), onClear: () => DebridSettingsStore.setProviderApiKey(provider.id, "") && true } : {}),
+        onSubmit: (value) => {
+          const name = String(value || "").trim();
+          if (name) askPassword(name);
+          return !name;
         }
       });
     },

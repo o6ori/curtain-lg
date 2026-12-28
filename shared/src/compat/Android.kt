@@ -11,7 +11,7 @@ open class Context {
     val noBackupFilesDir = File("kept")
     val applicationContext: Context get() = this
     val assets = AssetManager
-    val resources: Resources get() = Resources
+    val resources: Resources get() = Resources.app
 
     fun getSharedPreferences(name: String, mode: Int): SharedPreferences = SharedPreferences.of(name)
     fun getString(id: Int): String = lg.Texts.of(id)

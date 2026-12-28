@@ -14,7 +14,7 @@ import { isSelectKeyCode } from "./playerScreenHelpers-01-clock-formatter-cache.
 import { formatTime } from "./playerScreenHelpers-07-detect-track-language-variant.js";
 
 const WAYS = { 37: "left", 38: "up", 39: "right", 40: "down" };
-const CHOICES = ["audioTrack", "subtitleDialog", "source", "episodes", "chapters", "party", "more"];
+const CHOICES = ["audioTrack", "subtitleDialog", "source", "episodes", "chapters", "party", "sleepTimer", "more"];
 const OUT = { back: ["pause_screen_back", "back"], restart: ["player_pill_restart", "restart"], next: ["player_pill_next_episode", "next"] };
 const THUMB_WORDS = { NOT_FOR_ME: "scout_rate_not_for_me", LIKE: "scout_rate_like", LOVE: "scout_rate_love" };
 const t = (key, values = {}) => I18n.t(key, values);

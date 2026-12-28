@@ -1,4 +1,5 @@
 import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
+import { MixPlay } from "../../../core/mix/mixPlay.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods72() {
@@ -252,6 +253,7 @@ export function createPlayerScreenMethods72() {
         this.releaseStartupAudioGate({ resume: false });
         this.postPlayNaturalCompletionPrepared = true;
       }
+      if (this.stopAtEndForSleep?.()) return;
       this.postPlayPlaybackEnded = true;
       const postPlayState = this.evaluatePostPlayRecommendation({ playbackEnded: true });
       if (postPlayState.blocksNaturalCompletion) {
@@ -305,6 +307,10 @@ export function createPlayerScreenMethods72() {
       }
       this.clearPlaybackStallGuard();
       this.releaseStartupAudioGate({ resume: false });
+      if (MixPlay.matches(this.params)) {
+        MixPlay.report("ended");
+        if (this.navigateBackToStreamScreen()) return;
+      }
       const settings = PlayerSettingsStore.get();
       const autoplayEnabled = Boolean(settings.autoplayNextEpisode);
       const canAutoplayNext = autoplayEnabled && this.hasPlaybackReachedNaturalEnd();

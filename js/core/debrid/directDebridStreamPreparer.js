@@ -189,7 +189,7 @@ export const DirectDebridStreamPreparer = {
       if (!consumeBudget()) {
         return;
       }
-      const result = await DirectDebridResolver.resolve(stream, { season, episode }).catch(
+      const result = await DirectDebridResolver.resolve(stream, { season, episode, ahead: true }).catch(
         () => null
       );
       if (result?.status === "success" && result.stream?.url && typeof onPrepared === "function") {

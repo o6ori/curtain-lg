@@ -2,6 +2,7 @@ import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { LocalStore } from "../../../core/storage/localStore.js";
 import { EpisodeShuffleStore } from "../../../data/local/episodeShuffleStore.js";
 import { selectShuffleEpisode } from "../../../core/player/episodeShuffleSelection.js";
+import { MixPlay } from "../../../core/mix/mixPlay.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods21() {
@@ -10,7 +11,8 @@ export function createPlayerScreenMethods21() {
   return {
     resolveNextEpisodeInfo() {
       const itemType = normalizeItemType(this.params?.itemType || "movie");
-      if (!isSeriesItemType(itemType)) {
+      // What comes after an episode of a mix is up to the mix.
+      if (!isSeriesItemType(itemType) || MixPlay.matches(this.params)) {
         return null;
       }
 
@@ -248,6 +250,8 @@ export function createPlayerScreenMethods21() {
           // Route cleanup will make a second best-effort release if needed.
         }
         const streamParams = this.buildReturnStreamRouteParamsFromPlayer();
+        const ofMix = !forceSourceList && MixPlay.matches(this.params);
+        if (ofMix) MixPlay.left(this.getPlaybackCurrentSeconds(), this.getPlaybackDurationSeconds());
         try {
           this.stopTrackingBeforeTeardown();
         } catch (_) {
@@ -302,8 +306,8 @@ export function createPlayerScreenMethods21() {
         // exists so the previous Sources/Library/Home/Detail screen is restored in
         // place instead of being reconstructed with replaceHistory.
         if (
-          Router.popToExistingRoute?.(targetRoute, targetParams, {
-            allowSingleIntermediateRoute: targetRoute === "detail"
+          Router.popToExistingRoute?.(ofMix ? "scout" : targetRoute, ofMix ? MixPlay.page() : targetParams, {
+            allowSingleIntermediateRoute: targetRoute === "detail" || ofMix
           })
         ) {
           return "history";
@@ -320,7 +324,7 @@ export function createPlayerScreenMethods21() {
         // late Tizen popstate without masking a legitimate history traversal.
         this.playerFallbackNavigationInFlight = true;
         void Promise.resolve(
-          Router.navigate(targetRoute, targetParams, {
+          Router.navigate(ofMix ? "scout" : targetRoute, ofMix ? MixPlay.page() : targetParams, {
             skipStackPush: true,
             replaceHistory: true,
             isBackNavigation: true,

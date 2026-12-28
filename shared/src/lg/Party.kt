@@ -1,6 +1,7 @@
 package lg
 
 import com.nuvio.tv.core.party.*
+import com.nuvio.tv.core.profile.ProfileManager
 import java.security.SecureRandom
 import kotlin.js.Promise
 import kotlinx.coroutines.CoroutineScope
@@ -49,8 +50,16 @@ private class PagePlayer(private val page: dynamic) : PartyPlayer {
     override fun setSpeed(speed: Float) { page.speed(speed.toDouble()) }
 }
 
-/** What the Fire TV app's PartyRuntime does, without friends and invites: one party this TV can be in. */
-class Party(private val scope: CoroutineScope, private val relays: () -> List<String>, private val name: () -> String, private val colour: () -> String?) {
+/** What the Fire TV app's PartyRuntime does: one party this TV can be in, and the friends of its profiles. */
+internal class Party(
+    private val scope: CoroutineScope,
+    private val relays: () -> List<String>,
+    private val look: () -> PartyLook,
+    private val store: PartyFriendStore,
+    private val profiles: ProfileManager,
+    hasPin: (Int) -> Boolean,
+    private val mayAddFriends: () -> Boolean
+) {
     private var transport: NostrPartyTransport? = null
     private var nextCode: String? = null
     private var player: PagePlayer? = null
@@ -67,12 +76,27 @@ class Party(private val scope: CoroutineScope, private val relays: () -> List<St
             ).also { transport = it }
         },
         clock = ::nowMs,
-        deviceName = name,
+        deviceName = { look().name },
         codeFactory = { nextCode ?: PartyCode.generate() },
-        profile = { PartyProfile(colour = colour()) }
+        profile = { look().let { PartyProfile(PartyInvites.cleanImage(it.avatarUrl), PartyInvites.cleanColour(it.colour)) } },
+        friendIdentity = { create -> store.identity(profiles.activeProfileId.value, create) },
+        isFriend = { key -> store.friend(profiles.activeProfileId.value, key) != null },
+        onFriendAdded = { friendly.added(it) },
+        mayAddFriends = mayAddFriends
     )
 
-    val states: Flow<PartyState> get() = combine(session.state, media) { state, _ -> state }
+    private val inbox = PartyInbox(Relays, relays, later, later, { jvm.System.currentTimeMillis() / 1000 }, ::nowMs)
+    val friendly: PartyFriendly = PartyFriendly(
+        scope, store, profiles, this,
+        object : PartyFriendly.Inbox {
+            override fun listen(tags: Set<String>, onEvent: (NostrEvent) -> Unit) = inbox.listen(tags, onEvent)
+            override fun publish(event: NostrEvent, done: (Int) -> Unit) = inbox.publish(event) { accepted, _ -> done(accepted) }
+            override fun tick() = inbox.tick()
+        },
+        hasPin, mayAddFriends, look
+    )
+
+    val states: Flow<PartyState> get() = combine(session.state, media, store.friends) { state, _, _ -> state }
 
     init {
         scope.launch {
@@ -108,10 +132,11 @@ class Party(private val scope: CoroutineScope, private val relays: () -> List<St
         return session.createParty()
     }
 
-    suspend fun join(typed: String): Boolean {
+    /** An invite also brings the party's long key and who hosts it. */
+    suspend fun join(typed: String, key: String? = null, host: String? = null): Boolean {
         val code = PartyCode.normalize(typed) ?: return false
         prepare(code)
-        return session.joinParty(code)
+        return session.joinParty(code, key, host)
     }
 
     fun attach(page: dynamic, media: PartyMedia) = PagePlayer(page).let { player = it; session.attachPlayer(it, media) }
@@ -131,6 +156,11 @@ class Party(private val scope: CoroutineScope, private val relays: () -> List<St
             one.self = member.isSelf
             one.status = member.status.name
             one.colour = member.colour
+            one.avatar = PartyAvatars.imageUri(member.avatarUrl)
+            one.friend = member.friendKey?.let { store.friend(profiles.activeProfileId.value, it) } != null
+            one.friendKey = member.friendKey
+            one.asked = member.id in state.friendAsked
+            one.canAdd = state.status == PartyStatus.ACTIVE && !member.isSelf && one.friend != true && mayAddFriends()
             one
         }.toTypedArray()
         out.hostPresent = state.hostPresent

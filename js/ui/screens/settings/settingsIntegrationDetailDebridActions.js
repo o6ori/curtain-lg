@@ -50,6 +50,10 @@ export function registerDebridIntegrationActions(model, state) {
         this.openDebridDeviceAuthDialog(provider);
         return;
       }
+      if (provider.authMethod === DEBRID_AUTH_METHODS.PASSWORD) {
+        this.openDebridPasswordDialog(provider);
+        return;
+      }
       const current = DebridProviders.apiKeyFor(DebridSettingsStore.get(), provider.id);
       this.openTextDialog({
         title: t("settings.integration.debrid.apiKey.prompt", { provider: provider.displayName }, `${provider.displayName} API key`),

@@ -2,11 +2,12 @@
 import { CurtainParty } from "../../../core/party/curtainParty.js";
 import { I18n } from "../../../i18n/index.js";
 import { Router } from "../../navigation/routerState.js";
+import { showPartyPopups } from "./partyPopups.js";
 
 const TOAST_MS = 3000;
 let timer = null;
 
-function toast(text) {
+function toast(text, ms = TOAST_MS) {
   let node = document.getElementById("partyToast");
   if (!node) {
     node = document.createElement("div");
@@ -18,7 +19,7 @@ function toast(text) {
   node.textContent = text;
   node.classList.add("is-visible");
   clearTimeout(timer);
-  timer = setTimeout(() => node.classList.remove("is-visible"), TOAST_MS);
+  timer = setTimeout(() => node.classList.remove("is-visible"), ms);
 }
 
 export function partyStreamParams(media) {
@@ -40,14 +41,33 @@ export function partyStreamParams(media) {
 }
 
 export function installPartyEffects() {
-  CurtainParty.onTitle((media) => {
+  const openTitle = (media) => {
     // From one film to the next, the player that is open makes way.
     const replaces = ["player", "stream"].includes(Router.getCurrent?.());
     void Router.navigate("stream", partyStreamParams(media), replaces ? { skipStackPush: true, replaceHistory: true } : {});
+  };
+  // While an invite opens another profile, the title waits until that profile's Home is there.
+  let entering = null;
+  let title = null;
+  CurtainParty.onTitle((media) => {
+    if (entering) title = media;
+    else openTitle(media);
   });
+  const enter = (profileId) => {
+    entering = import("../../../core/profile/enterProfile.js")
+      .then(({ enterProfile }) => enterProfile(String(profileId)))
+      .catch((problem) => console.warn("[party] the profile of an invite did not open", problem))
+      .then(() => {
+        entering = null;
+        if (title) openTitle(title);
+        title = null;
+      });
+  };
+  showPartyPopups({ toast, enter });
   let ended = false;
   CurtainParty.subscribe((party) => {
     if (party.endedByHost && !ended) toast(I18n.t("party_ended_by_host", {}));
     ended = Boolean(party.endedByHost);
   });
+  if (CurtainParty.hasFriends()) CurtainParty.openForFriends().catch((problem) => console.warn("[party] not listening for invites", problem));
 }

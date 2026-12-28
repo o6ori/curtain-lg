@@ -32,10 +32,10 @@ export function digitOf({ key, keyCode }) {
 }
 
 /**
- * [onOpen] is told when the PIN of [profileId] was right, [onLeave] when it was given up, [onForgot] when it is lost.
+ * [onOpen] is told when the PIN of [profileId] was right (what [check] says of what was typed), [onLeave] when it was given up, [onForgot] when it is lost.
  * Gives back how to take the question away.
  */
-export function askPin({ profileId, heading, support, onOpen, onLeave, onForgot, held = false }) {
+export function askPin({ profileId, heading, support, onOpen, onLeave, onForgot, held = false, check = (pin) => ProfileGuard.checkPin(profileId, pin) }) {
   let typed = "";
   let at = 0;
   let checking = false;
@@ -103,7 +103,7 @@ export function askPin({ profileId, heading, support, onOpen, onLeave, onForgot,
     dialog.setSubtitle(t("profile_pin_verifying"));
     // The check itself holds the page for a moment, so the last dot is drawn first.
     await new Promise((resolve) => setTimeout(resolve, 60));
-    const answer = await ProfileGuard.checkPin(profileId, typed).catch(() => null);
+    const answer = await check(typed).catch(() => null);
     if (dialog._destroyed) return;
     if (answer?.unlocked) {
       dialog.destroy();

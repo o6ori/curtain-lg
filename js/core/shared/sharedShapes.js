@@ -42,6 +42,30 @@ export const progressOf = (item) => ({
   lastWatched: whole(item.updatedAt) || 0
 });
 
+/** A show with its episodes, for the mixes. */
+export const showOf = (meta) => ({
+  id: String(meta.id),
+  type: meta.type || "series",
+  name: meta.name || meta.title || "",
+  poster: text(meta.poster),
+  background: text(meta.background),
+  logo: text(meta.logo),
+  description: text(meta.description),
+  releaseInfo: text(meta.releaseInfo),
+  genres: Array.isArray(meta.genres) ? meta.genres.map(String) : [],
+  videos: (Array.isArray(meta.videos) ? meta.videos : []).map((video) => ({
+    id: String(video.id),
+    title: String(video.title || video.name || ""),
+    released: text(video.released),
+    thumbnail: text(video.thumbnail),
+    season: whole(video.season),
+    episode: whole(video.episode ?? video.number),
+    overview: text(video.overview || video.description),
+    runtime: whole(Number.parseInt(video.runtime, 10)),
+    available: typeof video.available === "boolean" ? video.available : null
+  }))
+});
+
 export const watchedOf = (item) => ({
   contentId: item.contentId,
   contentType: item.contentType || "movie",

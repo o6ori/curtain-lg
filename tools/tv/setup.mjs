@@ -41,6 +41,8 @@ export default async (tv) => {
     console.log("state:", JSON.stringify(await ask("state")));
     console.log("wrong key:", JSON.stringify(await ask("tmdb", { value: "abc" })));
     console.log("right key:", JSON.stringify(await ask("tmdb", { value: "0123456789abcdef0123456789abcdef" })));
+    console.log("LinkSnappy without a network:", JSON.stringify(await ask("key", { service: "linksnappy", user: "viewer", value: "pass word" })));
+    console.log("AI key without a network:", JSON.stringify(await ask("ai", { service: "openrouter", value: "sk-or-v1-0123456789012345678901234567890123456789" })));
     console.log("torrent:", JSON.stringify(await ask("link", { value: "magnet:?xt=urn:btih:00" })));
     console.log("addon:", JSON.stringify(await ask("link", { value: `${tv.base}/fx/manifest.json` })));
     await tv.wait(400);

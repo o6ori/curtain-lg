@@ -9,6 +9,8 @@ import { withRequestTimeout } from "../network/requestTimeout.js";
 import { QrCodeGenerator } from "../qr/qrCodeGenerator.js";
 
 const POLL_MS = 500;
+/** How long one call waits for the remote's next press. */
+const WAIT_MS = 15000;
 
 /** Why there is no page: "port" when the helper can't serve one, "network" when the TV has no address. */
 export class PhoneProblem extends Error {
@@ -18,10 +20,14 @@ export class PhoneProblem extends Error {
   }
 }
 
-export async function startPhoneSession({ html, handle, wanted, onEnd, pageQuery = "" }) {
+export function phoneToken() {
   const bytes = new Uint8Array(5);
   globalThis.crypto.getRandomValues(bytes);
-  const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** [kind] "remote" is the phone as a remote: it has a place of its own, takes back [token] and [at], and hears a press at once. */
+export async function startPhoneSession({ html, handle, wanted, onEnd, pageQuery = "", kind, token = phoneToken(), at }) {
   const health = await PluginServiceClient.ensureReady({ force: true }).catch(() => {
     throw new PhoneProblem("port");
   });
@@ -31,13 +37,13 @@ export async function startPhoneSession({ html, handle, wanted, onEnd, pageQuery
       const response = await fetch(`http://127.0.0.1:${port}/phone-config`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, token, ...payload }),
+        body: JSON.stringify({ action, token, kind, ...payload }),
         signal
       });
       if (!response.ok) throw new Error("phone config service");
       return response.json();
-    }, 15000);
-  const session = await control("start", { html }).catch(() => {
+    }, 15000 + (payload.wait || 0));
+  const session = await control("start", { html, port: at }).catch(() => {
     throw new PhoneProblem("port");
   });
 
@@ -77,17 +83,17 @@ export async function startPhoneSession({ html, handle, wanted, onEnd, pageQuery
     if (closed) return;
     if (!wanted()) return stop();
     try {
-      const { requests = [] } = await control("read");
+      const { requests = [] } = kind ? await control("next", { wait: WAIT_MS }) : await control("read");
       for (const request of requests) await answer(request);
     } catch (_) {
       return stop();
     }
-    if (!closed) timer = setTimeout(poll, POLL_MS);
+    if (!closed) timer = setTimeout(poll, kind ? 0 : POLL_MS);
   };
   timer = setTimeout(poll, POLL_MS);
 
   const url = `http://${address}:${session.port}/${token}/${pageQuery ? `?${pageQuery}` : ""}`;
   const canvas = document.createElement("canvas");
   await QrCodeGenerator.generate(canvas, url, 420);
-  return { url, qr: canvas.toDataURL("image/png"), stop };
+  return { url, qr: canvas.toDataURL("image/png"), port: session.port, stop };
 }

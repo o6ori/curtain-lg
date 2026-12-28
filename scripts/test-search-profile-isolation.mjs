@@ -147,6 +147,7 @@ async function setup(platform = "browser") {
               export const PluginStore = { clearProfile() {} };
               export const HomeCatalogSettingsSyncService = { clearProfile() {} };
               export const cancelProfileSettingsCloudSync = () => {};
+              export const queueProfileSettingsCloudSync = () => {};
               const profileStores = {};
               export const createProfileScopedStore = ({ key, normalize = (value) => value }) => {
                 const bucket = () => profileStores[key] || (profileStores[key] = {});

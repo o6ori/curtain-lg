@@ -80,5 +80,12 @@ core/party/Bip340Test.kt
 core/party/NostrPartyTransportTest.kt
 core/party/PartyBasicsTest.kt
 core/party/PartySessionTest.kt
+core/party/PartyFriendsTest.kt
 core/party/PartyLinkPolicyTest.kt
 core/party/PartyCodeLetterLTest.kt
+core/warnings/ContentWarningsTest.kt
+core/scout/ask/AskEngineTest.kt
+core/scout/ask/AskPicksAiTest.kt
+core/scout/ask/AskRecipeTest.kt
+core/scout/ask/AskSpendTest.kt
+core/scout/ScoutAiTagsTest.kt

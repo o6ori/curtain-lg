@@ -2,9 +2,11 @@
  * What the phone page can do on this TV, as PhoneSetupViewModel.kt does it. It is told names and yes or no, never a key
  * and never an address: addon addresses often hold a key.
  */
-import { DebridProviders } from "../../../core/debrid/debridProviders.js";
+import { DEBRID_AUTH_METHODS, DebridProviders } from "../../../core/debrid/debridProviders.js";
+import { signInToLinkSnappy } from "../../../core/debrid/linkSnappySignIn.js";
 import { ProfileGuard } from "../../../core/profile/profileGuard.js";
 import { SharedCore } from "../../../core/shared/sharedCore.js";
+import { ContentWarnings } from "../../../core/warnings/contentWarnings.js";
 import { DebridApi } from "../../../data/remote/api/debridApi.js";
 import { DebridSettingsStore } from "../../../data/local/debridSettingsStore.js";
 import { MdbListSettingsStore } from "../../../data/local/mdbListSettingsStore.js";
@@ -15,7 +17,7 @@ import { readTrackerIds } from "../../../config.js";
 import { addonList, changeAddon } from "../../../data/repository/addonList.js";
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 
-export const SECTIONS = ["services", "links", "sports", "games", "tmdb", "scores", "trackers", "anilist"];
+export const SECTIONS = ["services", "links", "sports", "games", "tmdb", "scores", "warnings", "ai", "trackers", "anilist"];
 
 /** Shorter than any debrid key. */
 const SHORTEST_KEY = 12;
@@ -68,9 +70,14 @@ export function createPhoneSetup({ tell, askAddon, play, forgottenPinOf = null }
   };
 
   const save = forgottenPinOf ? { pin } : {
-    async key({ value, service }) {
+    async key({ value, service, user }) {
       const provider = DebridProviders.visible().find((one) => one.id === service);
       if (!provider) return "WRONG_SHAPE";
+      if (provider.authMethod === DEBRID_AUTH_METHODS.PASSWORD) {
+        const answer = await signInToLinkSnappy(user, value);
+        if (answer === "SAVED") tell({ word: "service", name: provider.displayName });
+        return answer;
+      }
       const found = await DebridApi.checkKey(provider.id, value);
       if (found === "refused") return "REFUSED";
       if (found === "unreachable") return "UNREACHABLE";
@@ -106,6 +113,19 @@ export function createPhoneSetup({ tell, askAddon, play, forgottenPinOf = null }
       if (answer !== "SAVED") return answer;
       MdbListSettingsStore.set({ apiKey: value, enabled: true });
       tell({ word: "scores" });
+      return answer;
+    },
+
+    async warnings({ value }) {
+      const answer = await ContentWarnings.saveKey(value);
+      if (answer === "SAVED") tell({ word: "warnings" });
+      return answer;
+    },
+
+    async ai({ value, service }) {
+      const core = await SharedCore.ready();
+      const answer = await core.saveAiKey(service, value);
+      if (answer === "SAVED") tell({ word: "ai", name: (await core.aiNow()).services.find((one) => one.id === service)?.name });
       return answer;
     },
 
@@ -163,15 +183,19 @@ export function createPhoneSetup({ tell, askAddon, play, forgottenPinOf = null }
     if (forgottenPinOf) return { services: [], lists: {}, saved: [] };
     const debrid = DebridSettingsStore.get();
     const addons = await addonRepository.getInstalledAddons();
-    const sports = await (await SharedCore.ready()).sportsNow();
+    const core = await SharedCore.ready();
+    const sports = await core.sportsNow();
+    const { services: ai } = await core.aiNow();
     return {
-      services: DebridProviders.visible().map(({ id, displayName }) => ({
+      services: DebridProviders.visible().map(({ id, displayName, authMethod }) => ({
         id,
+        byPassword: authMethod === DEBRID_AUTH_METHODS.PASSWORD,
         name: displayName,
         connected: Boolean(DebridProviders.apiKeyFor(debrid, id))
       })),
+      ai: ai.map(({ id, name, hasKey }) => ({ id, name, connected: hasKey })),
       lists: { addons: addons.map((addon) => addon.displayName || addon.name), "sports-links": [...sports.links] },
-      saved: [TmdbKeyStore.get() && "tmdb", sports.hasKey && "games", MdbListSettingsStore.get().apiKey && "scores", TrackerAppStore.trakt() && "trakt", TrackerAppStore.simkl() && "simkl", AniListService.isAuthenticated() && "anilist"].filter(Boolean)
+      saved: [TmdbKeyStore.get() && "tmdb", sports.hasKey && "games", MdbListSettingsStore.get().apiKey && "scores", ContentWarnings.hasKey() && "warnings", TrackerAppStore.trakt() && "trakt", TrackerAppStore.simkl() && "simkl", AniListService.isAuthenticated() && "anilist"].filter(Boolean)
     };
   };
 
@@ -185,9 +209,10 @@ export function createPhoneSetup({ tell, askAddon, play, forgottenPinOf = null }
       return { json: { done: Boolean(one && one.name === body.name && (await changeAddon(one.url, body.change))) } };
     }
     if (method === "GET" && name === "addon") return { json: { answer: question } };
-    const value = String(body?.value || "").trim();
+    // A password may begin or end with a space.
+    const value = name === "key" && body?.user ? String(body?.value || "") : String(body?.value || "").trim();
     if (method !== "POST" || !Object.prototype.hasOwnProperty.call(save, name)) return { status: 404, json: {} };
     if (!value) return { status: 400, json: {} };
-    return { json: { answer: await save[name]({ value, service: String(body.service || "") }) } };
+    return { json: { answer: await save[name]({ value, service: String(body.service || ""), user: String(body.user || "").trim() }) } };
   };
 }

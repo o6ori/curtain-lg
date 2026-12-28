@@ -1,8 +1,10 @@
 import { createCurtainPage } from "../screens/curtain/curtainPage.js";
 import { routeWithTopMenu } from "../screens/curtain/withTopMenu.js";
 import { FirstRunScreen } from "../screens/setup/firstRunScreen.js";
+import { PhoneRemoteScreen } from "../screens/setup/phoneRemoteScreen.js";
 import { PhoneSetupScreen } from "../screens/setup/phoneSetupScreen.js";
 import { ForYouPage } from "../screens/curtain/forYouPage.js";
+import { ScoutPage } from "../screens/curtain/scoutPage.js";
 import { ServicePage } from "../screens/curtain/servicePage.js";
 import { SportsPage } from "../screens/curtain/sportsPage.js";
 import { SignInScreen } from "../screens/account/signInScreen.js";
@@ -106,6 +108,7 @@ const WEBOS_NON_RESTORABLE_ROUTES = new Set([
   "debugConsole",
   "firstRun",
   "phoneSetup",
+  "phoneRemote",
   "plugin",
   "plugins",
   "catalogOrder",
@@ -163,9 +166,11 @@ Object.assign(Router, {
     movies: createCurtainPage("movies"),
     forYou: ForYouPage,
     sports: SportsPage,
+    scout: ScoutPage,
     service: ServicePage,
     firstRun: FirstRunScreen,
     phoneSetup: PhoneSetupScreen,
+    phoneRemote: PhoneRemoteScreen,
     player: createPlayerRoute(),
     signIn: SignInScreen,
     profileSelection: ProfileSelectionScreen,

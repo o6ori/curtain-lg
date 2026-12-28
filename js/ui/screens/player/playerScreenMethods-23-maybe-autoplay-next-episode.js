@@ -1,3 +1,4 @@
+import { SleepTimer } from "../../../core/player/sleepTimer.js";
 import { GREAT_GRACE_MS, titleOfScreen, withRules } from "../../../core/streams/streamRanker.js";
 import { buildNextFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { scraperIdFromPluginBingeGroup } from "../../../core/streams/pluginBingeGroup.js";
@@ -38,7 +39,7 @@ export function createPlayerScreenMethods23() {
       }
 
       const settings = PlayerSettingsStore.getSnapshot();
-      if (!settings.autoplayNextEpisode || !nextEpisode.hasAired) {
+      if (!settings.autoplayNextEpisode || SleepTimer.stopsAtEnd() || !nextEpisode.hasAired) {
         this.nextEpisodeAutoplayAttemptedKey = "";
         return false;
       }

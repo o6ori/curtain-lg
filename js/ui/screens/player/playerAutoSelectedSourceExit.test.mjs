@@ -146,7 +146,7 @@ function createPlayerScreen({
     normalizeItemType: (type) => String(type || "movie").toLowerCase(),
     isSeriesItemType: (type) => type === "series" || type === "tv"
   };
-  const methods = loadFactory(player21Source, "createPlayerScreenMethods21", internals)();
+  const methods = loadFactory(player21Source, "createPlayerScreenMethods21", internals, { MixPlay: { matches: () => false } })();
   return {
     ...methods,
     params: { itemId: "tt100", itemType, autoPlayNav, returnToStreamOnBack, streamRouteParams },

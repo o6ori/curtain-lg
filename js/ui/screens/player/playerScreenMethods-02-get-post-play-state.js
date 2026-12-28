@@ -1,3 +1,4 @@
+import { MixPlay } from "../../../core/mix/mixPlay.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods02() {
@@ -140,7 +141,7 @@ export function createPlayerScreenMethods02() {
         this.moreActionsVisible ||
         this.stillWatchingPromptVisible ||
         this.parentalGuideVisible ||
-        Boolean(this.partyPanelVisible)
+        Boolean(this.partyPanelVisible || this.sleepPanelVisible)
       );
     },
     buildPostPlayRecommendationSnapshot({ playbackEnded = this.postPlayPlaybackEnded } = {}) {
@@ -191,7 +192,8 @@ export function createPlayerScreenMethods02() {
       if (playbackEnded) {
         this.postPlayPlaybackEnded = true;
       }
-      if (!this.postPlayRecommendationController || this.isExternalFrameMode()) {
+      // After an episode of a mix comes the mix's next one, not a recommendation.
+      if (!this.postPlayRecommendationController || this.isExternalFrameMode() || MixPlay.matches(this.params)) {
         return this.getPostPlayState();
       }
       return this.postPlayRecommendationController.update(

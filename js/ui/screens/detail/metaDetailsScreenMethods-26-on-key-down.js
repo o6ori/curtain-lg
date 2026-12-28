@@ -345,6 +345,11 @@ export function createMetaDetailsScreenMethods26() {
         return;
       }
 
+      if (action === "contentWarnings") {
+        this.openWarnings();
+        return;
+      }
+
       if (action === "rateTitle") {
         this.openTitleRatingDialog();
         return;

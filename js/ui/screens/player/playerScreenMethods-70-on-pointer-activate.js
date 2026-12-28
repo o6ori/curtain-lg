@@ -88,7 +88,7 @@ export function createPlayerScreenMethods70() {
         return true;
       }
 
-      if (this.pressPartyPanel?.(target)) return true;
+      if (this.pressPartyPanel?.(target) || this.pressSleepPanel?.(target)) return true;
 
       const sourcesNode = target.closest?.("[data-sources-zone]");
       if (sourcesNode && this.sourcesPanelVisible) {
@@ -227,6 +227,7 @@ export function createPlayerScreenMethods70() {
         this.seekPreviewSeconds != null ||
         (!this.controlsVisible && this.isNextEpisodeCardVisible()) ||
         this.partyPanelVisible ||
+        this.sleepPanelVisible ||
         this.sourcesPanelVisible ||
         this.chaptersPanelVisible ||
         this.subtitleTimingDialogVisible ||
@@ -255,6 +256,7 @@ export function createPlayerScreenMethods70() {
         this.episodeOptionsDialogVisible ||
         this.chaptersPanelVisible ||
         this.partyPanelVisible ||
+        this.sleepPanelVisible ||
         this.subtitleDialogVisible ||
         this.subtitleTimingDialogVisible ||
         this.subtitleSyncPanelVisible ||
@@ -325,6 +327,11 @@ export function createPlayerScreenMethods70() {
         this.skipIntroAutoHidden = false;
         this.stopSkipIntroCountdownAnimation();
         this.renderSkipIntroButton();
+        return true;
+      }
+
+      if (this.sleepPanelVisible) {
+        this.closeSleepPanel();
         return true;
       }
 

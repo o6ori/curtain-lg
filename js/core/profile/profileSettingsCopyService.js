@@ -7,7 +7,7 @@ import { ProviderCredentialSyncService } from "./providerCredentialSyncService.j
 import { AuthManager } from "../auth/authManager.js";
 import { ProfileManager } from "./profileManager.js";
 
-const DEBRID_CREDENTIAL_FIELDS = ["torboxApiKey", "premiumizeApiKey", "realDebridApiKey", "allDebridApiKey"];
+const DEBRID_CREDENTIAL_FIELDS = ["torboxApiKey", "premiumizeApiKey", "realDebridApiKey", "allDebridApiKey", "deepbridApiKey", "linkSnappyCookie"];
 
 function copyMissingCredential(store, sourceProfileId, targetProfileId, fields) {
   const source = store.getForProfile(sourceProfileId) || {};

@@ -1,4 +1,5 @@
 import { FIRST_FILTER } from "./streamGroups.js";
+import { MixPlay } from "../../../core/mix/mixPlay.js";
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods02() {
@@ -246,6 +247,11 @@ export function createStreamScreenMethods02() {
         return false;
       }
       this.streamBackNavigationInProgress = true;
+      if (MixPlay.matches(this.params)) {
+        if (Router.popToExistingRoute?.("scout", MixPlay.page())) return "history";
+        void Router.navigate("scout", MixPlay.page(), { skipStackPush: true, replaceHistory: true, isBackNavigation: true });
+        return true;
+      }
       const itemType = normalizeType(this.params?.itemType);
       const isSeries = itemType === "series" || itemType === "tv";
       if (this.params?.continueWatchingBackHome && !isSeries) {

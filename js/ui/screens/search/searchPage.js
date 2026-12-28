@@ -152,6 +152,7 @@ export const SearchPage = {
     const token = this.loadToken;
     const show = (rows) => {
       if (token !== this.loadToken) return;
+      this.foundFor = query;
       this.found = bestFirst(rows.map((row) => (row.initialItems || row.items).map((item) => itemOf(item, row))), query);
       if (!this.grid.focused) this.grid.at = 0;
       this.showTitles(this.found);
@@ -356,6 +357,19 @@ export const SearchPage = {
     this.node.classList.add("sr-typing");
     this.input.focus();
     this.input.setSelectionRange?.(this.text.length, this.text.length);
+  },
+
+  /** Words from the phone that is a remote. */
+  searchFor(words) {
+    this.closePhone?.();
+    this.input.blur();
+    this.write(words, 0);
+    this.remember();
+  },
+
+  /** What is found for the words, for a phone to pick from. */
+  titles() {
+    return this.open && this.searching && this.foundFor === this.text.trim() ? this.found : [];
   },
 
   askPhone() {

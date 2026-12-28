@@ -12,6 +12,7 @@ import {
 } from "../../core/tracking/trackingLibraryMembership.js";
 import { ListPickerDialog } from "./listPickerDialog.js";
 import { NuvioDialog } from "./nuvioDialog.js";
+import { addToMix } from "./addToMix.js";
 import {
   beginWatchedToggle,
   buildWatchedTitleIdSet,
@@ -293,8 +294,19 @@ export function getPosterListPickerOptions(picker) {
   ];
 }
 
+/** Saves or marks a title without its menu, or takes that back. Whether it is so now. */
+export async function setPosterMark(item, what, on) {
+  const state = await createPosterOptionsState(item);
+  if (!state) return false;
+  const [known, action] = what === "saved" ? ["isSaved", "toggleLibrary"] : ["isWatched", "toggleWatched"];
+  if (Boolean(state[known]) === on) return true;
+  return (await activatePosterOption(state, action))?.type === "updated";
+}
+
+/** [extra]: more lines of the menu, { action, label, run }, which close it. */
 export class PosterOptionsDialogController {
-  constructor({ onDetails, onDismiss = null, onChanged = null } = {}) {
+  constructor({ onDetails, onDismiss = null, onChanged = null, extra = [] } = {}) {
+    this.extra = extra;
     this.onDetails = onDetails;
     this.onDismiss = onDismiss;
     this.onChanged = onChanged;
@@ -340,7 +352,7 @@ export class PosterOptionsDialogController {
     }
     this.dialog?.destroy?.();
     const item = this.state.item;
-    const options = getPosterOptions(this.state);
+    const options = [...getPosterOptions(this.state), ...this.extra, ...(isSeriesType(item.type) ? [addToMix] : [])];
     this.dialog = new NuvioDialog({
       title: item.title || item.name || item.id || "Untitled",
       subtitle: t("home_poster_dialog_subtitle", {}, "Title actions"),
@@ -364,6 +376,12 @@ export class PosterOptionsDialogController {
     }
     if (action === "toggleWatched") {
       return this.toggleWatched(this.state);
+    }
+    const more = [...this.extra, addToMix].find((one) => one.action === action);
+    if (more) {
+      const { item } = this.state;
+      this.destroy({ afterExit: () => void more.run(item) });
+      return true;
     }
     const token = this.openToken;
     this.optionActionInFlight = true;

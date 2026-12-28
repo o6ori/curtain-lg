@@ -7,7 +7,11 @@ import kotlinx.coroutines.cancel
 
 abstract class ViewModel {
     internal val work = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    fun close() = work.cancel()
+    protected open fun onCleared() {}
+    fun close() {
+        work.cancel()
+        onCleared()
+    }
 }
 
 val ViewModel.viewModelScope: CoroutineScope get() = work

@@ -1,10 +1,14 @@
 import * as internals from "./metaDetailsScreenContext.js";
+import { ContentWarnings } from "../../../core/warnings/contentWarnings.js";
+import { openContentWarnings } from "./contentWarningsDialog.js";
 import { ratingMediaReference, TrackingRatings } from "../../../core/tracking/trackingRatings.js";
 import { formatRating, openRatingDialog, ratingProviderName } from "../../components/ratingDialog.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { MdbListTracking } from "../../../data/repository/mdbListTracking.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 
+// Android Icons.Default.WarningAmber.
+const WARNING = "M12 5.99 19.53 19H4.47L12 5.99M12 2 1 21h22L12 2zm1 14h-2v2h2v-2zm0-6h-2v4h2v-4z";
 // Android Icons.Rounded.Star and StarOutline.
 const STAR = "M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
 const STAR_OUTLINE =
@@ -16,6 +20,18 @@ export function createMetaDetailsScreenMethods28() {
   const { t, escapeHtml, escapeAttribute, resolveMetaImdbId, resolveMetaTmdbId } = internals;
 
   return {
+    /** Only with a key and an IMDb number, which the service goes by. */
+    renderWarningsButton() {
+      if (!ContentWarnings.hasKey() || !/^tt\d+$/.test(resolveMetaImdbId(this.meta, this.params) || "")) return "";
+      return `<button class="series-circle-btn focusable" data-action="contentWarnings" aria-label="${escapeAttribute(t("content_warnings_title"))}"><svg class="series-btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${WARNING}" fill="currentColor"/></svg></button>`;
+    },
+    openWarnings() {
+      openContentWarnings({
+        title: this.meta?.name || "",
+        imdbId: resolveMetaImdbId(this.meta, this.params),
+        closed: () => this.focusDetailDescriptor({ selector: '[data-action="contentWarnings"]' })
+      });
+    },
     titleRatingMedia() {
       return ratingMediaReference(
         { ...(this.meta || {}), imdbId: resolveMetaImdbId(this.meta, this.params), tmdbId: resolveMetaTmdbId(this.meta, this.params) },

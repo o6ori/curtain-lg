@@ -6,11 +6,14 @@ import { loadContinueWatching } from "../../navigation/lateParts.js";
 
 /** The collection of ServiceCards.kt. */
 const SERVICES = "streaming_services";
+/** The one of ScoutMixCatalogProvider: each tile is a mix of the viewer's own. */
+const MIXES = "scout_mixes";
 const PAGES = new Set(["home", "shows", "movies", "forYou", "sports"]);
 
 export function openTitle(item) {
   if (item.type === "folder" && item.collection.id === SERVICES)
     return Router.navigate("service", { service: item.id });
+  if (item.type === "folder" && item.collection.id === MIXES) return Router.navigate("scout", { page: "mix", id: item.id });
   if (item.type === "folder")
     return Router.navigate("catalogSeeAll", tileParams(item.collection, item.folder));
   if (item.entry) return loadContinueWatching().then((part) => part.open(item.entry));

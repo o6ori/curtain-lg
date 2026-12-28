@@ -16,7 +16,6 @@ import { TMDB_KEY } from "../../../data/local/tmdbKeyStore.js";
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 import { catalogRepository } from "../../../data/repository/catalogRepository.js";
 import { I18n } from "../../../i18n/index.js";
-import { runAfterFirstHomePaint } from "../../../runtime/startupScheduler.js";
 import { loadContinueWatching } from "../../navigation/lateParts.js";
 import { HomeSnapshot } from "./homeSnapshot.js";
 import { RowShelf, withTypesOnSharedTitles } from "./rowShelf.js";

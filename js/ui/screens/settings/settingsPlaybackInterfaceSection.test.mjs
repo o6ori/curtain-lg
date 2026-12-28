@@ -26,12 +26,19 @@ test("Player Interface group carries the same overlays and details as Android TV
   const renderBody = await loadFunction(
     "./settingsScreenPlaybackMarkup-03-interface.js",
     "renderPlaybackInterfaceBody",
-    { internals: { t: (key) => key } }
+    {
+      internals: { t: (key) => key },
+      globals: { ContentWarnings: { hasKey: () => false }, AiLimit: { now: () => null, read: async () => false, money: String } }
+    }
   );
   const keys = [];
   const html = renderBody.call(
     {
       renderToggleRow: ({ focusKey }) => {
+        keys.push(focusKey);
+        return "";
+      },
+      renderActionRow: ({ focusKey }) => {
         keys.push(focusKey);
         return "";
       }
@@ -45,6 +52,8 @@ test("Player Interface group carries the same overlays and details as Android TV
     "playback:moreButtons",
     "playback:osdClock",
     "playback:parentalGuide",
+    "playback:contentWarnings",
+    "playback:aiLimit",
     "playback:chapters",
     "playback:chapterTitle"
   ]);

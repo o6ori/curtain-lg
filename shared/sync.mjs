@@ -68,7 +68,7 @@ for (const file of readFileSync(path.join(here, "tests.txt"), "utf8").split("\n"
     .replace(/^import org\.junit\.Test$/m, "import kotlin.test.Test").replace(/^import org\.junit\.Assert\.\*$/m, ["assertEquals", "assertTrue", "assertFalse", "assertThrows", "assertNull"].map((n) => `import org.junit.Assert.${n}`).join("\n")).replace(/^import org\.junit\.(Before|After)$/gm, "import kotlin.test.$1Test as $1"));
 }
 for (const name of readFileSync(path.join(here, "strings.txt"), "utf8").split("\n").filter(Boolean)) strings.add(name);
-const counted = new Set();
+const counted = new Set(plurals);
 for (const file of readdirSync(path.join(here, "src/lg"))) {
   const own = readFileSync(path.join(here, "src/lg", file), "utf8");
   for (const m of own.matchAll(/R\.string\.(\w+)/g)) strings.add(m[1]);

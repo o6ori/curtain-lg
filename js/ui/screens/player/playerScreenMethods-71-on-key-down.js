@@ -130,6 +130,13 @@ export function createPlayerScreenMethods71() {
       if (this.partyPanelVisible && this.handlePartyPanelKey(event)) {
         return;
       }
+      if (this.sleepPanelVisible && this.handleSleepPanelKey(event)) {
+        return;
+      }
+      if (isSelectKeyCode(keyCode) && this.keepWatchingInsteadOfSleep?.()) {
+        event?.preventDefault?.();
+        return;
+      }
       if (this.nextEpisodeBackExitArmed) {
         this.nextEpisodeBackExitArmed = false;
       }

@@ -30,6 +30,13 @@ async function ask(path, body) {
   return r.json();
 }
 const row = (list, text) => { const li = document.createElement('li'); li.textContent = text; list.append(li); };
+let byPassword = [];
+function askedFor() {
+  const signIn = byPassword.includes(el('service').value);
+  el('user-part').hidden = !signIn;
+  document.querySelector('label[for=key]').textContent = signIn ? words.password : words.key;
+}
+if (el('service')) el('service').onchange = askedFor;
 async function refresh() {
   if (el('manage')) await manage();
   const s = await ask('/api/state');
@@ -37,6 +44,12 @@ async function refresh() {
     const chosen = el('service').value; el('service').replaceChildren();
     s.services.forEach(x => el('service').add(new Option(x.name + (x.connected ? ' (' + words.connected + ')' : ''), x.id)));
     if (chosen) el('service').value = chosen;
+    byPassword = s.services.filter(x => x.byPassword).map(x => x.id); askedFor();
+  }
+  if (el('ai-service')) {
+    const chosen = el('ai-service').value; el('ai-service').replaceChildren();
+    (s.ai || []).forEach(x => el('ai-service').add(new Option(x.name + (x.connected ? ' (' + words.connected + ')' : ''), x.id)));
+    if (chosen) el('ai-service').value = chosen;
   }
   for (const [id, names] of Object.entries(s.lists || {})) if (el(id)) { el(id).replaceChildren(); names.forEach(x => row(el(id), x)); }
   s.saved.forEach(id => { if (el(id)) el(id).placeholder = words.keySaved; });
@@ -60,10 +73,12 @@ async function manage() {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function send(id) {
-  const input = el(id), value = input.value.trim(); if (!value) { input.focus(); return; }
+  const signIn = id === 'key' && !el('user-part').hidden;
+  const input = el(id), value = signIn ? input.value : input.value.trim(); if (!value) { input.focus(); return; }
+  if (signIn && !el('user').value.trim()) { el('user').focus(); return; }
   const button = el(id + '-send'); button.disabled = true; say(id, 'working');
   try {
-    let answer = (await ask('/api/' + id, { value, service: el('service') ? el('service').value : '' })).answer; say(id, answer);
+    let answer = (await ask('/api/' + id, { value, service: (el(id === 'ai' ? 'ai-service' : 'service') || {}).value || '', user: signIn ? el('user').value : undefined })).answer; say(id, answer);
     while (answer === 'ASK_ON_TV') { await wait(1500); answer = (await ask('/api/addon')).answer; }
     say(id, answer);
     if (['SAVED', 'SAVED_NO_PAID_PLAN', 'ADDED', 'PLAYING', 'PIN_REMOVED'].includes(answer)) input.value = '';
@@ -83,7 +98,7 @@ refresh().catch(() => {});`;
 
 const link = (address) => `<p><a href="https://${address}" target="_blank" rel="noreferrer">${address}</a></p>`;
 
-/** [sections] says which parts there are, in this order: services, links (or addons, to change them too), sports, games, tmdb, scores, warnings, trackers (or trakt or simkl alone), anilist. */
+/** [sections] says which parts there are, in this order: services, links (or addons, to change them too), sports, games, tmdb, scores, warnings, ai, trackers (or trakt or simkl alone), anilist. */
 export function buildPhoneSetupPage({ t, locale, sections, title = t("setup_phone_title") }) {
   const s = (key) => h(t(key));
   const field = (id, label, button, secret) => `
@@ -99,7 +114,7 @@ export function buildPhoneSetupPage({ t, locale, sections, title = t("setup_phon
   const simkl = `<h3>Simkl</h3><p>${s("setup_web_simkl_body")}</p>${link("simkl.com/settings/developer/new/")}` + field("simkl", "setup_web_client_id", "setup_web_save", true);
   const cards = {
     services: () =>
-      card("services", `<label for="service">${s("setup_web_service")}</label><select id="service"></select>` + field("key", "setup_web_key", "setup_web_connect", true)),
+      card("services", `<label for="service">${s("setup_web_service")}</label><select id="service"></select><div id="user-part" hidden><label for="user">${s("lg_linksnappy_user")}</label><input id="user" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><p class="note">${s("lg_linksnappy_untried")}</p></div>` + field("key", "setup_web_key", "setup_web_connect", true)),
     links: () => card("links", `<ul id="addons"></ul>${field("link", "setup_web_link", "setup_web_send", false)}`),
     addons: () => card("links", field("link", "setup_web_link", "setup_web_send", false) + '<ul id="manage"></ul>'),
     sports: () => card("sports", `<ul id="sports-links"></ul>${field("sports", "setup_web_link", "setup_web_save", false)}`),
@@ -107,6 +122,7 @@ export function buildPhoneSetupPage({ t, locale, sections, title = t("setup_phon
     tmdb: () => key("tmdb"),
     scores: () => key("scores"),
     warnings: () => key("warnings"),
+    ai: () => key("ai", `<label for="ai-service">${s("setup_web_service")}</label><select id="ai-service"></select>`),
     pin: () => card("pin", field("pin", "setup_web_key", "setup_web_pin_remove", true)),
     trackers: () => card("trackers", trakt + simkl),
     trakt: () => `<section>${trakt}</section>`,
@@ -127,6 +143,8 @@ export function buildPhoneSetupPage({ t, locale, sections, title = t("setup_phon
       ["closed", "setup_web_closed"],
       ["connected", "setup_web_connected"],
       ["keySaved", "setup_web_key_saved"],
+      ["key", "setup_web_key"],
+      ["password", "lg_linksnappy_password"],
       ["off", "addons_badge_disabled"],
       ["up", "lg_addons_phone_up"],
       ["turnOn", "lg_addons_phone_on"],

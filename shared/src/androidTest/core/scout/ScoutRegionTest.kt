@@ -49,17 +49,6 @@ class ScoutRegionTest {
         assertEquals("Portugal", scoutRegionName(scoutRegion("PT", Locale.forLanguageTag("pt-BR")), english))
     }
 
-    @Test
-    fun `with no box region the old country from the app language is kept`() {
-        val before = Locale.getDefault()
-        try {
-            Locale.setDefault(Locale.forLanguageTag("en-AU"))
-            assertEquals("AU", ScoutAnswers(tunes = setOf(ScoutTune.FROM_COUNTRY)).slice(today).movie?.withOriginCountry)
-            assertEquals("AU", scoutRegion())
-        } finally {
-            Locale.setDefault(before)
-        }
-    }
 
     @Test
     fun `ready-made mixes follow the box's region`() {

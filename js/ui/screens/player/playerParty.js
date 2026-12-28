@@ -228,7 +228,7 @@ export function createPlayerPartyMethods() {
     },
     renderPartyPanel() {
       const party = CurtainParty.now();
-      const seen = JSON.stringify([party, this.partyStarting, party.active && statusLine(party)], (key, value) => (key === "driftMs" || key === "sharedUrl" ? undefined : value));
+      const seen = JSON.stringify([party, CurtainParty.friends(), this.partyStarting, party.active && statusLine(party)], (key, value) => (key === "driftMs" || key === "sharedUrl" ? undefined : value));
       if (seen === this.partySeen) return;
       this.partySeen = seen;
       if (party.active) {

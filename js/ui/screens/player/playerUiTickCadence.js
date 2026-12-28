@@ -20,7 +20,7 @@ export function buildPlayerSlowTickStateKey(screen = {}) {
     stateFlag(screen.episodePanelVisible),
     stateFlag(screen.speedDialogVisible),
     stateFlag(screen.moreActionsVisible),
-    stateFlag(screen.partyPanelVisible),
+    stateFlag(screen.partyPanelVisible || screen.sleepPanelVisible),
     stateFlag(screen.pauseOverlayVisible),
     stateFlag(screen.stillWatchingPromptVisible),
     stateFlag(screen.parentalGuideVisible),

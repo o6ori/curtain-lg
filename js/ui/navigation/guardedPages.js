@@ -12,7 +12,7 @@ import { askPin } from "../components/pinDialog.js";
 import { Router } from "./routerState.js";
 
 const LOCKED = [
-  "settings", "plugin", "plugins", "addonOrder", "catalogOrder", "collections", "collectionEditor", "sports", "trakt", "phoneSetup",
+  "settings", "plugin", "plugins", "addonOrder", "catalogOrder", "collections", "collectionEditor", "sports", "trakt", "phoneSetup", "phoneRemote",
   "debugConsole"
 ];
 const PLAYING = ["stream", "player"];

@@ -1,10 +1,11 @@
-// A small Nostr relay for the tests: it passes events on to whoever subscribed, and remembers none.
+// A small Nostr relay for the tests: it passes events on to whoever subscribed, and keeps invites (kind 4711) for later.
 import crypto from "node:crypto";
 import http from "node:http";
 
 export async function openRelay() {
   const clients = new Set();
   const texts = [];
+  const kept = [];
   const tell = (client, message) => {
     const body = Buffer.from(JSON.stringify(message));
     const head = body.length < 126 ? Buffer.from([0x81, body.length]) : Buffer.from([0x81, 126, body.length >> 8, body.length & 255]);
@@ -18,10 +19,12 @@ export async function openRelay() {
     const [what, ...rest] = JSON.parse(text);
     if (what === "REQ") {
       client.wants.set(rest[0], rest.slice(1));
+      for (const event of kept) if (rest.slice(1).some((filter) => fits(filter, event))) tell(client, ["EVENT", rest[0], event]);
       tell(client, ["EOSE", rest[0]]);
     } else if (what === "CLOSE") client.wants.delete(rest[0]);
     else if (what === "EVENT") {
       tell(client, ["OK", rest[0].id, true, ""]);
+      if (rest[0].kind === 4711) kept.push(rest[0]);
       for (const other of clients) for (const [id, filters] of other.wants) if (filters.some((filter) => fits(filter, rest[0]))) tell(other, ["EVENT", id, rest[0]]);
     }
   };

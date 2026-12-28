@@ -2,6 +2,18 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.4.0
+
+What the Fire TV app could do and this one could not:
+
+- For you has mixes (your shows played in turn), a page with your taste, one suggestion at a time, filters, a page for a country and a choice of who is watching.
+- Ask for something to watch in your own words, with a key of your own for Claude, ChatGPT, Gemini or another service. A daily limit keeps the cost in hand.
+- Content warnings from viewers on a title's page, with a free key from DoesTheDogDie.
+- A watch party has friends: invite them from the TV, and an invite appears on theirs.
+- Your phone as a remote, with its keyboard for searching (Settings, Integrations).
+- A sleep timer in the player.
+- Deepbrid and LinkSnappy besides the other debrid services.
+
 ## 0.3.5
 
 - Curtain opens with an animation: two spotlights find its name, then the light widens onto the profiles or Home. It has a quiet sound.

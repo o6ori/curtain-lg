@@ -33,7 +33,48 @@ const without = (...names) => (text) => names.reduce((left, name) => {
   return left.slice(0, start) + left.slice(left.indexOf("\n    }\n", at) + 7);
 }, text);
 
+/** A view model without the Compose screen under it: up to [end], and [more] pieces from below. */
+const untilScreen = (end, more = "") => (text) => {
+  const at = text.indexOf(end);
+  if (at < 0) throw new Error(`no ${end}`);
+  return text.slice(0, at).replace(/^import (androidx\.(compose|activity|tv|hilt|lifecycle\.compose)|coil3|android\.text|java\.time\.format|com\.nuvio\.tv\.ui\.(components\.(?!posteroptions)|theme|v2|screens\.(detail|calendar))).*\n/gm, "")
+    .replace(/^@OptIn\(.*\)\n(?=$)/gm, "").replace(/^private val \w+ = \d+\.dp\n/gm, "") + more;
+};
 export default {
+  "core/aitranslate/TranslateConnectors.kt": (text) => {
+    const part = (start) => {
+      const at = text.indexOf(start);
+      if (at < 0) throw new Error(`TranslateConnectors: no ${start}`);
+      return text.slice(at, text.indexOf("\n    }\n", at) + 7);
+    };
+    return `package com.nuvio.tv.core.aitranslate
+
+import com.nuvio.tv.core.scout.ask.*
+import kotlinx.serialization.json.*
+
+data class TranslateUsage(val inputTokens: Long, val outputTokens: Long)
+
+/** Of the subtitle translation only what an answer costs, for the daily limit on asking. */
+object TranslateModels {
+${part("    fun microUsdPerToken(")}
+${part("    fun costMicroUsd(")}}
+
+object TranslateConnectors {
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+${part("    fun replyCostMicroUsd(")}
+${part("    private fun reportedCost(")}
+${part("    private fun usage(")}}
+`;
+  },
+  "core/scout/ScoutMixLibrary.kt": [
+    ["local().resources.getQuantityString(R.plurals.scout_mixes_name_more, more, first, second, more)", 'jvm.printf(lg.Texts.counted("scout_mixes_name_more", more), arrayOf(first, second, more))']
+  ],
+  "ui/screens/scout/ScoutCountryPage.kt": (text) => untilScreen("/** The country's name as Android")(text),
+  "ui/screens/scout/ScoutReadyMixesPage.kt": (text) => untilScreen("@Composable\ninternal fun readyMixName")(text),
+  "ui/screens/scout/ScoutMixOwnScreen.kt": (text) => untilScreen("/** The mix's name: the choices made")(text)
+    .replace("private data class OwnLine", "internal data class OwnLine").replace("private fun ownLines", "internal fun ownLines"),
+  "core/warnings/ContentWarnings.kt": (text) => text.slice(0, text.indexOf("@EntryPoint\n")).replace(/^import (androidx\.compose|dagger\.hilt\.(EntryPoint|InstallIn|components|internal|android\.EntryPoint)).*\n/gm, ""),
   "core/streamrules/SeaDexClient.kt": (text) => text.slice(0, text.indexOf("@Module\n")).replace(/^import (com\.nuvio\.tv\.core\.network|dagger|okhttp3\.Cache|java\.io\.File).*\n/gm, ""),
   "core/streamrules/StreamRulesSource.kt": (text) => text.slice(0, text.indexOf("@Module\n")),
   "data/repository/ArcDiagnostics.kt": pieces(["object ArcStreamPicks {"], ["java.text.SimpleDateFormat", "java.util.Date", "java.util.Locale"]),
@@ -41,6 +82,9 @@ export default {
   "core/streamrules/Patterns.kt": [["        override fun fillInStackTrace(): Throwable = this\n", ""]],
   // The LG player remembers its last link itself; the rules only need the shape of one.
   "data/local/StreamLinkCacheDataStore.kt": (text) => text.slice(0, text.indexOf("@Singleton\n")).replace(/^import .*\n/gm, ""),
+  // LG always tells its language and country.
+  "test/core/scout/ScoutRegionTest.kt": without("with no box region the old country from the app language is kept"),
+  "test/core/scout/ask/AskEngineTest.kt": without("the search line waits for a sentence or an empty result", "a main service keeps no model from the phone form", "the phone form rejects bad input", "the state sent to the phone never holds a key"),
   "test/core/scout/sync/ScoutRatingSyncLogicTest.kt": without("ratings answers are read in every known shape", "request body carries ids, whole ratings and the date"),
   "test/core/party/Bip340Test.kt": [[/val stream = .*\n\s*return stream\.bufferedReader\(\)\.readLines\(\)/, () => `return """${readFileSync(new URL("test/bip340-test-vectors.csv", import.meta.url), "utf8").trim()}""".lines()`]],
   "test/core/tracking/TrackingMediaTest.kt": without("history marks without episode coordinates only pass for films"),
@@ -68,6 +112,7 @@ export default {
   ),
   // Only the answer every service gives; the service itself is not part of Curtain for LG yet.
   "core/debrid/TorboxDirectDebridResolver.kt": keep("sealed class DirectDebridResolveResult"),
+  "core/debrid/LinkSnappyDirectDebridResolver.kt": [["answer.request.url.isHttps", 'answer.request.url.startsWith("https://")']],
   "core/server/SetupServer.kt": keep("enum class SetupAnswer"),
   "core/tracking/TrackingProvider.kt": keep("enum class TrackingProviderId"),
   // The page keeps Trakt, Simkl and MDBList itself; of the trackers only AniList runs in here.

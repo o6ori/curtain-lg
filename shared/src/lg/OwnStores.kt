@@ -30,8 +30,10 @@ class WatchedItemsPreferences {
     suspend fun getAllItems(profileId: Int): List<WatchedItem> = watched.value[profileId].orEmpty()
 }
 
+/** [others] holds the profiles that watch along on For you. */
 class WatchProgressPreferences(private val all: Flow<List<WatchProgress>>) {
-    fun observeAllProgress(profileId: Int): Flow<List<WatchProgress>> = all
+    val others = HashMap<Int, List<WatchProgress>>()
+    fun observeAllProgress(profileId: Int): Flow<List<WatchProgress>> = others[profileId]?.let { flowOf(it) } ?: all
 }
 
 /** No custom poster addresses on LG. */

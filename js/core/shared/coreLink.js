@@ -8,7 +8,7 @@ import { SAY_EVERY_MS, standOf } from "./partyMirror.js";
 
 /** What is told again and again. The call gives back a way to stop. */
 const LISTENING = new Set([
-  "aniList", "forYou", "kidsNeedKey", "onParty", "onPartyTitle", "onSportsPlay", "rowChanges", "rows", "scoutSettings", "sportsInMenu", "sportsPage", "thumb"
+  "aniList", "forYou", "kidsNeedKey", "onParty", "onPartyFriends", "onPartyTitle", "onSportsPlay", "rowChanges", "rows", "scoutPage", "scoutSettings", "sportsInMenu", "sportsPage", "thumb"
 ]);
 
 const portOf = (worker) => ({

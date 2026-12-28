@@ -216,6 +216,11 @@ export function createPlayerScreenMethods68() {
         return;
       }
 
+      if (action === "sleepTimer") {
+        this.toggleSleepPanel();
+        return;
+      }
+
       if (action === "streamInfo") {
         this.showStreamInfo();
         return;

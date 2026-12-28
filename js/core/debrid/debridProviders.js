@@ -2,7 +2,9 @@ export const DEBRID_PROVIDER_IDS = {
   TORBOX: "torbox",
   PREMIUMIZE: "premiumize",
   REAL_DEBRID: "realdebrid",
-  ALL_DEBRID: "alldebrid"
+  ALL_DEBRID: "alldebrid",
+  DEEPBRID: "deepbrid",
+  LINKSNAPPY: "linksnappy"
 };
 
 export const DEBRID_CAPABILITIES = {
@@ -14,7 +16,9 @@ export const DEBRID_CAPABILITIES = {
 
 export const DEBRID_AUTH_METHODS = {
   API_KEY: "apiKey",
-  DEVICE_CODE: "deviceCode"
+  DEVICE_CODE: "deviceCode",
+  /** A name and a password, typed once; what the service gives back for them is kept. */
+  PASSWORD: "password"
 };
 
 const PROVIDERS = [
@@ -63,6 +67,26 @@ const PROVIDERS = [
     visibleInUi: true,
     authMethod: DEBRID_AUTH_METHODS.API_KEY,
     apiKeyField: "allDebridApiKey",
+    capabilities: [DEBRID_CAPABILITIES.CLIENT_RESOLVE, DEBRID_CAPABILITIES.LOCAL_TORRENT_RESOLVE]
+  },
+  {
+    // Answered by the shared code too, like the next one. Neither says beforehand whether it has a torrent.
+    id: DEBRID_PROVIDER_IDS.DEEPBRID,
+    displayName: "Deepbrid",
+    shortName: "DB",
+    visibleInUi: true,
+    authMethod: DEBRID_AUTH_METHODS.API_KEY,
+    apiKeyField: "deepbridApiKey",
+    capabilities: [DEBRID_CAPABILITIES.CLIENT_RESOLVE, DEBRID_CAPABILITIES.LOCAL_TORRENT_RESOLVE]
+  },
+  {
+    // Built from another player's open code, because LinkSnappy has no guide.
+    id: DEBRID_PROVIDER_IDS.LINKSNAPPY,
+    displayName: "LinkSnappy",
+    shortName: "LS",
+    visibleInUi: true,
+    authMethod: DEBRID_AUTH_METHODS.PASSWORD,
+    apiKeyField: "linkSnappyCookie",
     capabilities: [DEBRID_CAPABILITIES.CLIENT_RESOLVE, DEBRID_CAPABILITIES.LOCAL_TORRENT_RESOLVE]
   }
 ];

@@ -4,6 +4,7 @@ package lg
 
 import android.content.Context
 import com.nuvio.tv.LocaleCache
+import com.nuvio.tv.R
 import com.nuvio.tv.core.link.SourceLink
 import com.nuvio.tv.core.link.addonBaseUrl
 import com.nuvio.tv.core.link.linkTitle
@@ -12,6 +13,7 @@ import com.nuvio.tv.core.link.videoLink
 import com.nuvio.tv.core.catalog.*
 import com.nuvio.tv.core.debrid.*
 import com.nuvio.tv.core.network.NetworkResult
+import com.nuvio.tv.core.player.EpisodeShufflePlayback
 import com.nuvio.tv.core.player.PlayerSessionTracker
 import com.nuvio.tv.core.player.ScreensaverController
 import com.nuvio.tv.core.profile.LocalProfilePins
@@ -31,6 +33,9 @@ import com.nuvio.tv.core.ratinglimit.RatingLimitGate
 import com.nuvio.tv.core.ratinglimit.RatingLimits
 import com.nuvio.tv.core.scout.*
 import com.nuvio.tv.core.scout.sync.ScoutRatingSync
+import com.nuvio.tv.core.scout.ask.*
+import com.nuvio.tv.core.aitranslate.AiSubtitleService
+import com.nuvio.tv.core.privacy.PrivateViewing
 import com.nuvio.tv.core.secret.SecretBox
 import com.nuvio.tv.core.sports.*
 import com.nuvio.tv.core.streamrules.*
@@ -54,9 +59,12 @@ import com.nuvio.tv.data.repository.TraktAuthService
 import com.nuvio.tv.domain.model.*
 import com.nuvio.tv.ui.navigation.RemoteIdle
 import com.nuvio.tv.ui.screens.home.*
+import com.nuvio.tv.ui.screens.scout.ScoutCountryViewModel
 import com.nuvio.tv.ui.screens.sports.SportsViewModel
 import com.nuvio.tv.ui.util.asStable
 import com.squareup.moshi.Moshi
+import com.nuvio.tv.core.warnings.ContentWarnings
+import com.nuvio.tv.core.warnings.ContentWarningsAnswer
 import dagger.Lazy
 import java.time.ZoneId
 import java.util.Locale
@@ -108,8 +116,9 @@ class Parts(context: Context, traktPass: () -> String?, signedInToTrakt: Boolean
     val progress = PageProgress()
     val library = PageLibrary()
     private val meta = PageMeta()
-    private val layout = LayoutPreferenceDataStore()
-    private val watchedItems = WatchedItemsPreferences()
+    val layout = LayoutPreferenceDataStore()
+    val watchedItems = WatchedItemsPreferences()
+    val startedItems = WatchProgressPreferences(progress.allProgress)
     val tmdb = TmdbApiWeb(web, "https://api.themoviedb.org/3/")
     val tmdbService = TmdbService(tmdb, TmdbIdStore(context))
     val tmdbSettings = TmdbSettingsDataStore(factory, profiles)
@@ -121,36 +130,58 @@ class Parts(context: Context, traktPass: () -> String?, signedInToTrakt: Boolean
     val pinAsks = PinAskStore(context)
     val locks = ProfileLockStateDataStore(pins)
     val kidsLock = KidsLock(gate, profiles, locks, KidsLock.Clock())
-    private val folders = ScoutFolderSupport(scoutStore, profiles, lazily { progress }, lazily { library }, lazily { tmdbService })
-    private val taste = ScoutTasteRepository(context, tmdb, tmdbService, progress, scoutStore, profiles)
-    private val aiTags = ScoutAiTags()
+    val folders = ScoutFolderSupport(scoutStore, profiles, lazily { progress }, lazily { library }, lazily { tmdbService })
+    val taste = ScoutTasteRepository(context, tmdb, tmdbService, progress, scoutStore, profiles)
+    // Asking in words, with the viewer's own key.
+    val privacy = PrivateViewing()
+    val vault = AskKeyVault(context, lazily { profiles })
+    val aiCost = AiSubtitleService(context, profiles)
+    val aiStore = ScoutAiStore(context, profiles)
+    val door by lazy { AskDoor(context, vault, lazily { gate }, profiles) }
+    val resolver = TmdbCollectionSourceResolver(context, tmdb, tmdbSettings)
+    val askRows = AskRowsStore(factory, profiles)
+    val asking: AskService by lazy {
+        AskService(
+            context, OkHttpAskTransport(), TmdbAskTitleLookup(tmdb, tmdbSettings), art, door, lazily { progress }, resolver,
+            setOf(ScoutAskTasteSource(context, scoutStore, aiStore)), lazily { aiCost }
+        )
+    }
+    val askRunner by lazy { AskRunner(askRows, asking, gate, privacy) }
+    private val moodAi = ScoutMoodAiStore(context, profiles, aiStore, vault)
+    private val aiTags = ScoutAiTags(context, moodAi, lazily { asking })
     private val picks = ScoutPicksBuilder(
-        context, tmdb, lazily { taste }, lazily { ScoutPicksAi() }, profiles, tmdbService,
+        context, tmdb, lazily { taste }, lazily { ScoutPicksAi(aiStore, vault, lazily { asking }) }, profiles, tmdbService,
         lazily { TraktApiWeb(web, "https://api.trakt.tv/") }, lazily { TraktAuthService(traktPass) },
         lazily { TraktAuthDataStore(flowOf(signedInToTrakt)) }, lazily { aiTags }
     )
     val hidden = HiddenTitlesStore(factory, profiles, lazily { tmdbService })
     val engine = ScoutEngine(
-        context, tmdb, tmdbService, tmdbSettings, lazily { progress }, watchedItems, lazily { WatchProgressPreferences(progress.allProgress) },
-        scoutStore, profiles, folders, picks, lazily { ScoutMoodCheck() }, lazily { gate }, lazily { aiTags }, lazily { ScreensaverController() },
+        context, tmdb, tmdbService, tmdbSettings, lazily { progress }, watchedItems, lazily { startedItems },
+        scoutStore, profiles, folders, picks, lazily { ScoutMoodCheck(moodAi, lazily { finder }, lazily { asking }, profiles, lazily { readyMixes }) }, lazily { gate }, lazily { aiTags }, lazily { ScreensaverController() },
         lazily { hidden }
     )
-    private val moodAi = ScoutMoodAiStore()
-    val finder = ScoutPicksFinder(context, tmdb, tmdbSettings, engine, scoutStore, moodAi)
+    val finder: ScoutPicksFinder = ScoutPicksFinder(context, tmdb, tmdbSettings, engine, scoutStore, moodAi)
     val art = ScoutArtwork(
         tmdbService, metadata, tmdbSettings, layout, lazily { meta }, ScoutAddonArt(context, scoutStore, tmdbService, lazily { meta })
     )
-    val resolver = TmdbCollectionSourceResolver(context, tmdb, tmdbSettings)
+    val mixStore = ScoutMixStore(factory, profiles)
+    val readyMixes: ScoutReadyMixBuilder by lazy { ScoutReadyMixBuilder(context, finder, tmdbService, mixStore, moodAi) }
     val scout = ScoutCatalogProvider(art, context, engine, scoutStore, resolver, folders, picks, lazily { ScoutRatingSync() })
     private val moods = MoodRows(scout, lazily { finder }, context)
     val builtIn = BuiltInCatalogs(setOf(
         TopTenRows(lazily { addons }, lazily { catalogs }, context), scout, ServiceCards(context, tmdb), moods,
-        PageRows(lazily { addons }, lazily { catalogs }, lazily { moods }, context)
+        PageRows(lazily { addons }, lazily { catalogs }, lazily { moods }, context),
+        AskCatalogProvider(askRows, lazily { asking }, lazily { gate }), ScoutMixCatalogProvider(context, mixStore, scoutStore, gate)
     ))
     val debridSettings = DebridSettingsDataStore(factory, profiles)
     private val allDebrid = AllDebridApiWeb(web, "https://api.alldebrid.com/")
     val accounts = DebridAccounts(context, debridSettings, RealDebridApiWeb(web, "https://api.real-debrid.com/rest/1.0/"), RealDebridAuth(), allDebrid)
     val allDebridLinks = AllDebridDirectDebridResolver(debridSettings, allDebrid, AllDebridFileSelector(), accounts)
+    private val deepbrid = DeepbridApiWeb(web, "https://www.deepbrid.com/api/v1/")
+    val deepbridLinks = DeepbridDirectDebridResolver(debridSettings, deepbrid)
+    private val linkSnappy = LinkSnappyApiWeb(web, "https://linksnappy.com/api/")
+    val linkSnappySignIn = LinkSnappySignIn(linkSnappy)
+    val linkSnappyLinks = LinkSnappyDirectDebridResolver(debridSettings, linkSnappy, client)
     val tv = DeviceFactsSource()
     val player = PlayerSettingsDataStore()
     val choices = StreamChoiceSettingsDataStore(factory, profiles)
@@ -170,7 +201,19 @@ class Parts(context: Context, traktPass: () -> String?, signedInToTrakt: Boolean
     val sportsMenu = SportsMenu(sportsLinks, profiles, gate, locks, kidsLock, scores)
     val scoreService = Highlightly(client, scores, context, Highlightly.BASE.toHttpUrl(), jvm.System::currentTimeMillis)
     val schedule = SportsSchedule(context, scoreService, scores, { ZoneId.systemDefault() }, jvm.System::currentTimeMillis)
-    val forYou by lazy { ForYou(finder, art, gate, scoutStore) }
+    val country by lazy {
+        ScoutCountryViewModel(context, ScoutCountryShelfSource(context, tmdb, tmdbSettings, finder, engine, scoutStore), finder, art, scoutStore)
+    }
+    val forYou by lazy { ForYou(finder, art, gate, scoutStore, folders, profiles, { country }, { door.suits() }) }
+    val pages by lazy {
+        ScoutPages(
+            context, this,
+            ScoutPages.MixParts(
+                ScoutMixLibrary(context, AskedMeta(), EpisodeShufflePlayback(progress), progress, tmdbService, finder),
+                ScoutMixSuggestions(tmdb, tmdbService, tmdbSettings, folders, art), player
+            )
+        )
+    }
     val sports by lazy { SportsViewModel(sportsLinks, reader, schedule, scores) }
 }
 
@@ -183,6 +226,7 @@ class CurtainCore(options: dynamic) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val context = Context()
     private val parts: Parts
+    private val warnings by lazy { ContentWarnings(context, OkHttpClient.Builder().build()) }
 
     init {
         val saved = HashMap<String, String>()
@@ -205,7 +249,10 @@ class CurtainCore(options: dynamic) {
         LocaleCache.localeTag = tag
     }
 
-    fun profile(id: Int) = parts.profiles.pick(id)
+    fun profile(id: Int) {
+        if (id != parts.profiles.activeProfileId.value) parts.pages.closeAll()
+        parts.profiles.pick(id)
+    }
     /** [{ id, name }], the main one first. A profile that is gone leaves no PIN and no limit for the next one in its place. */
     fun setProfiles(list: Array<dynamic>) {
         parts.profiles.profiles.value = list.map { UserProfile(it.id as Int, it.name as? String ?: "", "") }
@@ -214,6 +261,9 @@ class CurtainCore(options: dynamic) {
     fun forgetProfile(id: Int) {
         parts.gate.forgetProfile(id)
         parts.aniListFile.removeProfile(id)
+        partyFriends.forgetProfile(id)
+        parts.vault.removeProfile(id)
+        parts.aiCost.forgetProfile(id)
         forgetPin(id)
     }
 
@@ -436,6 +486,94 @@ class CurtainCore(options: dynamic) {
     /** Whether there was something to go back from. */
     fun forYouBack(): Boolean = parts.forYou.back()
 
+    /**
+     * Another profile that watches along, with what it has [watched] and [started]: { unlocked, retryAfterSeconds }, as
+     * [checkPin] says it. Without a [pin] one that has a PIN stays out.
+     */
+    fun forYouJoin(id: Int, pin: String?, watched: dynamic, started: dynamic): dynamic {
+        val answer = if (parts.locks.now[id] == true) checkPin(id, pin.orEmpty()) else js("({ unlocked: true })")
+        if (answer.unlocked == true) {
+            parts.watchedItems.watched.value = parts.watchedItems.watched.value + (id to into<List<WatchedItem>>(watched))
+            parts.startedItems.others[id] = into(started)
+            parts.forYou.join(id)
+        }
+        return answer
+    }
+
+    // The pages next to For you: "taste", "one", "filters", "country", "ready", "own", "mix", "playMix", "ask" and "ai"
+
+    /** Tells [tell] what the page shows, now and with every change, and [go] where a press leads (SheetOut and SheetWay). */
+    fun scoutPage(page: String, id: String, tell: (dynamic) -> Unit, go: (dynamic) -> Unit): () -> Unit {
+        val job = parts.pages.show(page, id, { tell(it.out()) }, { go(it.out()) })
+        return { job.cancel() }
+    }
+
+    fun scoutHidden(page: String, id: String) = parts.pages.hide(page, id)
+    fun scoutStand(page: String, id: String, kind: String, key: String) = parts.pages.stand(page, id, kind, key)
+    fun scoutPress(page: String, id: String, kind: String, key: String) = parts.pages.press(page, id, kind, key)
+    /** What was typed for an item that asks for something. */
+    fun scoutGiven(page: String, id: String, kind: String, key: String, text: String) = parts.pages.given(page, id, kind, key, text)
+    /** Whether the page had something of its own to go back from. */
+    fun scoutBack(page: String, id: String): Boolean = parts.pages.back(page, id)
+    fun scoutClose(page: String, id: String) = parts.pages.close(page, id)
+    /** How an episode of a mix ended: "left", "watched", "ended" or "nolinks". */
+    fun mixReturned(mixId: String, contentId: String, videoId: String, how: String) = parts.pages.returned(mixId, contentId, videoId, how)
+
+    private fun showOf(item: dynamic): MetaPreview {
+        val id = item.id as String
+        return MetaPreview(
+            id = id, type = ContentType.SERIES, rawType = "series", name = item.title as? String ?: "", poster = item.poster as? String, posterShape = PosterShape.POSTER,
+            background = item.background as? String, logo = null, description = null, releaseInfo = null, imdbRating = null, genres = emptyList(), imdbId = id.takeIf { it.startsWith("tt") }
+        )
+    }
+    /** Adding [item] ({ id, title, poster, background }), a show, to a mix: { title, fresh, mixes: [SheetItem] }, where one that holds it is `on`. */
+    fun mixesFor(item: dynamic): Promise<dynamic> = scope.promise {
+        val show = showOf(item)
+        val out = js("({})")
+        out.title = Texts.say(R.string.scout_mixes_add_title, show.name)
+        out.fresh = Texts.say(R.string.scout_mixes_new)
+        out.mixes = parts.pages.mixesFor(show).out()
+        out
+    }
+    fun toggleInMix(mixId: String?, item: dynamic): Promise<Unit> = scope.promise { parts.pages.toggleInMix(mixId, showOf(item)) }
+
+    fun privateViewing(on: Boolean) { parts.privacy.now = on }
+
+    // AI with the viewer's own key
+
+    /** { services: [{ id, name, line, hasKey }], active, limits: [cents], limit, spent (cents), suits }; never a key. */
+    fun aiNow(): dynamic {
+        val keys = parts.vault.current()
+        val out = js("({})")
+        out.services = AskProvider.entries.map {
+            val one = js("({})")
+            one.id = it.id
+            one.name = ScoutWords.name(it)
+            one.line = ScoutWords.line(it)
+            one.hasKey = it in keys.configs
+            one
+        }.toTypedArray()
+        out.active = keys.active?.id
+        out.limits = AiSubtitleService.LIMIT_CHOICES_CENTS.toTypedArray()
+        out.limit = parts.aiCost.dailyLimitCents
+        out.spent = parts.aiCost.spentTodayMicroUsd().toDouble() / 10_000
+        out.suits = parts.door.suits()
+        return out
+    }
+
+    fun setAiLimit(cents: Int?) { parts.aiCost.dailyLimitCents = cents }
+
+    /** A word of SetupAnswer. A key is tried first, and kept unless it is wrong. */
+    fun saveAiKey(service: String, key: String): Promise<String> = scope.promise {
+        val config = AskConfig(AskProvider.fromId(service) ?: return@promise "REFUSED", key.trim())
+        val answer = parts.asking.testKey(config)
+        val failure = (answer as? AskKeyTest.Failed)?.failure
+        if (failure == AskFailure.BAD_KEY) return@promise "REFUSED"
+        if (failure == AskFailure.NETWORK) return@promise "UNREACHABLE"
+        parts.vault.save(config, makeActive = parts.vault.current().active == null)
+        "SAVED"
+    }
+
     // What the profile chose for its picks
 
     /** Tells [tell] the profile's ScoutSettings, now and with every change. */
@@ -491,12 +629,17 @@ class CurtainCore(options: dynamic) {
     // Watching together, with the Fire TV app too. Nothing about it exists before somebody asks.
 
     private val partyRelays = (options.relays as? Array<String>)?.toList()
+    private val partyFriends by lazy { PartyFriendStore(context) }
     private val party by lazy {
-        Party(scope, { partyRelays ?: com.nuvio.tv.core.party.PartyRelays.DEFAULT }, { partyLook?.name as? String ?: "" }, { partyLook?.colour as? String })
+        Party(
+            scope, { partyRelays ?: com.nuvio.tv.core.party.PartyRelays.DEFAULT },
+            { PartyLook(partyLook?.name as? String ?: "", partyLook?.colour as? String, partyLook?.avatar as? String, partyLook?.leavesNothing == true) },
+            partyFriends, parts.profiles, { parts.locks.now[it] == true }, { !parts.kidsLock.isLocked(parts.locks.now) }
+        )
     }
     private var partyLook: dynamic = null
 
-    /** { name, colour } of the profile in use. */
+    /** { name, colour, avatar, leavesNothing } of the profile in use. */
     fun partyAs(look: dynamic) {
         partyLook = look
         party.session.announceName()
@@ -528,6 +671,22 @@ class CurtainCore(options: dynamic) {
     fun partyPlayer(player: dynamic, media: dynamic) = party.attach(player, partyMediaOf(media))
     fun partyPlayerGone() = party.detach()
     fun partySeeks() = party.session.noteLocalSeek()
+
+    /** Tells [tell] about friends and invites, at once and with every change; see PartyFriendly.out. */
+    fun onPartyFriends(tell: (dynamic) -> Unit): () -> Unit {
+        val job = party.friendly.changes.onEach { tell(party.friendly.out()) }.launchIn(scope)
+        return { job.cancel() }
+    }
+    fun addPartyFriend(memberId: String) = party.session.addFriend(memberId)
+    fun answerFriendRequest(accept: Boolean) = party.session.answerFriendRequest(accept)
+    fun friendNoticeSeen() = party.friendly.noticeSeen()
+    fun removePartyFriend(key: String) = party.friendly.remove(key)
+    fun inviteToParty(key: String): Promise<Unit> = scope.promise { party.friendly.invite(key) }
+    fun cancelPartyInvite(key: String) = party.friendly.cancel(key)
+    /** The profile to open first, after which it joins by itself; null when there is nothing more to do. */
+    fun joinPartyInvite(): Int? = party.friendly.joinInvite()
+    fun dismissPartyInvite() = party.friendly.dismissInvite()
+    fun partyVisible(now: Boolean) = party.friendly.setVisible(now)
 
     /** Which of [files] is what the party is watching: for each "SAME_FILE", "LIKELY_SAME", "DIFFERENT" or "UNKNOWN". */
     fun partyMatches(files: Array<dynamic>): Array<String> {
@@ -587,6 +746,29 @@ class CurtainCore(options: dynamic) {
     /** Each answers with a word of SetupAnswer. */
     fun addSportsLink(typed: String): Promise<String> = scope.promise { parts.sportsLinks.add(typed).name }
     fun removeSportsLink(at: Int) { parts.sportsLinks.all.value.getOrNull(at)?.let(sports::remove) }
+    // Content warnings
+
+    /** A word of SetupAnswer. */
+    fun saveWarningsKey(typed: String): Promise<String> = scope.promise { warnings.saveKey(typed).name }
+
+    /** { warnings: [{ topic, yes, no }] }, or { problem }: TOO_MANY, KEY_REFUSED or UNREACHABLE. */
+    fun contentWarnings(imdbId: String): Promise<dynamic> = scope.promise {
+        val out = js("({})")
+        when (val answer = warnings.of(imdbId)) {
+            is ContentWarningsAnswer.Known -> out.warnings = answer.warnings.map { warning ->
+                val one = js("({})")
+                one.topic = warning.topic
+                one.yes = warning.yes
+                one.no = warning.no
+                one
+            }.toTypedArray()
+            ContentWarningsAnswer.TooMany -> out.problem = "TOO_MANY"
+            ContentWarningsAnswer.KeyRefused -> out.problem = "KEY_REFUSED"
+            ContentWarningsAnswer.Unreachable -> out.problem = "UNREACHABLE"
+        }
+        out
+    }
+
     fun saveScoresKey(typed: String): Promise<String> = scope.promise { parts.scoreService.saveKey(typed).name }
 
     // Sources
@@ -633,15 +815,23 @@ class CurtainCore(options: dynamic) {
 
     // Debrid
 
-    fun saveAllDebridKey(typed: String): Promise<Unit> = scope.promise {
-        parts.debridSettings.setProviderApiKey(DebridProviders.ALL_DEBRID_ID, typed.trim())
-        parts.debridSettings.setEnabled(typed.isNotBlank())
+    /** [keys] by service: { alldebrid, deepbrid, linksnappy }. The services the page answers for itself are not told. */
+    fun saveDebridKeys(keys: dynamic): Promise<Unit> = scope.promise {
+        val typed = listOf(DebridProviders.ALL_DEBRID_ID, DebridProviders.DEEPBRID_ID, DebridProviders.LINKSNAPPY_ID)
+            .associateWith { id -> (keys[id] as? String).orEmpty().trim() }
+        typed.forEach { (id, key) -> parts.debridSettings.setProviderApiKey(id, key) }
+        parts.debridSettings.setEnabled(typed.values.any { it.isNotBlank() })
     }
 
-    /** The address of a torrent's file at AllDebrid: { answer: "Success", url, filename, size } or why there is none. */
-    fun allDebridLink(stream: dynamic, season: Int?, episode: Int?): Promise<dynamic> = scope.promise {
+    /** The address of a torrent's file at one of these services: { answer: "Success", url, filename, size } or why there is none. */
+    fun debridLink(service: String, stream: dynamic, season: Int?, episode: Int?, mayAdd: Boolean): Promise<dynamic> = scope.promise {
         val asked = into<Stream>(stream)
-        val given = parts.allDebridLinks.resolve(asked, season, episode)
+        val given = when (service) {
+            DebridProviders.ALL_DEBRID_ID -> parts.allDebridLinks.resolve(asked, season, episode)
+            DebridProviders.DEEPBRID_ID -> parts.deepbridLinks.resolve(asked, season, episode, mayAdd)
+            DebridProviders.LINKSNAPPY_ID -> parts.linkSnappyLinks.resolve(asked, season, episode, mayAdd)
+            else -> DirectDebridResolveResult.Error
+        }
         val out = js("({})")
         out.answer = given::class.simpleName
         if (given is DirectDebridResolveResult.Success) {
@@ -651,4 +841,7 @@ class CurtainCore(options: dynamic) {
         }
         out
     }
+
+    /** The cookie to keep, or null when LinkSnappy did not accept the name or the password, which are kept nowhere. */
+    fun linkSnappySignIn(username: String, password: String): Promise<String?> = scope.promise { parts.linkSnappySignIn.signIn(username, password) }
 }

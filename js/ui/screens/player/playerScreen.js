@@ -82,6 +82,7 @@ import { createPlayerScreenMethods76 } from "./playerScreenMethods-76-chapters-p
 import { createPlayerScreenMethods77 } from "./playerScreenMethods-77-episode-options.js";
 
 import { createPlayerPartyMethods } from "./playerParty.js";
+import { createPlayerSleepMethods } from "./playerSleepTimer.js";
 export * from "./playerScreenContext.js";
 export const PlayerScreen = {
   ...StreamInfoMethods,
@@ -166,5 +167,6 @@ export const PlayerScreen = {
   ...createPlayerScreenMethods75(),
   ...createPlayerScreenMethods76(),
   ...createPlayerScreenMethods77(),
+  ...createPlayerSleepMethods(),
   ...createPlayerPartyMethods()
 };

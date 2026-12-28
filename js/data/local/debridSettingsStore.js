@@ -194,6 +194,8 @@ export const DEBRID_SETTINGS_DEFAULTS = {
   premiumizeApiKey: "",
   realDebridApiKey: "",
   allDebridApiKey: "",
+  deepbridApiKey: "",
+  linkSnappyCookie: "",
   preferredResolverProviderId: "",
   instantPlaybackPreparationLimit: 0,
   streamMaxResults: 0,
@@ -531,7 +533,9 @@ function normalizePreferredResolverProviderId(source) {
     ["torbox", source.torboxApiKey],
     ["premiumize", source.premiumizeApiKey],
     ["realdebrid", source.realDebridApiKey],
-    ["alldebrid", source.allDebridApiKey]
+    ["alldebrid", source.allDebridApiKey],
+    ["deepbrid", source.deepbridApiKey],
+    ["linksnappy", source.linkSnappyCookie]
   ]
     .filter(([id, key]) => id !== "realdebrid" && String(key || "").trim())
     .map(([id]) => id);
@@ -558,6 +562,8 @@ function normalizeDebridSettings(value = {}) {
     premiumizeApiKey: String(source.premiumizeApiKey || "").trim(),
     realDebridApiKey: String(source.realDebridApiKey || "").trim(),
     allDebridApiKey: String(source.allDebridApiKey || "").trim(),
+    deepbridApiKey: String(source.deepbridApiKey || "").trim(),
+    linkSnappyCookie: String(source.linkSnappyCookie || "").trim(),
     preferredResolverProviderId: normalizePreferredResolverProviderId(source),
     instantPlaybackPreparationLimit: Math.max(
       0,
@@ -614,7 +620,11 @@ function providerApiKeyField(providerId) {
         ? "realDebridApiKey"
         : normalizedProviderId === "alldebrid"
           ? "allDebridApiKey"
-          : "";
+          : normalizedProviderId === "deepbrid"
+            ? "deepbridApiKey"
+            : normalizedProviderId === "linksnappy"
+              ? "linkSnappyCookie"
+              : "";
 }
 
 function queueProviderCredentialPush(profileId) {
@@ -687,7 +697,7 @@ export const DebridSettingsStore = {
     const current = store.getForProfile(profileId);
     const partial = { [field]: String(apiKey || "").trim() };
     const next = { ...current, ...partial };
-    const hasAnyVisibleKey = Boolean(next.torboxApiKey || next.premiumizeApiKey || next.allDebridApiKey);
+    const hasAnyVisibleKey = Boolean(next.torboxApiKey || next.premiumizeApiKey || next.allDebridApiKey || next.deepbridApiKey || next.linkSnappyCookie);
     if (!partial[field] && !hasAnyVisibleKey) {
       partial.enabled = false;
     }

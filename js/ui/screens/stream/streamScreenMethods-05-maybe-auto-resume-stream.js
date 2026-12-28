@@ -4,7 +4,14 @@ import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMa
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { BuiltInUsenetService } from "../../../core/usenet/builtInUsenetService.js";
 import { cachedStreamLinkCandidate } from "../../../core/streams/streamLinkReuse.js";
+import { MixPlay } from "../../../core/mix/mixPlay.js";
 import * as internals from "./streamScreen.js";
+
+/** A mix finds a source for its next episode by itself, also where the viewer else picks each one. */
+const settingsFor = (params, settings) =>
+  params?.mixId && String(settings.streamAutoPlayMode || "MANUAL").toUpperCase() === "MANUAL"
+    ? { ...settings, streamAutoPlayMode: "FIRST_STREAM", streamAutoPlaySource: "ALL_SOURCES" }
+    : settings;
 
 export function createStreamScreenMethods05() {
   const {
@@ -30,7 +37,7 @@ export function createStreamScreenMethods05() {
 
   return {
     initializeDirectAutoPlayFlow({ returningFromPlayer = false } = {}) {
-      const settings = PlayerSettingsStore.get();
+      const settings = settingsFor(this.params, PlayerSettingsStore.get());
       this.directAutoPlayFlowEnabled = false;
       this.directAutoPlayOverlayActive = false;
       this.directAutoPlayMessage = "";
@@ -211,7 +218,12 @@ export function createStreamScreenMethods05() {
       if (Router.getCurrent() !== "stream") {
         return;
       }
-      const settings = PlayerSettingsStore.get();
+      if (allLoaded && !this.streams.length && MixPlay.matches(this.params)) {
+        MixPlay.report("nolinks");
+        this.navigateBackFromStream();
+        return;
+      }
+      const settings = settingsFor(this.params, PlayerSettingsStore.get());
       if (this.params?.manualSelection) {
         return;
       }

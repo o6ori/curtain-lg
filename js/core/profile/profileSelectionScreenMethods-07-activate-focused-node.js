@@ -2,24 +2,12 @@ import { TypeOnOk } from "../../ui/components/typeOnOk.js";
 import * as internals from "./profileSelectionScreen.js";
 import { askProfilePhoto } from "./profilePhoto.js";
 import { ProfileGuard } from "./profileGuard.js";
-import { ProfileSettingsSyncService } from "./profileSettingsSyncService.js";
-
-// shortcut: fixed 3 s wait, measured pull is ~1 s on a healthy server; tune if it is often slower.
-const PROFILE_SETTINGS_PULL_WAIT_MS = 3000;
+import { enterProfile } from "./enterProfile.js";
 
 export function createProfileSelectionScreenMethods07() {
   const {
-    Router,
-    ProfileManager,
-    StartupSyncService,
     ScreenUtils,
-    MemberAccessRepository,
     ProfileBackgroundRepository,
-    ThemeManager,
-    I18n,
-    detailWatchedEnrichmentService,
-    resolveExperienceRoute,
-    PluginRuntime,
     getDefaultProfileColor,
     isTextInput
   } = internals;
@@ -202,40 +190,7 @@ export function createProfileSelectionScreenMethods07() {
         ) || null;
       profileCard?.classList?.add("is-activating");
       try {
-        // A provider started under the previous profile must not publish late
-        // results into the newly selected profile's stream screen.
-        PluginRuntime.cancelAll();
-        await ProfileManager.setActiveProfile(profileId);
-        void import("../library/libraryStatusAutomation.js")
-          .then(({ scheduleLibraryStatusAutomation }) =>
-            scheduleLibraryStatusAutomation(profileId)
-          )
-          .catch(() => {});
-        // The account wins at sign-in. Load its settings before Home so an
-        // edit made right after login cannot be pushed over them first, but
-        // never hold the profile screen on a slow server: past the limit the
-        // pull goes on in the background, as on auto-entry.
-        await Promise.race([
-          ProfileSettingsSyncService.pull(profileId).catch(() => false),
-          new Promise((resolve) => setTimeout(resolve, PROFILE_SETTINGS_PULL_WAIT_MS))
-        ]);
-        StartupSyncService.enableProfileScopedSync();
-        detailWatchedEnrichmentService.invalidateAllCache();
-        await I18n.init();
-        const memberAccess = await MemberAccessRepository.getAccess().catch(() => MemberAccessRepository.getCurrentAccess());
-        ThemeManager.apply({ enforceAccess: true, access: memberAccess });
-        I18n.apply();
-        const experienceRoute = await resolveExperienceRoute(profileId);
-        void StartupSyncService.requestSyncNow({
-          notifyPullCompleted: ["home", "plugins"].includes(experienceRoute)
-        }).catch((error) => {
-          console.warn("Profile background sync failed", error);
-        });
-        await Router.navigate(
-          experienceRoute,
-          experienceRoute === "home" ? { forceReload: true } : {},
-          experienceRoute === "home" ? {} : { replaceHistory: true, skipStackPush: true }
-        );
+        await enterProfile(profileId);
       } catch (error) {
         console.warn("Failed to activate profile", error);
         this.isActivatingProfile = false;

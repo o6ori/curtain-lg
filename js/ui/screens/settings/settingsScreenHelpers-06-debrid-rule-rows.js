@@ -211,6 +211,9 @@ export async function validateDebridApiKey(providerId, apiKey) {
   if (provider.id === "alldebrid") {
     return DebridApi.validateAllDebridApiKey(normalized);
   }
+  if (provider.id === "deepbrid") {
+    return DebridApi.validateDeepbridApiKey(normalized);
+  }
   return false;
 }
 

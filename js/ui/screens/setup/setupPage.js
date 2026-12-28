@@ -40,6 +40,9 @@ export class SetupPage {
 
   mark() {
     Array.from(this.rows.children).forEach((node, at) => node.classList.toggle("on", at === this.at));
+    // A long list moves along with the remote.
+    const on = this.rows.children[this.at];
+    if (on && this.rows.scrollHeight > this.rows.clientHeight) this.rows.scrollTop = on.offsetTop - (this.rows.clientHeight - on.offsetHeight) / 2;
   }
 
   onKeyDown(event) {

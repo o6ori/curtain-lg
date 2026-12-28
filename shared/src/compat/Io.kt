@@ -18,7 +18,7 @@ open class InputStream(internal val text: String) : AutoCloseable {
 
 /** A file is a named text in lg.Shelf. */
 class File(path: String) {
-    constructor(parent: File, child: String) : this(parent.path + "/" + child)
+    constructor(parent: File?, child: String) : this(parent?.path.orEmpty() + "/" + child)
     constructor(parent: String, child: String) : this("$parent/$child")
 
     val path: String = path.replace(DOUBLED, "/")

@@ -20,6 +20,8 @@ import {
 } from "./core/diagnostics/framePaceDiagnostics.js";
 import { detailWatchedEnrichmentService } from "./data/repository/detailWatchedEnrichmentService.js";
 import { NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
+import { PhoneRemote } from "./core/phone/phoneRemote.js";
+import { RemoteTarget } from "./ui/navigation/remoteTarget.js";
 import { FocusEngine } from "./ui/navigation/focusEngine.js";
 import { PlayerController } from "./core/player/playerController.js";
 import { clearTvIfAsked } from "./core/account/clearTv.js";
@@ -972,6 +974,9 @@ async function bootstrapApp() {
   AmbientMode.start();
   setPhysicalArrowsProvider(() => Boolean(Router.getCurrentScreen?.()?.usesPhysicalArrows?.()));
   FocusEngine.init();
+  PhoneRemote.setTarget(RemoteTarget);
+  for (const name of ["visibilitychange", "webkitvisibilitychange"])
+    document.addEventListener(name, () => (document.hidden || document.webkitHidden ? PhoneRemote.appHidden() : PhoneRemote.appShown()));
   setupProviderCredentialForegroundLifecycle();
   setupTizenPlaybackLifecycle();
   setupTizenAppControlLifecycle();

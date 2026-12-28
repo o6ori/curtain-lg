@@ -126,6 +126,7 @@ export function createSettingsScreenMethods07() {
     },
     renderIntegrationHub() {
       this.actionMap.set("integration:hub:phone", () => Router.navigate("phoneSetup"));
+      this.actionMap.set("integration:hub:remote", () => Router.navigate("phoneRemote"));
       this.actionMap.set("integration:hub:debrid", () => {
         this.integrationView = "debrid";
         this.contentFocusKey = null;
@@ -157,6 +158,12 @@ export function createSettingsScreenMethods07() {
                   leadingIcon: "phone_android",
                   title: t("setup_phone_title"),
                   subtitle: t("setup_phone_sub")
+                })}
+                ${this.renderActionRow({
+                  focusKey: "integration:hub:remote",
+                  leadingIcon: "settings_remote",
+                  title: t("remote_title"),
+                  subtitle: t("remote_sub")
                 })}
                 ${this.renderActionRow({
                   focusKey: "integration:hub:debrid",

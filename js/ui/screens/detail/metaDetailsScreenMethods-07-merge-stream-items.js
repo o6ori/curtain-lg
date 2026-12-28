@@ -269,6 +269,7 @@ export function createMetaDetailsScreenMethods07() {
                 ${showWatchedButton ? `<button class="series-circle-btn focusable${this.isMarkedWatched ? " is-selected" : ""}" data-action="toggleWatched" aria-label="${escapeAttribute(this.isMarkedWatched ? t("common.markUnwatched", {}, "Mark Unwatched") : t("common.markWatched", {}, "Mark Watched"))}">${renderWatchedGlyph(this.isMarkedWatched)}</button>` : ""}
                 ${this.renderRatingButton()}
                 ${trailerButton}
+                ${this.renderWarningsButton()}
               </div>
               ${this.renderResumeIndicator()}
               ${this.renderHeroMetaRows(meta)}

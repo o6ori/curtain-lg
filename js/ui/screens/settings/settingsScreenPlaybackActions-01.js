@@ -5,6 +5,8 @@ import {
   SOURCE_STARTUP_TIMEOUT_SECONDS_MIN,
   SOURCE_STARTUP_TIMEOUT_SECONDS_STEP
 } from "../../../core/player/sourceFallback.js";
+import { AiLimit } from "../../../core/shared/aiLimit.js";
+import { ContentWarnings } from "../../../core/warnings/contentWarnings.js";
 import { compileAutoPlayRegex } from "../../../core/streams/streamAutoPlaySelector.js";
 
 // Same presets and patterns as Android TV's StreamRegexDialog.
@@ -116,6 +118,32 @@ export function registerPlaybackActionsPart01(model) {
       returnFocusKey: "playback:reuseLastLinkCache",
       onSelect: (option) => {
         PlayerSettingsStore.set({ streamReuseLastLinkCacheHours: Number(option.id) });
+      }
+    });
+  });
+  this.actionMap.set("playback:aiLimit", () => {
+    const { limits = [], limit = null } = AiLimit.now() || {};
+    this.openOptionDialog({
+      title: t("ai_subs_limit_title"),
+      options: [...limits.filter(Boolean).map((cents) => ({ id: cents, label: t("ai_subs_limit_value", [AiLimit.money(cents)]) })), { id: 0, label: t("ai_subs_limit_none") }],
+      selectedId: limit || 0,
+      returnFocusKey: "playback:aiLimit",
+      onSelect: ({ id }) => AiLimit.set(Number(id) || null)
+    });
+  });
+  this.actionMap.set("playback:contentWarnings", () => {
+    this.openTextDialog({
+      title: t("content_warnings_key_title"),
+      subtitle: t("content_warnings_key_sub"),
+      secret: true,
+      returnFocusKey: "playback:contentWarnings",
+      ...(ContentWarnings.hasKey() ? { clearLabel: t("action_clear", {}, "Clear"), onClear: () => ContentWarnings.saveKey("").then(() => true) } : {}),
+      onSubmit: async (value) => {
+        if (!String(value || "").trim()) return true;
+        const answer = await ContentWarnings.saveKey(value);
+        if (answer === "SAVED") return true;
+        if (this.textDialog) this.textDialog.statusMessage = t(answer === "UNREACHABLE" ? "content_warnings_unreachable" : "content_warnings_key_refused");
+        return false;
       }
     });
   });

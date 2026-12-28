@@ -56,7 +56,7 @@ export default async (tv) => {
   await tv.key("right", 1, 600);
   say(await tv.js("__heard.includes(39)"), "the next press does");
 
-  await tv.js(`localStorage.setItem("profiles",JSON.stringify([{id:"1",name:"Wil",isPrimary:true,avatarColorHex:"#1E88E5"}]));localStorage.setItem("openWithLastProfile","false")`);
+  await tv.js(`localStorage.setItem("profiles",JSON.stringify([{id:"1",name:"Sam",isPrimary:true,avatarColorHex:"#1E88E5"}]));localStorage.setItem("openWithLastProfile","false")`);
   await start();
   say(!(await tv.js("NuvioBootGuard.isHomePicture()")), "no Home behind them when the profiles come first");
   await tv.until("document.querySelector('.profile-card')&&document.querySelector('.profile-card').offsetWidth", 30000);

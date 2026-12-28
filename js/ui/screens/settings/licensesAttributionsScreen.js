@@ -16,6 +16,7 @@ const SECTIONS = [
       ["premiumize", "https://www.premiumize.me"],
       ["torbox", "https://torbox.app"],
       ["mdblist", "https://mdblist.com"],
+      ["dogdie", "https://www.doesthedogdie.com"],
       ["introdb", "https://introdb.app/"],
       ["imdb", "https://developer.imdb.com/non-commercial-datasets/"]
     ]
