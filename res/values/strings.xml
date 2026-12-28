@@ -4287,6 +4287,10 @@
     <string name="nav_for_you">For you</string>
     <string name="search_near_matches">Close matches for “%1$s”</string>
     <string name="curtain_no_rows">There is nothing to show here yet. Add an add-on in Settings to fill this page.</string>
+    <string name="curtain_startup_animation">Startup animation</string>
+    <string name="curtain_startup_animation_subtitle">Spotlights find Curtain\'s name when the app opens. Any button skips them</string>
+    <string name="curtain_startup_sound">Startup sound</string>
+    <string name="curtain_startup_sound_subtitle">Play the quiet sound that goes with it</string>
 
     <!-- Setting up: the same words as the Fire TV app. -->
     <string name="setup_phone_title">Set up from your phone</string>

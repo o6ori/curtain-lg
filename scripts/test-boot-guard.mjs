@@ -417,3 +417,57 @@ test("unsupported device controls are never covered by launch artwork", () => {
   assert.equal(document.getElementById("nuvio-startup-splash"), null);
   assert.equal(buttons(document)[0].textContent, "Close");
 });
+
+/** The spotlights as boot-guard.js sees them, with what it asked of them. */
+function spotlights({ ownThread = true, storage = {}, userAgent = MODERN_WEBOS } = {}) {
+  const asked = [];
+  const harness = createHarness({
+    launchIntro: true,
+    userAgent,
+    storage,
+    extraWindow: {
+      CurtainOpening: {
+        start(options) {
+          asked.push(options.sound ? "start" : "start silent");
+          return { ownThread, open: () => asked.push("open"), remove: () => asked.push("remove") };
+        }
+      }
+    }
+  });
+  return { ...harness, asked };
+}
+
+const MODERN_WEBOS =
+  "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36";
+
+test("the spotlights start with the page and open once a page stands behind them", () => {
+  const { asked, guard } = spotlights();
+  assert.deepEqual(asked, ["start"]);
+  guard.ready(true);
+  assert.deepEqual(asked, ["start"], "Home is still loading");
+  guard.ready(false);
+  assert.deepEqual(asked, ["start", "open"]);
+});
+
+test("the spotlights can be silent or stay away", () => {
+  assert.deepEqual(spotlights({ storage: { startupSoundEnabled: "false" } }).asked, ["start silent"]);
+  assert.deepEqual(spotlights({ storage: { startupSplashEnabled: "false" } }).asked, []);
+});
+
+test("an error is never covered by the spotlights", () => {
+  const { asked, guard } = spotlights();
+  guard.scriptFailed("app.bundle.js");
+  assert.deepEqual(asked, ["start", "remove"]);
+});
+
+test("the Home of last time stands there only where the start goes past the profiles", () => {
+  const kept = JSON.stringify({ format: 1, profile: "1", width: 1920, locale: "en", html: "<div></div>" });
+  const start = (storage) =>
+    createHarness({
+      userAgent: MODERN_WEBOS,
+      storage: { "nuvio.homePicture": kept, activeProfileId: '"1"', ...storage },
+      extraWindow: { innerWidth: 1920 }
+    }).guard.isHomePicture();
+  assert.equal(start({}), false);
+  assert.equal(start({ openWithLastProfile: "true" }), true);
+});

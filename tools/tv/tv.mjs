@@ -39,7 +39,12 @@ export const KEY = {
   pause: 19
 };
 
-export async function openTv(engine, outDir, { dist = process.env.DIST || path.join(root, "dist"), init = "", outside = null, account = false } = {}) {
+// The first press only ends the spotlights at the start; walks that press at once go without them (option `opening`).
+const WITHOUT_OPENING = `Object.defineProperty(window,"CurtainOpening",{get(){},set(){}});`;
+// Every start opens on the profiles; the walks of everything else start at Home (option `profiles`).
+const WITHOUT_PROFILES = `for(const key of ["openWithLastProfile","hasEverSelectedProfile"])if(localStorage.getItem(key)===null)localStorage.setItem(key,"true");`;
+
+export async function openTv(engine, outDir, { dist = process.env.DIST || path.join(root, "dist"), init = "", outside = null, account = false, opening = false, profiles = false } = {}) {
   fs.mkdirSync(outDir, { recursive: true });
   const requests = [];
   const server = http.createServer((req, res) => {
@@ -175,7 +180,7 @@ export async function openTv(engine, outDir, { dist = process.env.DIST || path.j
     mobile: false
   });
   await send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `window.PalmSystem={deviceInfo:JSON.stringify({modelName:"TEST",platformVersion:"${sys}",screenWidth:1920,screenHeight:1080}),launchParams:"{}",stageReady(){},activate(){}};window.__TV_TEST_BASE__="${base}";window.__CURTAIN_TEST_WITHOUT_ACCOUNT__=${!account};${init}`
+    source: `window.PalmSystem={deviceInfo:JSON.stringify({modelName:"TEST",platformVersion:"${sys}",screenWidth:1920,screenHeight:1080}),launchParams:"{}",stageReady(){},activate(){}};window.__TV_TEST_BASE__="${base}";window.__CURTAIN_TEST_WITHOUT_ACCOUNT__=${!account};${opening ? "" : WITHOUT_OPENING}${profiles ? "" : WITHOUT_PROFILES}${init}`
   });
   const tv = {
     base,

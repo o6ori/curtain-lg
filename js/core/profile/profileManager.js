@@ -4,9 +4,12 @@ import { clearProfileLocalData } from "./profileLocalDataReset.js";
 
 const PROFILES_KEY = "profiles";
 const ACTIVE_PROFILE_ID_KEY = "activeProfileId";
-const REMEMBER_LAST_PROFILE_KEY = "rememberLastProfile";
+// A new name since 0.3.5: every start opens on the profiles, and only who asks for it from then on goes past them.
+const REMEMBER_LAST_PROFILE_KEY = "openWithLastProfile";
 // Read by boot-guard.js before the app loads, so the key name is fixed.
 const STARTUP_SPLASH_ENABLED_KEY = "startupSplashEnabled";
+/** Read by boot-guard.js as well. */
+const STARTUP_SOUND_ENABLED_KEY = "startupSoundEnabled";
 const CONFIRM_EXIT_ENABLED_KEY = "confirmExitEnabled";
 const HAS_EVER_SELECTED_PROFILE_KEY = "hasEverSelectedProfile";
 export const MAX_PROFILES = 6;
@@ -197,6 +200,14 @@ export const ProfileManager = {
 
   setStartupSplashEnabled(enabled) {
     LocalStore.set(STARTUP_SPLASH_ENABLED_KEY, Boolean(enabled));
+  },
+
+  isStartupSoundEnabled() {
+    return LocalStore.get(STARTUP_SOUND_ENABLED_KEY, true) !== false;
+  },
+
+  setStartupSoundEnabled(enabled) {
+    LocalStore.set(STARTUP_SOUND_ENABLED_KEY, Boolean(enabled));
   },
 
   // Android ProfileDataStore.confirmExitEnabled: a device setting, off by default.

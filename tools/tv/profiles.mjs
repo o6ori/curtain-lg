@@ -17,6 +17,7 @@ const made = (key) => {
 };
 
 export const options = {
+  profiles: true,
   init: `${setup.init};${curtain.init};(${made})(${JSON.stringify(KEY)});`,
   outside(url) {
     const at = new URL(url);

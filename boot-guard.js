@@ -196,6 +196,8 @@
         !kept ||
         kept.format !== 1 ||
         kept.width !== window.innerWidth ||
+        // Otherwise the profiles come first.
+        storage.getItem("openWithLastProfile") !== "true" ||
         !kept.html ||
         kept.profile !== String(JSON.parse(storage.getItem("activeProfileId") || "null")) ||
         resumesElsewhere(storage)
@@ -223,6 +225,7 @@
     var keys = homePicture ? homePicture.keys : [];
     if (homePicture) {
       homePicture = null;
+      openOpening();
       window.removeEventListener("keydown", keepHomePictureKey, true);
       window.removeEventListener("keyup", keepHomePictureKey, true);
       removeSplash();
@@ -230,7 +233,50 @@
     return keys;
   }
 
+  // The spotlights over all of this (curtain-opening.js). A page behind them opens the light.
+  var opening = null;
+  var OPENING_WITHOUT_THREAD_MS = 4000;
+
+  function startOpening() {
+    if (launchMode !== "static" || !window.CurtainOpening || isLegacyBundleRuntimeForEngine()) {
+      return;
+    }
+    var sound = true;
+    try {
+      sound = window.localStorage.getItem("startupSoundEnabled") !== "false";
+    } catch (error) {
+      // As on a TV that was never asked.
+    }
+    opening = window.CurtainOpening.start({ sound: sound });
+  }
+
+  function openOpening() {
+    if (opening) {
+      opening.open();
+    }
+  }
+
+  // Home of last time stands behind it from the start. Drawn on the page's own thread, it waits for the real one.
+  function openOntoHomePicture() {
+    if (!opening || !homePicture) {
+      return;
+    }
+    if (opening.ownThread) {
+      openOpening();
+    } else {
+      window.setTimeout(openOpening, OPENING_WITHOUT_THREAD_MS);
+    }
+  }
+
+  function removeOpening() {
+    if (opening) {
+      opening.remove();
+      opening = null;
+    }
+  }
+
   function hideSplash() {
+    openOpening();
     if (homePicture) {
       leaveHomePicture();
       return;
@@ -741,6 +787,7 @@
       return;
     }
 
+    removeOpening();
     removeSplash();
     removeOverlay();
 
@@ -1165,6 +1212,7 @@
       return;
     }
 
+    removeOpening();
     removeSplash();
     removeOverlay();
 
@@ -1320,7 +1368,9 @@
 
   window.NuvioBootGuard = guard;
   startLaunchIntro();
+  startOpening();
   showHomePicture();
+  openOntoHomePicture();
 
   var previousOnError = window.onerror;
   window.onerror = function onBootError(message, source, line, column, error) {

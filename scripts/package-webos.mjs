@@ -180,6 +180,7 @@ function buildWebOsIndexHtml({ webOsScriptPath = "" } = {}) {
   </script>
 </head>
 <body>
+  <script src="curtain-opening.js"></script>
   <script src="boot-guard.js"></script>
   <script>window.NuvioBootGuard.writeCoreJsScript(false);</script>
   <script>window.__NUVIO_PLATFORM__ = "webos";</script>

@@ -521,7 +521,8 @@ async function shouldShowProfileSelection() {
   const asked = ProfileGuard.asksAtStart(ProfileManager.getActiveProfileId());
   const remembered =
     ProfileManager.isRememberLastProfileEnabled() && ProfileManager.hasEverSelectedProfile();
-  return asked || (profiles.length > 1 && !remembered);
+  // Every start opens on the profiles, also with a single one; only a title opened from outside goes past that.
+  return asked || (!remembered && (profiles.length > 1 || !hasPendingLaunchDeepLink()));
 }
 
 async function enterWithLastProfile({ restoreWebOsRoute = false } = {}) {
@@ -609,7 +610,7 @@ async function routeAfterAuthentication() {
   await enterWithLastProfile({ restoreWebOsRoute: true });
 }
 
-/** One profile goes straight in; more than one are asked for, unless the last one is to be remembered. */
+/** The profiles are asked for, unless the last one is to be remembered. */
 async function enterAsGuest() {
   isInside = true;
   try {

@@ -2,6 +2,12 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.3.5
+
+- Curtain opens with an animation: two spotlights find its name, then the light widens onto the profiles or Home. It has a quiet sound.
+- Every start opens on the profiles, also when there is only one. "Remember last profile" in Settings, Advanced goes straight to Home instead; it starts switched off, also where it was on.
+- Any button skips the animation. Settings, Advanced has a switch for the animation and one for its sound.
+
 ## 0.3.4
 
 - Home is there at once: the app starts with Home as it was last time, and what is pressed before it is ready is not lost.

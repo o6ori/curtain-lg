@@ -53,6 +53,9 @@ export function createSettingsScreenMethods05() {
         // Android keeps the splash in the profile's synced layout settings.
         queueProfileSettingsCloudSync(ProfileManager.getActiveProfileId());
       });
+      this.actionMap.set("advanced:startupSound", () => {
+        ProfileManager.setStartupSoundEnabled(!ProfileManager.isStartupSoundEnabled());
+      });
       this.actionMap.set("advanced:rememberLastProfile", () => {
         ProfileManager.setRememberLastProfileEnabled(!ProfileManager.isRememberLastProfileEnabled());
       });
@@ -213,10 +216,20 @@ export function createSettingsScreenMethods05() {
             <div class="settings-stack">
               ${this.renderToggleRow({
                 focusKey: "advanced:startupSplash",
-                title: t("appearance_startup_splash", {}, "Startup Splash"),
-                subtitle: t("appearance_startup_splash_subtitle", {}, "Show logo and loading indicator after selecting a profile"),
+                title: t("curtain_startup_animation", {}, "Startup animation"),
+                subtitle: t("curtain_startup_animation_subtitle", {}, "Spotlights find Curtain's name when the app opens. Any button skips them"),
                 checked: ProfileManager.isStartupSplashEnabled()
               })}
+              ${
+                ProfileManager.isStartupSplashEnabled()
+                  ? this.renderToggleRow({
+                      focusKey: "advanced:startupSound",
+                      title: t("curtain_startup_sound", {}, "Startup sound"),
+                      subtitle: t("curtain_startup_sound_subtitle", {}, "Play the quiet sound that goes with it"),
+                      checked: ProfileManager.isStartupSoundEnabled()
+                    })
+                  : ""
+              }
               ${this.renderToggleRow({
                 focusKey: "advanced:rememberLastProfile",
                 title: t("advanced_remember_last_profile", {}, "Remember Last Profile"),

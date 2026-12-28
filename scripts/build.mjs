@@ -1385,6 +1385,23 @@ async function buildLegacyBundle() {
   });
   console.log("legacy bundle build complete");
 }
+
+/** The spotlights at the start, with their picture and sounds inside: a page out of a file may not fetch them. */
+async function buildOpening() {
+  const folder = path.join(rootDir, "assets", "opening");
+  let code = await readFile(path.join(rootDir, "curtain-opening.js"), "utf8");
+  for (const [name, file] of [
+    ["LOGO", "logo.webp"],
+    ["ARRIVE", "arrive.mp3"],
+    ["OPEN", "open.mp3"]
+  ]) {
+    const mark = `"__OPENING_${name}__"`;
+    if (!code.includes(mark)) throw new Error(`curtain-opening.js has no place for ${file}`);
+    code = code.replace(mark, JSON.stringify((await readFile(path.join(folder, file))).toString("base64")));
+  }
+  await writeFile(path.join(distDir, "curtain-opening.js"), code);
+}
+
 async function runBuild() {
   try {
     console.log("cleaning dist directory...");
@@ -1401,6 +1418,7 @@ async function runBuild() {
       cp(path.join(rootDir, "assets"), path.join(distDir, "assets"), { recursive: true }),
       cp(path.join(rootDir, "res"), path.join(distDir, "res"), { recursive: true }),
       cp(path.join(rootDir, "boot-guard.js"), path.join(distDir, "boot-guard.js")),
+      buildOpening(),
       cp(path.join(rootDir, "docs", "youtube-proxy.html"), path.join(distDir, "youtube-proxy.html"))
     ]);
     await buildI18nBundles({ rootDir, distDir });

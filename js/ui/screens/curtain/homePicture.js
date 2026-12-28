@@ -68,7 +68,7 @@ const activeId = () => String(ProfileManager.getActiveProfileId() || "1");
 /** The same question as shouldShowProfileSelection in app.js, for the next start. */
 const opensAtHome = (id) =>
   !ProfileGuard.asksAtStart(id) &&
-  !((LocalStore.get("profiles", null) || []).length > 1 && !(ProfileManager.isRememberLastProfileEnabled() && ProfileManager.hasEverSelectedProfile()));
+  ProfileManager.isRememberLastProfileEnabled() && ProfileManager.hasEverSelectedProfile();
 
 const guard = () => globalThis.NuvioBootGuard;
 
@@ -104,7 +104,7 @@ export const HomePicture = {
 
 // Another limit, or the app no longer starts at Home: the picture goes at once, not with the next visit.
 LocalStore.watch("profileGuards", HomePicture.forget);
-["profiles", "rememberLastProfile"].forEach((key) =>
+["profiles", "openWithLastProfile"].forEach((key) =>
   LocalStore.watch(key, () => {
     if (!opensAtHome(activeId())) HomePicture.forget();
   })
