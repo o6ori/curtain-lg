@@ -26,6 +26,7 @@ import { createMetaDetailsScreenMethods25 } from "./metaDetailsScreenMethods-25-
 import { createMetaDetailsScreenMethods26 } from "./metaDetailsScreenMethods-26-on-key-down.js";
 import { createMetaDetailsScreenMethods27 } from "./metaDetailsScreenMethods-27-on-pointer-move.js";
 import { createMetaDetailsScreenMethods28 } from "./metaDetailsScreenMethods-28-ratings.js";
+import { detailAhead } from "./detailAhead.js";
 import { detailSearchAhead } from "./detailSearchAhead.js";
 
 export * from "./metaDetailsScreenContext.js";
@@ -58,5 +59,6 @@ export const MetaDetailsScreen = {
   ...createMetaDetailsScreenMethods26(),
   ...createMetaDetailsScreenMethods27(),
   ...createMetaDetailsScreenMethods28(),
-  ...detailSearchAhead
+  ...detailSearchAhead,
+  ...detailAhead
 };

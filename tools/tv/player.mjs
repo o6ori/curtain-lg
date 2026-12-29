@@ -25,8 +25,9 @@ export default async (tv) => {
   await tv.until("[...document.querySelectorAll('.pd-thumbs .pd-pill')].some(n=>n.offsetWidth)", 8000);
   await tv.shot("p2-paused");
   await press("right", /bar/);
-  await press("right right", /^2\d.*paused.*bar/);
-  await press("up right right ok", /thumb:LOVE/);
+  await press("right right", /paused.*bar/);
+  await tv.wait(500); // taps are added up before the film jumps
+  await press("up right right ok", /^2\d.*thumb:LOVE/);
   await tv.wait(400);
   await tv.shot("p3-thumb");
   await press("up", /restart Start over/);

@@ -531,13 +531,12 @@ export function createMetaDetailsScreenMethods16() {
         }
       });
     },
-    bindDetailChrome() {
-      this.container
-        ?.querySelector(".series-detail-shell")
-        ?.style.setProperty(
-          "--detail-episode-radius",
-          `${Math.max(0, Number(LayoutPreferences.get().posterCardCornerRadiusDp ?? 12)) * 2 * uiLayoutScale()}px`
-        );
+    /** What only the drawn page can tell: a logo that is missing, a text that is too long. */
+    dressPage() {
+      const shell = this.container?.querySelector(".series-detail-shell");
+      const radius = `${Math.max(0, Number(LayoutPreferences.get().posterCardCornerRadiusDp ?? 12)) * 2 * uiLayoutScale()}px`;
+      // Writing it again would have the whole page styled again.
+      if (shell && shell.style.getPropertyValue("--detail-episode-radius") !== radius) shell.style.setProperty("--detail-episode-radius", radius);
       const logo = this.container?.querySelector(".series-detail-logo");
       if (logo) {
         logo.onerror = () => {
@@ -548,8 +547,6 @@ export function createMetaDetailsScreenMethods16() {
         };
         if (logo.complete && !logo.naturalWidth) logo.onerror();
       }
-      void this.refreshPreviewWatchedBadges();
-      this.observeEpisodeThumbnails();
       const description = this.container?.querySelector(".series-detail-description");
       const preview = description?.querySelector(".detail-synopsis-preview");
       if (preview) {
@@ -561,6 +558,11 @@ export function createMetaDetailsScreenMethods16() {
         description.querySelector(".detail-synopsis-more").hidden = !truncated;
         this._detailFocusListCache = null;
       }
+    },
+    bindDetailChrome() {
+      this.dressPage();
+      void this.refreshPreviewWatchedBadges();
+      this.observeEpisodeThumbnails();
       const content = this.container?.querySelector(".series-detail-content");
       if (!content) {
         return;

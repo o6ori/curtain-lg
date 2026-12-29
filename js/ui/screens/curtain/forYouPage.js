@@ -3,6 +3,7 @@
  * picks as wide tiles. What it shows is worked out by the shared code; this file draws it and passes presses on.
  */
 import { ProfileGuard } from "../../../core/profile/profileGuard.js";
+import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { progressOf, watchedOf } from "../../../core/shared/sharedShapes.js";
 import { SharedCore } from "../../../core/shared/sharedCore.js";
 import { WatchProgressStore } from "../../../data/local/watchProgressStore.js";
@@ -10,6 +11,7 @@ import { WatchedItemsStore } from "../../../data/local/watchedItemsStore.js";
 import { I18n } from "../../../i18n/index.js";
 import { askPin } from "../../components/pinDialog.js";
 import { PosterOptionsDialogController } from "../../components/posterOptionsMenu.js";
+import { park, unpark } from "../../navigation/parked.js";
 import { Router } from "../../navigation/routerState.js";
 import { ChoiceBox } from "./boxes.js";
 import { backFromMenu, openMenuPage, openTitle } from "./openPages.js";
@@ -38,8 +40,10 @@ export const ForYouPage = {
   mount() {
     this.container = document.getElementById("forYou");
     this.container.style.display = "block";
+    this.forgetOthers();
     if (!this.node) this.build();
-    this.container.append(this.node);
+    if (this.node.parentNode !== this.container) this.container.append(this.node);
+    unpark(this.container);
     this.open = true;
     this.menu.start();
     this.go(this.zone === "menu" ? "tabs" : this.zone);
@@ -52,6 +56,41 @@ export const ForYouPage = {
       },
       () => null
     );
+  },
+
+  /** Another profile gets nothing to see of the one before. */
+  forgetOthers() {
+    const profile = ProfileManager.getActiveProfileId();
+    if (this.node && this.builtFor !== profile) {
+      this.stopTelling?.();
+      this.stopTelling = null;
+      this.node.remove();
+      this.node = null;
+      this.page = null;
+    }
+    this.builtFor = profile;
+  },
+
+  /** Built beside the screen with its first picks, before anyone goes there. */
+  async prepare() {
+    this.forgetOthers();
+    if (this.node) return;
+    const core = await SharedCore.ready().catch(() => null);
+    if (!core || this.node) return;
+    this.container = document.getElementById("forYou");
+    this.build();
+    this.container.append(this.node);
+    park(this.container);
+    this.stopTelling = core.forYou((page) => {
+      this.show(page);
+      if (page.loading || this.open) return;
+      // The page itself listens again when it is opened.
+      setTimeout(() => {
+        if (this.open) return;
+        this.stopTelling?.();
+        this.stopTelling = null;
+      }, 0);
+    });
   },
 
   build() {
@@ -444,7 +483,6 @@ export const ForYouPage = {
     this.stopTelling?.();
     this.stopTelling = null;
     this.menu?.stop();
-    this.node?.remove();
-    if (this.container) this.container.style.display = "none";
+    park(this.container);
   }
 };

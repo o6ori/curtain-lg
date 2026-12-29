@@ -40,6 +40,58 @@ export function createMetaDetailsScreenMethods03() {
   const PASSING_THROUGH_MS = 700;
 
   return {
+    /** What the add-ons say about a title: the one it came from first, the others for what that one leaves out. */
+    async readDetailMeta({
+      itemId,
+      itemType,
+      sourceItemId = itemId,
+      sourceItemType = String(itemType || this.params?.catalogType).trim() || "movie",
+      sourceAddonBaseUrl = String(this.params?.addonBaseUrl || "").trim()
+    }) {
+      const globalResultPromise = metaRepository.getMetaFromAllAddons(itemType, itemId);
+      if (sourceAddonBaseUrl && LayoutPreferences.get().preferExternalMetaAddonDetail !== false) {
+        const sourceResult = await withTimeout(metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId), 1800, {
+          status: "error",
+          message: "timeout"
+        });
+        if (sourceResult.status === "success") {
+          const sourceMeta = sourceResult.data || {};
+          // Android: a series without numbered episodes takes them from the next addon that has them.
+          const sourceLacksEpisodes =
+            String(sourceMeta.type || sourceItemType || "").toLowerCase() === "series" &&
+            !(Array.isArray(sourceMeta.videos) ? sourceMeta.videos : []).some((video) => video?.season != null || video?.episode != null);
+          if (!sourceMeta.background || sourceLacksEpisodes) {
+            const ownerResult = await withTimeout(globalResultPromise, 2200, {
+              status: "error",
+              message: "timeout"
+            });
+            if (ownerResult.status === "success") {
+              const ownerMeta = ownerResult.data || {};
+              return {
+                status: "success",
+                data: {
+                  ...ownerMeta,
+                  ...sourceMeta,
+                  id: sourceMeta.id || ownerMeta.id || sourceItemId,
+                  type: sourceMeta.type || ownerMeta.type || sourceItemType,
+                  poster: sourceMeta.poster || ownerMeta.poster || null,
+                  background: sourceMeta.background || ownerMeta.background || null,
+                  logo: sourceMeta.logo || ownerMeta.logo || null,
+                  description: sourceMeta.description || ownerMeta.description || "",
+                  genres: Array.isArray(sourceMeta.genres) && sourceMeta.genres.length ? sourceMeta.genres : ownerMeta.genres || [],
+                  videos:
+                    Array.isArray(sourceMeta.videos) && sourceMeta.videos.length && !sourceLacksEpisodes
+                      ? sourceMeta.videos
+                      : ownerMeta.videos || sourceMeta.videos || []
+                }
+              };
+            }
+          }
+          return sourceResult;
+        }
+      }
+      return globalResultPromise;
+    },
     async loadDetail() {
       const token = this.detailLoadToken;
       this.detailEnrichmentComplete = false;
@@ -49,6 +101,7 @@ export function createMetaDetailsScreenMethods03() {
         return;
       }
 
+      const facts = this.preparedFacts(this.params);
       const sourceItemId = itemId;
       const sourceAddonBaseUrl = String(this.params?.addonBaseUrl || "").trim();
       // Match Android's MetaPreview.apiType semantics: the type declared by the
@@ -69,52 +122,9 @@ export function createMetaDetailsScreenMethods03() {
         itemId = canonicalItemId;
       }
 
-      const loadMeta = async () => {
-        const globalResultPromise = metaRepository.getMetaFromAllAddons(itemType, itemId);
-        if (sourceAddonBaseUrl && LayoutPreferences.get().preferExternalMetaAddonDetail !== false) {
-          const sourceResult = await withTimeout(metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId), 1800, {
-            status: "error",
-            message: "timeout"
-          });
-          if (sourceResult.status === "success") {
-            const sourceMeta = sourceResult.data || {};
-            // Android: a series without numbered episodes takes them from the next addon that has them.
-            const sourceLacksEpisodes =
-              String(sourceMeta.type || sourceItemType || "").toLowerCase() === "series" &&
-              !(Array.isArray(sourceMeta.videos) ? sourceMeta.videos : []).some((video) => video?.season != null || video?.episode != null);
-            if (!sourceMeta.background || sourceLacksEpisodes) {
-              const ownerResult = await withTimeout(globalResultPromise, 2200, {
-                status: "error",
-                message: "timeout"
-              });
-              if (ownerResult.status === "success") {
-                const ownerMeta = ownerResult.data || {};
-                return {
-                  status: "success",
-                  data: {
-                    ...ownerMeta,
-                    ...sourceMeta,
-                    id: sourceMeta.id || ownerMeta.id || sourceItemId,
-                    type: sourceMeta.type || ownerMeta.type || sourceItemType,
-                    poster: sourceMeta.poster || ownerMeta.poster || null,
-                    background: sourceMeta.background || ownerMeta.background || null,
-                    logo: sourceMeta.logo || ownerMeta.logo || null,
-                    description: sourceMeta.description || ownerMeta.description || "",
-                    genres: Array.isArray(sourceMeta.genres) && sourceMeta.genres.length ? sourceMeta.genres : ownerMeta.genres || [],
-                    videos:
-                      Array.isArray(sourceMeta.videos) && sourceMeta.videos.length && !sourceLacksEpisodes
-                        ? sourceMeta.videos
-                        : ownerMeta.videos || sourceMeta.videos || []
-                  }
-                };
-              }
-            }
-            return sourceResult;
-          }
-        }
-        return globalResultPromise;
-      };
-      const metaPromise = withTimeout(loadMeta(), 4500, {
+      const readMeta = async () =>
+        facts ? { status: "success", data: facts.meta } : this.readDetailMeta({ itemId, itemType, sourceItemId, sourceItemType, sourceAddonBaseUrl });
+      const metaPromise = withTimeout(readMeta(), 4500, {
         status: "error",
         message: "timeout"
       });
@@ -211,12 +221,13 @@ export function createMetaDetailsScreenMethods03() {
         return;
       }
       this.selectedRatingSeason = this.selectedRatingSeason || this.selectedSeason || 1;
-      this.moreLikeThisItems = [];
-      this.moreLikeThisSource = null;
-      this.collectionItems = [];
-      this.collectionName = "";
+      this.moreLikeThisItems = facts?.moreLikeThis || [];
+      this.moreLikeThisSource = facts?.moreLikeThisSource || null;
+      this.collectionItems = facts?.collection?.items || [];
+      this.collectionName = facts?.collection?.name || "";
+      this.detailTmdbId = facts?.tmdbId || this.detailTmdbId;
       this.streamItems = [];
-      const baseTrailerSource = resolveTrailerSource(meta);
+      const baseTrailerSource = facts?.trailer || resolveTrailerSource(meta);
       if (this.trailerHandoff?.url) {
         this.trailerSource = {
           kind: "video",
@@ -274,7 +285,7 @@ export function createMetaDetailsScreenMethods03() {
       void this.refreshTrailerSource(meta, token);
       void this.loadTraktComments({ force: true });
 
-      this.loadDetailEnrichments(meta, token, ratingsPromise, seriesRatingsPromise);
+      this.loadDetailEnrichments(facts?.base || meta, token, ratingsPromise, seriesRatingsPromise);
     },
     loadDetailEnrichments(meta, token, ratingsPromise = null, seriesRatingsPromise = Promise.resolve(null)) {
       if (token !== this.detailLoadToken) return;

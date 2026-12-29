@@ -2,6 +2,17 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.5.0
+
+- Pages open at once: Movies, Shows, Search, Settings, For you and the page of the title you rest on are built before you press OK.
+- Picking your profile shows Home without a wait. Its Home is built, and its settings are fetched, while the profiles are on the screen.
+- Continue Watching looks for sources while you rest on a card, so playing goes on sooner. "Search sources before Play" in Settings, Playback switches that off too.
+- Skipping: several presses of Left or Right in a row are one jump, made once you stop pressing. Before, the film loaded anew for each press.
+- The keys in Search are laid out as on a keyboard (QWERTY), with the numbers above them.
+- What the catalogue said about a title is kept for half an hour, so coming back to it doesn't ask again.
+- The animation at the start plays again: on newer TVs the screen stayed dark instead.
+- Nothing looks different apart from those keys.
+
 ## 0.4.0
 
 What the Fire TV app could do and this one could not:

@@ -45,7 +45,7 @@ class ServiceName {
   step() {}
 }
 
-const page = createCurtainPage("service", { source: rows, makeMenu: () => new ServiceName() });
+const page = createCurtainPage("service", { source: rows, stays: false, makeMenu: () => new ServiceName() });
 
 export const ServicePage = {
   ...page,

@@ -14,6 +14,7 @@ const UI_TICK_MIN_INTERVAL_MS = 250;
 // key-repeat delays so holding or multi-tapping coalesces into one seek; once
 // repeat events are firing, releasing commits much faster.
 const SEEK_PREVIEW_COMMIT_DELAY_MS = 650;
+const SEEK_AFTER_TAP_MS = 450;
 const SEEK_PREVIEW_REPEAT_COMMIT_DELAY_MS = 250;
 // Safety bound for commit-on-release seek previews (Left/Right): if a TV
 // remote drops keyup or focus leaves the progress zone without a release
@@ -354,6 +355,18 @@ export function createPlayerScreenMethods32() {
         this.seekCommitTimer = null;
         this.commitSeekPreview();
       }, normalizedDelayMs);
+    },
+    /**
+     * Left or Right was let go. Every jump to a part that isn't there yet makes the TV drop what it was loading and start
+     * again, so tapping several times is one jump after the last tap. A part that is there, and the end of a long press,
+     * wait for nothing.
+     */
+    jumpAfterTap() {
+      const loaded = PlayerController.video?.buffered;
+      const target = Number(this.seekPreviewSeconds);
+      const isThere = Array.from({ length: loaded?.length || 0 }).some((_, at) => target >= loaded.start(at) && target < loaded.end(at) - 1);
+      if (isThere || Number(this.seekRepeatCount) > 1) this.commitSeekPreview();
+      else this.scheduleSeekPreviewCommit(SEEK_AFTER_TAP_MS);
     },
     commitSeekPreview() {
       if (this.expireStaleSeekPreviewIfNeeded()) {

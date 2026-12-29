@@ -10,12 +10,26 @@ const DIALOGS = ["textDialog", "optionDialog", "openPicker"];
 export function withTopMenu(route, screen) {
   return Object.assign(Object.create(screen), {
     async mount(...args) {
-      this.menu = this.menu || new TopMenu(route);
+      this.haveMenu();
       this.menu.start();
+      this.place.append(this.menu.node);
+      return screen.mount.apply(this, args);
+    },
+
+    /** The menu has a place of its own that stays: putting something in between two pages has the later one styled anew. */
+    haveMenu() {
+      if (this.menu) return;
+      this.menu = new TopMenu(route);
+      this.place = document.createElement("div");
+      this.place.className = "cp-menu-place";
       const page = document.getElementById(route);
       page.classList.add("cp-under-menu");
-      page.parentNode.insertBefore(this.menu.node, page.nextSibling);
-      return screen.mount.apply(this, args);
+      page.parentNode.append(this.place);
+    },
+
+    prepare() {
+      this.haveMenu();
+      return screen.prepare?.call(this);
     },
 
     cleanup(...args) {

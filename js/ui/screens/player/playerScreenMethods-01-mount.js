@@ -206,6 +206,8 @@ export function createPlayerScreenMethods01() {
       this.audioGainNode = null;
       this.audioMediaSource = null;
 
+      // Measuring makes the TV lay the whole page out on the spot. The film is asked for first, then it is done once.
+      this.settingUp = true;
       this.renderPlayerUi();
       this.tellOtherGame?.();
       this.bindPlayerExitCleanup();
@@ -287,6 +289,7 @@ export function createPlayerScreenMethods01() {
             throw error;
           }
           Promise.resolve(playbackStartPromise).then(clearAwaitingStreamStart, clearAwaitingStreamStart);
+          this.measureOverlays();
           if (prioritizeWebOsRemoteMkvPlayback) {
             await playbackStartPromise;
             if (!this.isActiveMountToken(mountToken)) {
@@ -310,6 +313,7 @@ export function createPlayerScreenMethods01() {
           });
           this.schedulePlaybackStallGuard();
         } finally {
+          this.measureOverlays();
           if (!streamStartHandedOff) {
             clearAwaitingStreamStart();
           }
@@ -330,6 +334,7 @@ export function createPlayerScreenMethods01() {
         }
       }
 
+      this.measureOverlays();
       if (!this.isExternalFrameMode()) {
         this.loadSubtitles();
         this.syncTrackState();

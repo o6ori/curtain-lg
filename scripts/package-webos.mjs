@@ -386,6 +386,9 @@ async function packageWebOs(resolution) {
       appStageDir,
       serviceStageDir,
       pluginServiceStageDir,
+      // The build is small already, and what was tested is what gets packed: made smaller again, the animation at the
+      // start called a name that its thread didn't have.
+      "--no-minify",
       "--outdir",
       outputDir
     ]);

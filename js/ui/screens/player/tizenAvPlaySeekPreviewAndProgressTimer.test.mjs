@@ -522,12 +522,14 @@ test("leaving progress zone via Up/Down before keyup cancels uncommitted seekPre
 
 test("normal commit-on-release seeks and in-flight AVPlay commit retries still commit cleanly", () => {
   withFakeClock(({ advance }) => {
-    // Normal tap + release commits seek.
+    // Tap + release commits one seek after the last tap.
     {
       const { screen, seeks } = createPlayerSeekHarness();
       screen.onKeyDown(createKeyEvent(39));
       advance(120);
       screen.onKeyUp(createKeyEvent(39));
+      assert.deepEqual(seeks, [], "another tap may follow");
+      advance(450);
       assert.deepEqual(seeks, [430]);
       assert.equal(screen.seekPreviewSeconds, null);
       clearTimeout(screen.seekOverlayTimer);

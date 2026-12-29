@@ -179,6 +179,42 @@ export function createHomeScreenMethods08() {
       }
       return this.openContinueWatchingFromItem(item);
     },
+    /** The same for a card that plays at once when it is pressed; null for the others. */
+    pageParamsOfCard(item) {
+      const normalized = normalizeContinueWatchingItem(item);
+      if (
+        !normalized?.contentId ||
+        isCloudContinueWatchingItem(normalized) ||
+        continueWatchingClickOpensDetails(this.layoutPrefs?.continueWatchingClickAction, normalized)
+      )
+        return null;
+      return this.continueWatchingPageParams(normalized);
+    },
+    /** What the page is given that goes on with a card, or null when there is nothing to go on with. */
+    continueWatchingPageParams(normalized, options = {}) {
+      const params = continueWatchingStreamParams(normalized, options);
+      if (!params) return null;
+      return {
+        itemId: normalized.contentId,
+        itemType: normalized.type || (isSeriesTypeForContinueWatching(normalized?.type) ? "series" : "movie"),
+        imdbId: normalized.imdbId || null,
+        tmdbId: normalized.tmdbId || null,
+        traktId: normalized.traktId || null,
+        contentLanguage: params.contentLanguage || normalized.originalLanguage || null,
+        fallbackTitle: normalized.title || normalized.contentId || "Untitled",
+        autoOpenContinueWatching: true,
+        returnHomeOnBack: true,
+        resumeProgressMs: Number(params.resumePositionMs || 0) || 0,
+        resumeProgressPercent: params.resumeProgressPercent ?? null,
+        resumeDurationMs: Number(params.resumeDurationMs || 0) || 0,
+        startFromBeginning: Boolean(params.startFromBeginning),
+        manualSelection: Boolean(params.manualSelection),
+        resumeVideoId: normalized.videoId || null,
+        resumeSeason: normalized.season ?? null,
+        resumeEpisode: normalized.episode ?? null,
+        resumeStreamIdentity: params.resumeStreamIdentity || null
+      };
+    },
     openContinueWatchingFromItem(item, options = {}) {
       const normalized = normalizeContinueWatchingItem(item);
       if (!normalized?.contentId) {
@@ -199,31 +235,11 @@ export function createHomeScreenMethods08() {
         return true;
       }
 
-      const params = continueWatchingStreamParams(normalized, options);
+      const params = this.continueWatchingPageParams(normalized, options);
       if (!params) {
         return false;
       }
-
-      Router.navigate("detail", {
-        itemId: normalized.contentId,
-        itemType: normalized.type || (isSeriesTypeForContinueWatching(normalized?.type) ? "series" : "movie"),
-        imdbId: normalized.imdbId || null,
-        tmdbId: normalized.tmdbId || null,
-        traktId: normalized.traktId || null,
-        contentLanguage: params.contentLanguage || normalized.originalLanguage || null,
-        fallbackTitle: normalized.title || normalized.contentId || "Untitled",
-        autoOpenContinueWatching: true,
-        returnHomeOnBack: true,
-        resumeProgressMs: Number(params.resumePositionMs || 0) || 0,
-        resumeProgressPercent: params.resumeProgressPercent ?? null,
-        resumeDurationMs: Number(params.resumeDurationMs || 0) || 0,
-        startFromBeginning: Boolean(params.startFromBeginning),
-        manualSelection: Boolean(params.manualSelection),
-        resumeVideoId: normalized.videoId || null,
-        resumeSeason: normalized.season ?? null,
-        resumeEpisode: normalized.episode ?? null,
-        resumeStreamIdentity: params.resumeStreamIdentity || null
-      });
+      Router.navigate("detail", params);
       return true;
     },
     async openCloudContinueWatchingFromItem(item, options = {}) {

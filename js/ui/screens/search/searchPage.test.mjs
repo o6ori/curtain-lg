@@ -8,17 +8,21 @@ const from = (key, ...directions) =>
   directions.reduce((place, direction) => stepOnKeys(place, direction), { key: at(key), column: KEYS[at(key)].column });
 
 test("the remote goes over the keys and out at their edges", () => {
-  assert.equal(from("A", "right").key, at("B"));
-  assert.equal(from("A", "down").key, at("G"));
+  assert.equal(from("Q", "right").key, at("W"));
+  assert.equal(from("Q", "down").key, at("A"));
+  assert.equal(from("Q", "up").key, at("1"));
   assert.equal(from("A", "left"), "left");
-  assert.equal(from("A", "up"), "up");
-  assert.equal(from("F", "right"), "right");
-  assert.equal(from("8", "down").key, at("space"));
-  assert.equal(from("9", "down").key, at("delete"));
-  assert.equal(from("8", "down", "up").key, at("8"));
-  assert.equal(from("space", "right").key, at("delete"));
-  assert.equal(from("delete", "left").key, at("space"));
+  assert.equal(from("1", "up"), "up");
+  assert.equal(from("P", "right"), "right");
+  assert.equal(from("L", "right"), "right");
+  assert.equal(from("P", "down").key, at("L"));
+  assert.equal(from("P", "down", "up").key, at("P"));
+  assert.equal(from("P", "down", "down").key, at("delete"));
+  assert.equal(from("M", "right").key, at("delete"));
+  assert.equal(from("delete", "left").key, at("M"));
   assert.equal(from("delete", "right"), "right");
+  assert.equal(from("V", "down").key, at("space"));
+  assert.equal(from("V", "down", "up").key, at("V"));
   assert.equal(from("space", "down"), "down");
 });
 

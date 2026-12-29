@@ -8,6 +8,9 @@ import { spawn } from "node:child_process";
 import { fixture } from "./fixture.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
+/** How long the internet takes to answer, in ms; at home it is a few hundred. */
+const NET = Number(process.env.NET || 0);
+const away = () => new Promise((resolve) => setTimeout(resolve, NET));
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript",
@@ -44,11 +47,17 @@ const WITHOUT_OPENING = `Object.defineProperty(window,"CurtainOpening",{get(){},
 // Every start opens on the profiles; the walks of everything else start at Home (option `profiles`).
 const WITHOUT_PROFILES = `for(const key of ["openWithLastProfile","hasEverSelectedProfile"])if(localStorage.getItem(key)===null)localStorage.setItem(key,"true");`;
 
+const eyes = `(()=>{const away=n=>n.closest(".parked");
+  Object.defineProperty(HTMLElement.prototype,"__width",{get(){return away(this)?0:this.offsetWidth}});
+  Object.defineProperty(HTMLElement.prototype,"__parent",{get(){return away(this)?null:this.offsetParent}});
+  window.__all=s=>[...document.querySelectorAll(s)].filter(n=>!away(n));window.__one=s=>__all(s)[0]||null})();`;
+
 export async function openTv(engine, outDir, { dist = process.env.DIST || path.join(root, "dist"), init = "", outside = null, account = false, opening = false, profiles = false } = {}) {
   fs.mkdirSync(outDir, { recursive: true });
   const requests = [];
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
+    if (NET && url.pathname.startsWith("/fx/")) await away();
     if (fixture(url, req, res)) return;
     const file = path.join(
       dist,
@@ -158,6 +167,7 @@ export async function openTv(engine, outDir, { dist = process.env.DIST || path.j
   if (outside) {
     const patterns = ["*://api.themoviedb.org/*", "*://image.tmdb.org/*", "*://www.youtube.com/*", "*://sports.highlightly.net/*", "*://logos.example/*", "*://api.trakt.tv/*", "*://api.simkl.com/*", "*://graphql.anilist.co/*"].map((urlPattern) => ({ urlPattern }));
     answerOutside = async ({ requestId, interceptionId, request }) => {
+      if (NET) await away();
       const answer = await outside(request.url);
       const headers = [{ name: "access-control-allow-origin", value: "*" }, { name: "access-control-allow-headers", value: "*" }];
       if (answer) headers.push({ name: "content-type", value: answer.type });
@@ -180,7 +190,7 @@ export async function openTv(engine, outDir, { dist = process.env.DIST || path.j
     mobile: false
   });
   await send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `window.PalmSystem={deviceInfo:JSON.stringify({modelName:"TEST",platformVersion:"${sys}",screenWidth:1920,screenHeight:1080}),launchParams:"{}",stageReady(){},activate(){}};window.__TV_TEST_BASE__="${base}";window.__CURTAIN_TEST_WITHOUT_ACCOUNT__=${!account};${opening ? "" : WITHOUT_OPENING}${profiles ? "" : WITHOUT_PROFILES}${init}`
+    source: `${eyes}window.PalmSystem={deviceInfo:JSON.stringify({modelName:"TEST",platformVersion:"${sys}",screenWidth:1920,screenHeight:1080}),launchParams:"{}",stageReady(){},activate(){}};window.__TV_TEST_BASE__="${base}";window.__CURTAIN_TEST_WITHOUT_ACCOUNT__=${!account};${opening ? "" : WITHOUT_OPENING}${profiles ? "" : WITHOUT_PROFILES}${init}`
   });
   const tv = {
     base,
@@ -191,7 +201,13 @@ export async function openTv(engine, outDir, { dist = process.env.DIST || path.j
     onEvent: (hear) => heard.push(hear),
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     open: (p = "/") => send("Page.navigate", { url: base + p }),
+    /** Pages that wait beside the screen (.parked) are not there for a walk: it sees what an eye would. */
     async js(code) {
+      code = code
+        .replace(/\boffsetWidth\b/g, "__width")
+        .replace(/\boffsetParent\b/g, "__parent")
+        .replace(/document\.querySelectorAll\(/g, "__all(")
+        .replace(/document\.querySelector\(/g, "__one(");
       const r = await send("Runtime.evaluate", {
         expression: code,
         awaitPromise: true,

@@ -230,6 +230,25 @@ body {
   height: 100vh;
 }
 
+/* Pages that wait right beside the screen, laid out and drawn. Only the transform differs between waiting and being
+   there: anything else (display, position, an inherited property) would have the page styled or laid out anew. */
+.screen.stays {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform: translate3d(0, 0, 0);
+}
+
+.screen.parked {
+  transform: translate3d(-100vw, 0, 0);
+}
+
+/* Asleep: nobody can get there with the next press. A film needs the memory more than any of them. */
+.screen.parked.asleep,
+.playing-film .screen.parked {
+  display: none !important;
+}
+
 /* Samsung TV apps render on a fixed 1920x1080 CSS canvas. Older Tizen
    engines can under-report 100vh and leave an uncovered strip at the bottom. */
 .tizen-tv #app,

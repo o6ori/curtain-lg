@@ -1,4 +1,5 @@
 import * as internals from "./profileSelectionScreen.js";
+import { readyLastProfile } from "./enterProfile.js";
 
 export function createProfileSelectionScreenMethods01() {
   const {
@@ -82,6 +83,7 @@ export function createProfileSelectionScreenMethods01() {
       if (!this.isMounted || this.mountToken !== mountToken) return;
       this.lastProfileFocusKey = `profile:${this.activeProfileId || "1"}`;
       this.render();
+      if (!this.isManagementMode) readyLastProfile();
 
       // Display local profiles immediately, but keep profile actions behind the
       // same initial profile/lock refresh that previously blocked the screen.

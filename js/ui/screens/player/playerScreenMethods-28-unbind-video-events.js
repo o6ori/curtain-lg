@@ -250,7 +250,7 @@ export function createPlayerScreenMethods28() {
           progressShell.blur();
         }
         const focusedButton = buttons[this.controlFocusIndex] || null;
-        if (focusedButton && document.activeElement !== focusedButton && typeof focusedButton.focus === "function") {
+        if (!this.settingUp && focusedButton && document.activeElement !== focusedButton && typeof focusedButton.focus === "function") {
           focusedButton.focus();
         }
       } else if (this.controlFocusZone === "skipIntro" || this.controlFocusZone === "nextEpisode") {

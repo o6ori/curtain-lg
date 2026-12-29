@@ -103,7 +103,7 @@ export const TV_LOGIN_WEB_BASE_URL = "";`
   });
   const context = vm.createContext({
     fixtures,
-    document: { getElementById: () => ({ querySelector: () => null }) },
+    document: { getElementById: () => ({ classList: { remove() {} }, querySelector: () => null }) },
     URL,
     AbortController,
     console: { warn: (...args) => warnings.push(args) },
@@ -266,7 +266,8 @@ test("metadata uses packaged webOS transport with direct fallback; Tizen/browser
   api.fixtures.PluginServiceClient.fetch = async () => {
     throw Error("Service unavailable");
   };
-  await api.TmdbMetadataService.fetchEnrichment({ tmdbId: "7", contentType: "series" });
+  // Another title: the answers of the first one are kept.
+  await api.TmdbMetadataService.fetchEnrichment({ tmdbId: "8", contentType: "series" });
   assert.ok(api.calls.some((call) => !call.service));
   api.fixtures.webos = false;
   api.fixtures.respond = () => new Promise(() => {});
@@ -497,6 +498,8 @@ async function loadScreen(
     detailLoadToken: 1,
     params: { itemId: "7", itemType: meta.type },
     updates: [],
+    preparedFacts: () => null,
+    takeStanding: () => false,
     resolveCanonicalDetailItemId: async (id) => id,
     enrichMeta: () => enrichment.promise,
     render(value) {

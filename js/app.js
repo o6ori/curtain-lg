@@ -41,6 +41,8 @@ import { ThemeManager } from "./ui/theme/themeManager.js";
 import { renderAppShell } from "./bootstrap/renderAppShell.js";
 import { renderAddonRemotePage } from "./bootstrap/renderAddonRemotePage.js";
 import { loadStreamingLibs } from "./runtime/loadStreamingLibs.js";
+import { ForYouMenu } from "./ui/screens/curtain/forYouMenu.js";
+import { nowOn } from "./ui/navigation/parked.js";
 import { whenCalm } from "./runtime/whenCalm.js";
 import { runAfterFirstHomePaint } from "./runtime/startupScheduler.js";
 import { Platform } from "./platform/index.js";
@@ -912,9 +914,26 @@ function setupPluginServiceLifecycle() {
   });
 }
 
+let firstPageStands = false;
+const FROM_THE_MENU = ["home", "movies", "shows", "search", "settings", "forYou"];
+
+/** What the menu opens stands beside the screen already, also again after a visit. */
+function havePagesReady() {
+  const { current } = Router;
+  if (!["home", "movies", "shows"].includes(current)) return;
+  FROM_THE_MENU.forEach((page) =>
+    whenCalm(async () => {
+      if (page === "forYou" && !ForYouMenu.shown()) return;
+      if (Router.current === current && page !== current) await (await Router.resolveRouteScreen(page))?.prepare?.();
+    })
+  );
+}
+
 /** The pages somebody goes to next are read while Home stands still, so that opening one waits for nothing. */
 function readPagesAhead() {
   ["detail", "stream", "search", "player", "settings"].forEach((route) => whenCalm(() => Router.resolveRouteScreen(route)));
+  firstPageStands = true;
+  havePagesReady();
 }
 
 async function bootstrapApp() {
@@ -966,6 +985,10 @@ async function bootstrapApp() {
   markBootStage("Initializing navigation");
   Router.init();
   PlayerController.init();
+  window.addEventListener("nuvio-route-changed", () => {
+    nowOn(Router.current);
+    if (firstPageStands) havePagesReady();
+  });
 
   installCustomPosterFallback();
   preloadMaterialIconFont();

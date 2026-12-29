@@ -166,7 +166,7 @@ export function createMetaDetailsScreenMethods07() {
       const companyMarkup = this.renderCompanySections(meta);
 
       const safeBackdrop = backdrop ? escapeAttribute(backdrop.replace(/'/g, "%27")) : "";
-      this.container.innerHTML = `
+      this.writePage(`
           <div class="series-detail-shell${detailDirectionClass}${this.getTrailerShellStateClasses()}">
             <div class="series-detail-backdrop" data-backdrop-url="${escapeAttribute(backdrop || "")}"${safeBackdrop ? ` style="background-image:url('${safeBackdrop}')"` : ""}></div>
             <div class="detail-trailer-layer"></div>
@@ -191,7 +191,7 @@ export function createMetaDetailsScreenMethods07() {
 
             <div id="episodeStreamChooserMount"></div>
           </div>
-        `;
+        `);
 
       ScreenUtils.indexFocusables(this.container);
       if (!this.pendingFocusRestore) {

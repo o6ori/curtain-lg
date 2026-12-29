@@ -66,6 +66,7 @@ test("renderMovieLayout closes #detailCompanySectionsMount and attribute-escapes
   const container = createContainer();
   const ctx = {
     container,
+    writePage: (markup) => (container.innerHTML = markup),
     params: {},
     renderMovieHeroMarkup: () => '<div class="hero">Hero</div>',
     renderMovieInsightSection: () => '<div class="insight">Insight</div>',
@@ -104,6 +105,7 @@ test("renderSeriesLayout attribute-escapes backdrop style URL", () => {
   const container = createContainer();
   const ctx = {
     container,
+    writePage: (markup) => (container.innerHTML = markup),
     params: {},
     episodes: [],
     selectedSeason: 1,

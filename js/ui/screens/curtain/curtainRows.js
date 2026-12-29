@@ -8,6 +8,7 @@ import {
   catalogSupportsExtra
 } from "../../../core/addons/homeCatalogs.js";
 import { ProfileGuard } from "../../../core/profile/profileGuard.js";
+import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { setTiles } from "../../../core/shared/tileCatalog.js";
 import { SharedCore } from "../../../core/shared/sharedCore.js";
 import { LocalStore } from "../../../core/storage/localStore.js";
@@ -146,7 +147,11 @@ async function start() {
     if (core) listen();
     else void arrange();
   };
+  let profile = ProfileManager.getActiveProfileId();
   LocalStore.watch("activeProfileId", () => {
+    // The one whose rows are read already was chosen again.
+    if (profile === ProfileManager.getActiveProfileId()) return;
+    profile = ProfileManager.getActiveProfileId();
     goOn = [];
     goOnKnown = false;
     again();

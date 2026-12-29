@@ -57,8 +57,9 @@
       return 1 - Math.pow(1 - p, 3);
     }
     function surface(width, height) {
-      if (typeof document === "undefined") return new OffscreenCanvas(width, height);
-      var made = document.createElement("canvas");
+      // Nothing from outside this function: a packager gives the page's names other ones, and the thread has none of them.
+      if (!canvas.ownerDocument) return new OffscreenCanvas(width, height);
+      var made = canvas.ownerDocument.createElement("canvas");
       made.width = width;
       made.height = height;
       return made;

@@ -94,6 +94,8 @@ test("SettingsScreen.mount sets isMounted before initial cached render and abort
 
   const context = vm.createContext({
     console,
+    unpark: () => {},
+    drawn: async () => {},
     document: { getElementById: (id) => (id === "settings" ? container : null) },
     menuEntryOf: (id) => id,
     closeForYouSettings: () => {},

@@ -37,5 +37,11 @@ function open(entry) {
   return helper.openContinueWatchingSelection(entry);
 }
 
+/** What the page is given that [entry] opens to play at once, or null when it doesn't. */
+function playParams(entry) {
+  helper.layoutPrefs = LayoutPreferences.get();
+  return helper.pageParamsOfCard(entry);
+}
+
 /** It is large and Home can stand without it, so it is read once the first rows are there; see lateParts.js. */
-export const ContinueWatching = { read, open };
+export const ContinueWatching = { read, open, playParams };

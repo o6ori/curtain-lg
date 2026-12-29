@@ -255,7 +255,7 @@
 
 /* Pages of the base app under the top menu */
 .cp-under-menu .home-sidebar, .cp-under-menu .modern-sidebar-shell, .cp-under-menu .settings-root-sidebar-slot { display: none !important; }
-.cp-under-menu + .cp-menu { position: fixed; color: #fff; font-family: "Figtree", "Segoe UI", Arial, sans-serif; }
+.cp-menu-place .cp-menu { position: fixed; color: #fff; font-family: "Figtree", "Segoe UI", Arial, sans-serif; }
 .cp-under-menu .home-main { margin-left: 0; }
 
 .search-input-field { font-family: inherit; }

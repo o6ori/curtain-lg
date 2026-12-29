@@ -73,7 +73,7 @@ export function createPlayerScreenMethods72() {
           !this.pauseOverlayVisible
         ) {
           event?.preventDefault?.();
-          this.commitSeekPreview();
+          this.jumpAfterTap();
         }
         return;
       }

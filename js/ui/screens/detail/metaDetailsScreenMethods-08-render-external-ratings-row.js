@@ -82,7 +82,7 @@ export function createMetaDetailsScreenMethods08() {
       const companyMarkup = this.renderCompanySections(meta);
 
       const safeBackdrop = backdrop ? escapeAttribute(backdrop.replace(/'/g, "%27")) : "";
-      this.container.innerHTML = `
+      this.writePage(`
           <div class="series-detail-shell movie-detail-shell${detailDirectionClass}${this.getTrailerShellStateClasses()}">
             <div class="series-detail-backdrop" data-backdrop-url="${escapeAttribute(backdrop || "")}"${safeBackdrop ? ` style="background-image:url('${safeBackdrop}')"` : ""}></div>
             <div class="detail-trailer-layer"></div>
@@ -98,7 +98,7 @@ export function createMetaDetailsScreenMethods08() {
             </div>
             <div id="movieStreamChooserMount"></div>
           </div>
-        `;
+        `);
 
       ScreenUtils.indexFocusables(this.container);
       if (!this.pendingFocusRestore) {
@@ -178,6 +178,7 @@ export function createMetaDetailsScreenMethods08() {
       }
       const focusRestore = focusRestoreOverride || this.captureDetailFocus();
       this.captureRenderedChromeState();
+      let wrote = Boolean(focusRestoreOverride);
       const isSeries = isSeriesDetailMeta(meta, this.episodes);
       this.applyDetailBackdrop(meta);
 
@@ -185,6 +186,7 @@ export function createMetaDetailsScreenMethods08() {
       if (heroMount) {
         const heroMarkup = isSeries ? this.renderSeriesHeroMarkup(meta) : this.renderMovieHeroMarkup(meta);
         if (heroMarkup !== this._detailHeroMarkup) {
+          wrote = true;
           heroMount.innerHTML = heroMarkup;
           this._detailHeroMarkup = heroMarkup;
         }
@@ -192,11 +194,13 @@ export function createMetaDetailsScreenMethods08() {
 
       const seasonMount = this.container.querySelector("#detailSeasonRowMount");
       if (isSeries && seasonMount && !this.syncRenderedSeasonButtons()) {
+        wrote = true;
         seasonMount.innerHTML = `<div class="series-season-row" data-scroll-key="season-tabs">${this.renderSeasonButtons()}</div>`;
       }
 
       const episodeMount = this.container.querySelector("#detailEpisodeTrackMount");
       if (isSeries && episodeMount && !this.syncRenderedEpisodeTrack()) {
+        wrote = true;
         episodeMount.innerHTML = `<div class="series-episode-track${this.getSelectedSeasonEpisodes().length > EPISODE_VIRTUALIZATION_THRESHOLD ? " is-virtualized" : ""}" data-scroll-key="episodes:${this.selectedSeason ?? 1}">${this.renderEpisodeCards()}</div>`;
       }
 
@@ -206,6 +210,7 @@ export function createMetaDetailsScreenMethods08() {
         // force full layout per data arrival. Write only on change.
         const insightMarkup = isSeries ? this.renderSeriesInsightSection() : this.renderMovieInsightSection(meta);
         if (insightMarkup !== this._detailInsightMarkup) {
+          wrote = true;
           insightMount.innerHTML = insightMarkup;
           this._detailInsightMarkup = insightMarkup;
         }
@@ -215,6 +220,7 @@ export function createMetaDetailsScreenMethods08() {
       if (commentsMount) {
         const commentsMarkup = this.renderStandaloneCommentsSection();
         if (commentsMarkup !== this._detailCommentsMarkup) {
+          wrote = true;
           commentsMount.innerHTML = commentsMarkup;
           this._detailCommentsMarkup = commentsMarkup;
         }
@@ -224,11 +230,20 @@ export function createMetaDetailsScreenMethods08() {
       if (companyMount) {
         const companyMarkup = this.renderCompanySections(meta);
         if (companyMarkup !== this._detailCompanyMarkup) {
+          wrote = true;
           companyMount.innerHTML = companyMarkup;
           this._detailCompanyMarkup = companyMarkup;
         }
       }
 
+      if (!wrote) {
+        // The page says it all already.
+        if (isSeries) {
+          this.observeEpisodeThumbnails();
+          this.scheduleEpisodeVirtualizationSync(this.getRememberedEpisodeIndex());
+        }
+        return;
+      }
       ScreenUtils.indexFocusables(this.container);
       this.pendingFocusRestore = focusRestore;
       this.bindDetailChrome();

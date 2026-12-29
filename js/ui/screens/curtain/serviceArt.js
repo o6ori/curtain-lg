@@ -20,10 +20,15 @@ export function readServiceArt(url) {
 
 const paint = ([r, g, b], share = 1, alpha = 1) => `rgba(${Math.floor(r * share)},${Math.floor(g * share)},${Math.floor(b * share)},${alpha})`;
 
+/** A row of them comes at once; drawn one in each frame, no press has to wait for the whole row. */
+let turn = Promise.resolve();
+const myTurn = () => (turn = turn.then(() => new Promise((go) => requestAnimationFrame(() => setTimeout(go, 0)))));
+
 /** [load] resolves with an image for an address, or null. */
 export async function drawServiceArt(url, load) {
   const { card, colour, name, scene } = readServiceArt(url);
   const picture = scene ? await load(scene) : null;
+  await myTurn();
   const canvas = document.createElement("canvas");
   const w = (canvas.width = card ? 400 : 960);
   const h = (canvas.height = card ? 600 : 540);

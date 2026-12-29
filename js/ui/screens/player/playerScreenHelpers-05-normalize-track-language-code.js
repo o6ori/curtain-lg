@@ -56,31 +56,45 @@ export function normalizeLanguageNameText(value) {
     .trim();
 }
 
-export function inferTrackLanguageCodeFromText(value) {
+/** The same labels are read again with every new track, up to hundreds of them, so each is only worked out once. */
+function remembered(read) {
+  const known = new Map();
+  return (value) => {
+    const text = cleanDisplayText(value);
+    if (!known.has(text)) {
+      if (known.size > 600) known.clear();
+      known.set(text, read(text));
+    }
+    return known.get(text);
+  };
+}
+
+let longestFirst = null;
+const languageNames = () =>
+  (longestFirst = longestFirst || Object.entries(LANGUAGE_NAME_ALIASES).sort((left, right) => right[0].length - left[0].length));
+
+export const inferTrackLanguageCodeFromText = remembered((value) => {
   const normalized = normalizeLanguageNameText(value);
   if (!normalized) {
     return "";
   }
   const padded = ` ${normalized} `;
-  const aliasEntries = Object.entries(LANGUAGE_NAME_ALIASES).sort((left, right) => right[0].length - left[0].length);
-  const match = aliasEntries.find(([name]) => padded.includes(` ${name} `));
+  const match = languageNames().find(([name]) => padded.includes(` ${name} `));
   return match?.[1] || "";
-}
+});
 
-export function inferUniqueTrackLanguageCodeFromText(value) {
+export const inferUniqueTrackLanguageCodeFromText = remembered((value) => {
   const normalized = normalizeLanguageNameText(value);
   if (!normalized) {
     return "";
   }
   const padded = ` ${normalized} `;
   const matchedCodes = new Set();
-  Object.entries(LANGUAGE_NAME_ALIASES)
-    .sort((left, right) => right[0].length - left[0].length)
-    .forEach(([name, code]) => {
-      if (padded.includes(` ${name} `)) {
-        matchedCodes.add(code);
-      }
-    });
+  languageNames().forEach(([name, code]) => {
+    if (padded.includes(` ${name} `)) {
+      matchedCodes.add(code);
+    }
+  });
   if (matchedCodes.size === 1) {
     return Array.from(matchedCodes)[0];
   }
@@ -95,7 +109,7 @@ export function inferUniqueTrackLanguageCodeFromText(value) {
     return regionalCodes[0];
   }
   return "";
-}
+});
 
 export function getTrackLanguageValue(track = {}) {
   const candidates = [track?.language, track?.lang, track?.track_lang, track?.extraInfo?.track_lang, track?.extraInfo?.language].map(

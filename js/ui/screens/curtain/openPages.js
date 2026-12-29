@@ -10,6 +10,39 @@ const SERVICES = "streaming_services";
 const MIXES = "scout_mixes";
 const PAGES = new Set(["home", "shows", "movies", "forYou", "sports"]);
 
+const titleParams = (item) => ({
+  itemId: item.id,
+  itemType: item.type,
+  fallbackTitle: item.title,
+  fallbackPoster: item.poster || "",
+  fallbackBackground: item.background || "",
+  addonBaseUrl: item.addonBaseUrl,
+  addonId: item.addonId,
+  addonName: item.addonName,
+  catalogType: item.catalogType
+});
+
+/** Fetches what the page of [item] will show, or with [build] has it stand ready. */
+export async function prepareTitle(item, build = false) {
+  if (item.type === "folder") return;
+  const page = await Router.resolveRouteScreen("detail");
+  try {
+    if (item.entry) {
+      const params = build && (await loadContinueWatching()).playParams(item.entry);
+      return params ? await page?.searchFor(params) : undefined;
+    }
+    await (build ? page?.build(titleParams(item)) : page?.prepare(titleParams(item)));
+  } catch (error) {
+    console.warn("A page could not be built ahead", error?.stack || error);
+  }
+}
+
+/** The remote moves on: no page is built any further. */
+export function leaveTitle() {
+  const page = Router.routes.detail;
+  page?.stopBuilding?.();
+}
+
 export function openTitle(item) {
   if (item.type === "folder" && item.collection.id === SERVICES)
     return Router.navigate("service", { service: item.id });
@@ -17,17 +50,7 @@ export function openTitle(item) {
   if (item.type === "folder")
     return Router.navigate("catalogSeeAll", tileParams(item.collection, item.folder));
   if (item.entry) return loadContinueWatching().then((part) => part.open(item.entry));
-  return Router.navigate("detail", {
-    itemId: item.id,
-    itemType: item.type,
-    fallbackTitle: item.title,
-    fallbackPoster: item.poster || "",
-    fallbackBackground: item.background || "",
-    addonBaseUrl: item.addonBaseUrl,
-    addonId: item.addonId,
-    addonName: item.addonName,
-    catalogType: item.catalogType
-  });
+  return Router.navigate("detail", titleParams(item));
 }
 
 /** From one page of the menu to another nothing is left behind; the other pages come back to where they were opened. */

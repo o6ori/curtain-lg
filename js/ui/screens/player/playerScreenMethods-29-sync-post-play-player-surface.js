@@ -272,9 +272,17 @@ export function createPlayerScreenMethods29() {
       const safetyGap = Math.max(18, Math.min(48, rootHeight * 0.03));
       return Math.ceil(controlsHeightFromBottom + safetyGap);
     },
+    /** What [settingUp] put off. */
+    measureOverlays() {
+      if (!this.settingUp) return;
+      this.settingUp = false;
+      this.syncPlayerActionOverlayOffset();
+      syncHtmlSubtitleClearance(this);
+      this.syncControlFocusDom();
+    },
     syncPlayerActionOverlayOffset() {
       const root = this.uiRefs?.root;
-      if (!root) {
+      if (!root || this.settingUp) {
         return;
       }
 

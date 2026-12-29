@@ -80,7 +80,7 @@ export default async (tv) => {
     await tv.key("ok");
     await tv.until("document.querySelector('.sr-page')", 10000);
     await tv.wait(500);
-    await tv.key("up");
+    await tv.key("up", 2, 250);
     await tv.key("right");
     await tv.key("ok");
     await tv.until("document.querySelector('.phone-dialog-code')", 15000);

@@ -551,12 +551,14 @@ const chrome = {
   refreshPreviewWatchedBadges: () => Promise.resolve(),
   observeEpisodeThumbnails() {}
 };
-api.createMetaDetailsScreenMethods16().bindDetailChrome.call(chrome);
+chrome.dressPage = api.createMetaDetailsScreenMethods16().dressPage;
+chrome.bindDetailChrome = api.createMetaDetailsScreenMethods16().bindDetailChrome;
+chrome.bindDetailChrome();
 assert.equal(isFocusable, true);
 assert.equal(role, "button");
 assert.equal(more.hidden, false);
 preview.scrollHeight = 384;
-api.createMetaDetailsScreenMethods16().bindDetailChrome.call(chrome);
+chrome.bindDetailChrome();
 assert.equal(isFocusable, false);
 
 for (const [length, fontSize, lineHeight] of [

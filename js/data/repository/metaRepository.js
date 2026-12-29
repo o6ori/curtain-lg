@@ -65,6 +65,8 @@ class MetaRepository {
         return { status: "error", message: "servers_failure_unreachable" };
       }
     }
+    // Curtain's own rows are no add-on that could be asked about a title.
+    if (String(addonBaseUrl || "").startsWith("nuvio-builtin://")) return { status: "error", message: "no_metadata" };
     const requestedType = String(type || "").trim();
     const normalizedId = String(id || "").trim();
     const inferredType = this.inferCanonicalType(requestedType, normalizedId);

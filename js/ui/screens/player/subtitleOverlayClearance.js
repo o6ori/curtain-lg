@@ -93,7 +93,7 @@ function markClearanceMeasured(screen, signature, now) {
 export function syncHtmlSubtitleClearance(screen) {
   const refs = screen.uiRefs;
   const root = refs?.root;
-  if (!root?.style || typeof root.getBoundingClientRect !== "function") return;
+  if (!root?.style || typeof root.getBoundingClientRect !== "function" || screen.settingUp) return;
   const controlsEnabled =
     !screen.subtitleDialogVisible &&
     keepControlsClearance({

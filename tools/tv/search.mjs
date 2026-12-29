@@ -12,11 +12,11 @@ export default async (tv) => {
     if (!right) process.exitCode = 1;
   };
   const spell = async (text) => {
-    const signs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
+    const signs = "1234567890QWERTYUIOPASDFGHJKL ZXCVBNM";
     let at = signs.indexOf(await on(tv));
     for (const sign of text) {
       const to = signs.indexOf(sign);
-      const [down, right] = [Math.floor(to / 6) - Math.floor(at / 6), (to % 6) - (at % 6)];
+      const [down, right] = [Math.floor(to / 10) - Math.floor(at / 10), (to % 10) - (at % 10)];
       if (down) await tv.key(down > 0 ? "down" : "up", Math.abs(down), 60);
       if (right) await tv.key(right > 0 ? "right" : "left", Math.abs(right), 60);
       await tv.key("ok", 1, 80);
@@ -31,18 +31,18 @@ export default async (tv) => {
   await tv.key("ok");
   await tv.wait(2500);
   await tv.shot("s1-search");
-  check("it opens on A", (await on(tv)) === "A", await on(tv));
+  check("it opens on Q", (await on(tv)) === "Q", await on(tv));
   const explore = await tv.js(posters);
   check("there is something to explore", explore.length >= 8 && new Set(explore).size > 4, explore);
-  await tv.key("right", 6);
+  await tv.key("right", 10);
   check("Right from the last column goes to the posters", (await on(tv)).startsWith("poster"), await on(tv));
   await tv.key("down", 3);
   await tv.key("right", 1);
   await tv.wait(700);
   await tv.shot("s2-posters");
   await tv.key("left", 2);
-  check("Left from the first poster goes back to the key", (await on(tv)) === "F", await on(tv));
-  await tv.key("left", 5);
+  check("Left from the first poster goes back to the key", (await on(tv)) === "P", await on(tv));
+  await tv.key("left", 9);
   await spell("NORTH");
   check("the letters are written", (await tv.js(words)) === "north", await tv.js(words));
   await tv.wait(2500);
@@ -68,13 +68,14 @@ export default async (tv) => {
   check("the search is remembered", (await on(tv)) === "north", await on(tv));
   await tv.shot("s4-recent");
   await tv.key("up");
-  if ((await on(tv)) !== "Delete") await tv.key("right");
+  await tv.key("up");
+  for (let i = 0; i < 9 && (await on(tv)) !== "Delete"; i += 1) await tv.key("right");
   await tv.key("ok");
   check("Delete takes one letter", (await tv.js(words)) === "nort", await tv.js(words));
   await tv.hold("ok", 1000);
   check("holding it takes all", (await tv.js(words)) === "Search", await tv.js(words));
   await tv.js("document.querySelector('.sr-input').focus()");
-  await tv.key("up", 8, 60);
+  await tv.key("up", 2, 60);
   await tv.key("left", 1);
   await tv.js("(()=>{const i=document.querySelector('.sr-input');i.focus();i.value='harbr';i.dispatchEvent(new Event('input',{bubbles:true}))})()");
   await tv.wait(4000);

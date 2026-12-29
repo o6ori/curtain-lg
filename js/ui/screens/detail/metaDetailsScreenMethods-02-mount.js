@@ -1,3 +1,4 @@
+import { drawn, unpark } from "../../navigation/parked.js";
 import { detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import { nextShuffleVisit } from "../../../core/player/episodeShuffle.js";
 import * as internals from "./metaDetailsScreenContext.js";
@@ -6,27 +7,8 @@ export function createMetaDetailsScreenMethods02() {
   const { Router, ScreenUtils, hasMdbListRatings } = internals;
 
   return {
-    async mount(params = {}, navigationContext = {}) {
-      this.container = document.getElementById("detail");
-      ScreenUtils.show(this.container);
-      this.stopTrailerPlayback({
-        keepDom: false,
-        restartAutoplay: false,
-        restoreFocus: false
-      });
-      this.shuffleResumeProgress = null;
-      this.shuffleVisit = nextShuffleVisit();
-      this.shuffleDialog?.destroy();
-      this.shuffleDialog = null;
-      this.commentOverlayDialog?.destroy();
-      this.commentOverlayDialog = null;
-      this.commentOverlay = null;
-      this.activeRatingDialog?.close?.();
-      this.activeRatingDialog = null;
-      if (this.detailMessageTimer) {
-        clearTimeout(this.detailMessageTimer);
-        this.detailMessageTimer = null;
-      }
+    /** Nothing of the title before. */
+    startAfresh(params, navigationContext = null) {
       this.params = params;
       this.isBackNavigation = Boolean(navigationContext?.isBackNavigation);
       this.preferredEpisodeFocusApplied = false;
@@ -114,6 +96,31 @@ export function createMetaDetailsScreenMethods02() {
       this.playOnLoadTriggered = false;
       this.restoredContentScrollTop = 0;
       this.restoredTrackScrollLeftByKey = {};
+    },
+    async mount(params = {}, navigationContext = {}) {
+      this.container = document.getElementById("detail");
+      ScreenUtils.show(this.container);
+      this.stopTrailerPlayback({
+        keepDom: false,
+        restartAutoplay: false,
+        restoreFocus: false
+      });
+      this.shuffleResumeProgress = null;
+      this.shuffleVisit = nextShuffleVisit();
+      this.shuffleDialog?.destroy();
+      this.shuffleDialog = null;
+      this.commentOverlayDialog?.destroy();
+      this.commentOverlayDialog = null;
+      this.commentOverlay = null;
+      this.activeRatingDialog?.close?.();
+      this.activeRatingDialog = null;
+      if (this.detailMessageTimer) {
+        clearTimeout(this.detailMessageTimer);
+        this.detailMessageTimer = null;
+      }
+      const standing = this.takeStanding(params);
+      unpark(this.container);
+      this.startAfresh(params, navigationContext);
       this.bindTrailerProxyMessaging();
 
       // Route snapshots preserve focus and scroll when navigating Back. A fresh
@@ -147,7 +154,8 @@ export function createMetaDetailsScreenMethods02() {
         return;
       }
 
-      this.container.innerHTML = `
+      if (!standing)
+        this.container.innerHTML = `
           <div class="detail-loading-shell" aria-label="Loading detail">
             <div class="detail-loading-top">
               <div class="detail-loading-block detail-loading-poster"></div>
@@ -179,7 +187,9 @@ export function createMetaDetailsScreenMethods02() {
       // route completion or Back/D-pad handling on canonicalization or metadata
       // requests.
       const loadToken = this.detailLoadToken;
-      void this.loadDetail().catch((error) => {
+      // A page that stood ready is seen first; what it needs besides comes after that.
+      const seen = standing ? drawn() : Promise.resolve();
+      void seen.then(() => loadToken === this.detailLoadToken && this.loadDetail()).catch((error) => {
         if (loadToken !== this.detailLoadToken || Router.getCurrent() !== "detail" || !this.container) {
           return;
         }

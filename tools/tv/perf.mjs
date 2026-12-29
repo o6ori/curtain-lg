@@ -64,10 +64,12 @@ export default async (tv) => {
   await tv.until("[...document.querySelectorAll('.cp-row-title')].some(n=>/New for you|Picked/.test(n.textContent))", 90000).catch((e) => console.log(e.message));
   await tv.wait(4000);
   const page = async (name, press, there, gone = 3000) => {
-    await tv.js("window.__t0=0;window.addEventListener('keydown',()=>{window.__t0=performance.now()},{capture:true,once:true})");
+    // Looked at in every frame; that frame has been handed on once it is over.
+    await tv.js(`window.__t0=0;window.__t1=0;window.addEventListener('keydown',(e)=>{window.__t0=Math.min(e.timeStamp,performance.now());
+      const look=()=>{if(__t1)return;if(${there})setTimeout(()=>{__t1=performance.now()},0);else requestAnimationFrame(look)};requestAnimationFrame(look)},{capture:true,once:true})`);
     await measure(name, 1, async () => {
       await press();
-      await tv.until(`(${there})&&(window.__t1=window.__t1&&window.__t1>window.__t0?window.__t1:performance.now())`, 40000);
+      await tv.until("window.__t1", 40000);
       results[`${name} shown`] = await at("Math.round(__t1-__t0)");
       await tv.wait(gone);
     });

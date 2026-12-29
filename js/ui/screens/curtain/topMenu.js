@@ -1,4 +1,5 @@
 /** The words at the top of every page: search, the pages, settings and the time, with the profile at the left. */
+import { pointAt } from "../../navigation/parked.js";
 import { cssPicture } from "./pictures.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { PrivateViewing } from "../../../core/privacy/privateViewing.js";
@@ -134,6 +135,7 @@ export class TopMenu {
     this.items[this.at]?.node.classList.remove("focused");
     this.at = to;
     this.items[to]?.node.classList.add("focused");
+    pointAt(this.items[to]?.route || null);
   }
 
   step(by) {

@@ -14,9 +14,10 @@ import { CurtainRows } from "../curtain/curtainRows.js";
 import { KidsNote } from "../curtain/kidsNote.js";
 import { backFromMenu, openMenuPage, openTitle } from "../curtain/openPages.js";
 import { itemOf } from "../curtain/titleItems.js";
+import { drawn, park, unpark } from "../../navigation/parked.js";
 import { TopMenu } from "../curtain/topMenu.js";
 import { PosterGrid } from "./posterGrid.js";
-import { KEYS, stepOnKeys, typed } from "./searchKeys.js";
+import { COLUMNS, KEYS, START_KEY, stepOnKeys, typed } from "./searchKeys.js";
 import { buildSearchPage } from "./searchPhonePage.js";
 import { SearchScreen } from "./searchScreen.js";
 import { bestFirst, mixed } from "./titleOrder.js";
@@ -30,7 +31,7 @@ const MOST_TITLES = 240;
 const RECENT = 3;
 const DIRECTIONS = { 37: "left", 38: "up", 39: "right", 40: "down" };
 const LENS = ROOT_SIDEBAR_ITEMS.find((item) => item.route === "search");
-const FIRST_KEY = { key: 0, column: 0 };
+const FIRST_KEY = { key: START_KEY, column: 0 };
 
 const t = (key) => I18n.t(key);
 const make = (className, text) => {
@@ -52,8 +53,11 @@ export const SearchPage = {
   mount({ query = "" } = {}, { isBackNavigation } = {}) {
     this.container = document.getElementById("search");
     this.container.style.display = "block";
+    const standing = this.standing;
+    this.standing = false;
     if (!this.node) this.build();
-    this.container.append(this.node);
+    if (this.node.parentNode !== this.container) this.container.append(this.node);
+    unpark(this.container);
     this.open = true;
     this.layoutPrefs = LayoutPreferences.get();
     this.menu.start();
@@ -64,18 +68,41 @@ export const SearchPage = {
       stops.forEach((stop) => stop());
       document.removeEventListener("keyboardStateChange", keyboard);
     };
-    this.showRecent();
+    if (!standing) this.showRecent();
     if (isBackNavigation && this.visited) this.setZone(this.zone);
     else {
       this.visited = true;
       this.place = FIRST_KEY;
-      this.grid.at = 0;
-      this.text = null;
-      this.write(String(query).trim(), 0);
+      if (!standing) this.startOver(query);
+      else if (String(query).trim()) this.write(String(query).trim(), 0);
       this.setZone("keys");
     }
-    this.showExplore();
-    void this.learnWatched();
+    // A page that stood ready is seen first.
+    void (standing ? drawn() : Promise.resolve()).then(() => {
+      if (!this.open) return;
+      this.showExplore();
+      void this.learnWatched();
+    });
+  },
+
+  startOver(query = "") {
+    this.grid.at = 0;
+    this.text = null;
+    this.write(String(query).trim(), 0);
+  },
+
+  /** Has the page stand beside the screen as it opens from the menu. */
+  prepare() {
+    if (this.open || this.standing) return;
+    this.container = document.getElementById("search");
+    park(this.container);
+    if (!this.node) this.build();
+    if (this.node.parentNode !== this.container) this.container.append(this.node);
+    this.standing = true;
+    this.place = FIRST_KEY;
+    this.showRecent();
+    this.startOver();
+    this.setZone("keys");
   },
 
   build() {
@@ -96,9 +123,10 @@ export const SearchPage = {
     this.phone.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2zm0 4v13h10V5H7zm5 14.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>';
     this.phone.setAttribute("aria-label", t("search_from_phone"));
     this.keys = make("sr-keys");
-    this.keyNodes = KEYS.map(({ key, row, column, width }) => {
-      const node = make(`sr-key${width > 1 ? ` sr-wide-${width}` : ""}`, { space: t("search_keys_space"), delete: t("search_keys_delete") }[key] || key);
-      node.style.transform = `translate3d(calc(${column * 118.67} * var(--cp)),calc(${row * 122.67} * var(--cp)),0)`;
+    this.keyNodes = KEYS.map(({ key, row, column, width, shift }) => {
+      const node = make(`sr-key${width > 1 ? " sr-wide" : ""}`, { space: t("search_keys_space"), delete: t("search_keys_delete") }[key] || key);
+      node.style.transform = `translate(calc(${(column + shift) * 70.4} * var(--cp)),calc(${row * 114} * var(--cp)))`;
+      node.style.width = `calc(${width * 70.4 - 11} * var(--cp))`;
       this.keys.append(node);
       return node;
     });
@@ -166,7 +194,7 @@ export const SearchPage = {
 
   /** What Home has, while nothing is searched for. Titles that come later go to the end once the remote is among them. */
   showExplore() {
-    if (!this.open || this.searching) return;
+    if (!(this.open || this.standing) || this.searching) return;
     const rows = (CurtainRows.page("home") || []).filter(({ key }) => key !== "continue_watching");
     CurtainRows.need(rows.slice(0, HOME_ROWS).map((row) => row.key));
     const titles = rows.map((row) => row.items.filter((item) => item.type !== "folder"));
@@ -182,7 +210,7 @@ export const SearchPage = {
   },
 
   showNote() {
-    if (!this.open) return;
+    if (!this.open && !this.standing) return;
     this.title.textContent = this.searching ? `“${this.text.trim()}”` : t("search_explore_title");
     const none = this.searching && !this.pending && !this.found.length;
     this.node.classList.toggle("sr-waiting", Boolean(this.searching && this.pending));
@@ -257,7 +285,7 @@ export const SearchPage = {
         this.place = next;
         this.draw();
       } else if (next === "right") this.toPosters();
-      else if (next === "up") this.setZone(this.place.column === 5 ? "phone" : "words");
+      else if (next === "up") this.setZone(this.place.column === COLUMNS - 1 ? "phone" : "words");
       else if (next === "down" && this.recentList.length) {
         this.recentAt = 0;
         this.setZone("recent");
@@ -452,7 +480,6 @@ export const SearchPage = {
     this.options = null;
     this.stopWatching?.();
     this.menu?.stop();
-    this.node?.remove();
-    if (this.container) this.container.style.display = "none";
+    park(this.container);
   }
 };

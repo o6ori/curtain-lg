@@ -1,3 +1,4 @@
+import { drawn, park, unpark } from "../../navigation/parked.js";
 import { closeForYouSettings } from "./settingsForYouSection.js";
 import { menuEntryOf, startsNewGroup } from "./settingsScreenHelpers-03-clamp-subtitle-text-opacity.js";
 import * as internals from "./settingsScreenContext.js";
@@ -79,19 +80,7 @@ export function createSettingsScreenMethods01() {
           </div>
         `;
     },
-    async mount(_params = {}, navigationContext = {}) {
-      this.container = document.getElementById("settings");
-      ScreenUtils.show(this.container);
-      this.settingsMountToken = (this.settingsMountToken || 0) + 1;
-      const mountToken = this.settingsMountToken;
-      if (!this.handleWheelBound) {
-        this.handleWheelBound = this.handleWheelEvent.bind(this);
-        this.container.addEventListener("wheel", this.handleWheelBound, { passive: false });
-      }
-      if (!this.handleClickBound) {
-        this.handleClickBound = this.handleClickEvent.bind(this);
-        this.container.addEventListener("click", this.handleClickBound);
-      }
+    startAfresh(navigationContext = {}) {
       this.settingsRouteEnterPending = true;
       const persistedUiState = readSettingsUiState();
       this.restoreRailScrollTop = persistedUiState.railScrollTop;
@@ -121,6 +110,55 @@ export function createSettingsScreenMethods01() {
       this.dialogFocusIndex = Number.isFinite(this.dialogFocusIndex) ? this.dialogFocusIndex : 0;
       this.sidebarExpanded = false;
       this.pillIconOnly = false;
+    },
+    /** Has the page stand beside the screen as it opens from the menu. */
+    async prepare() {
+      const container = document.getElementById("settings");
+      if (this.isMounted || container.standing || Router.getCurrent() === "settings") return;
+      this.container = container;
+      this.settingsMountToken = (this.settingsMountToken || 0) + 1;
+      const token = this.settingsMountToken;
+      const model = await this.collectModel({ cacheOnly: true });
+      if (token !== this.settingsMountToken) return;
+      this.startAfresh();
+      this.settingsRouteEnterPending = false;
+      this.model = model;
+      park(container);
+      this.isMounted = true;
+      // The remote stays where it is: only the look of it goes here.
+      this.applyFocus = () => container.querySelector(".settings-nav-item.selected")?.classList.add("focused");
+      try {
+        await this.render({ refreshModel: false });
+        container.standing = token === this.settingsMountToken;
+      } finally {
+        delete this.applyFocus;
+        if (token === this.settingsMountToken) this.isMounted = false;
+      }
+    },
+    async mount(_params = {}, navigationContext = {}) {
+      this.container = document.getElementById("settings");
+      const { standing } = this.container;
+      this.container.standing = false;
+      unpark(this.container);
+      ScreenUtils.show(this.container);
+      this.settingsMountToken = (this.settingsMountToken || 0) + 1;
+      const mountToken = this.settingsMountToken;
+      if (!this.handleWheelBound) {
+        this.handleWheelBound = this.handleWheelEvent.bind(this);
+        this.container.addEventListener("wheel", this.handleWheelBound, { passive: false });
+      }
+      if (!this.handleClickBound) {
+        this.handleClickBound = this.handleClickEvent.bind(this);
+        this.container.addEventListener("click", this.handleClickBound);
+      }
+      if (standing) {
+        // It comes in like any other page.
+        this.settingsRouteEnterPending = true;
+        this.container.querySelector(".settings-shell").classList.add("settings-route-enter");
+        // It is seen first; what it still has to ask comes after that.
+        await drawn();
+        if (mountToken !== this.settingsMountToken) return;
+      } else this.startAfresh(navigationContext);
       const sidebarProfilePromise = getSidebarProfileState().catch((error) => {
         console.warn("Settings sidebar profile failed to load", error);
         return null;
@@ -137,7 +175,7 @@ export function createSettingsScreenMethods01() {
         return;
       }
       this.isMounted = true;
-      await this.render({ refreshModel: false });
+      await this.render({ refreshModel: false, skipUnchangedContent: Boolean(standing) });
       if (!this.isMounted || mountToken !== this.settingsMountToken || (Router?.getCurrent && Router.getCurrent() !== "settings")) {
         return;
       }

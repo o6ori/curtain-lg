@@ -4,6 +4,8 @@ import { askProfilePhoto } from "./profilePhoto.js";
 import { ProfileGuard } from "./profileGuard.js";
 import { enterProfile } from "./enterProfile.js";
 
+const KNOWN_WAIT_MS = 300;
+
 export function createProfileSelectionScreenMethods07() {
   const {
     ScreenUtils,
@@ -148,7 +150,9 @@ export function createProfileSelectionScreenMethods07() {
       }
 
       const mountToken = this.mountToken;
-      await this.initialProfileSync;
+      // The profiles and PINs of this TV are known; what another TV changed is only waited for briefly.
+      const known = !this.isManagementMode && this.getProfileById(profileId);
+      await (known ? Promise.race([this.initialProfileSync, new Promise((go) => setTimeout(go, KNOWN_WAIT_MS))]) : this.initialProfileSync);
       if (!this.isMounted || this.mountToken !== mountToken) return;
 
       if (profileId === "add") {

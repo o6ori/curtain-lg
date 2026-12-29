@@ -3,6 +3,7 @@
  * servicePage.js is the same page with other rows and a name in place of the menu.
  */
 import { I18n } from "../../../i18n/index.js";
+import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { PosterWall } from "../../../core/profile/posterWall.js";
 import { PosterOptionsDialogController } from "../../components/posterOptionsMenu.js";
 import { HomePicture } from "./homePicture.js";
@@ -10,13 +11,18 @@ import { KidsNote } from "./kidsNote.js";
 import { CurtainRows } from "./curtainRows.js";
 import { RowStage } from "./rowStage.js";
 import { learnFacts } from "./titleFacts.js";
-import { backFromMenu, openMenuPage, openTitle } from "./openPages.js";
+import { backFromMenu, openMenuPage, leaveTitle, openTitle, prepareTitle } from "./openPages.js";
+import { whenCalm } from "../../../runtime/whenCalm.js";
+import { park, unpark } from "../../navigation/parked.js";
 import { TopMenu } from "./topMenu.js";
 
 const HOLD_MS = 650;
+/** How long the remote rests on a title before its page is fetched, and how long before those beside it are. */
+const AHEAD_MS = 250;
+const AROUND_MS = 1500;
 const DIRECTIONS = { 37: "left", 38: "up", 39: "right", 40: "down" };
 
-export function createCurtainPage(page, { source = CurtainRows, makeMenu = () => new TopMenu(page) } = {}) {
+export function createCurtainPage(page, { source = CurtainRows, makeMenu = () => new TopMenu(page), stays = true } = {}) {
   return {
     container: null,
 
@@ -24,7 +30,8 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       this.container = document.getElementById(page);
       this.container.style.display = "block";
       if (!this.node) this.build();
-      this.container.append(this.node);
+      if (this.node.parentNode !== this.container) this.container.append(this.node);
+      unpark(this.container);
       this.open = true;
       this.stirred = false;
       this.menu.start();
@@ -50,9 +57,44 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       if (page === "home") CurtainRows.onSaved = (rows, changed) => HomePicture.keep(rows, this.menu.node, changed);
     },
 
+    /** Built beside the screen before anyone goes there, and kept as it would look now. */
+    prepare() {
+      if (this.stopKeeping) return;
+      let asked = false;
+      const bring = () => {
+        asked = false;
+        if (this.open) return;
+        const rows = this.rowsNow();
+        if (!rows?.slice(0, 2).some((row) => row.items.length)) return source.need((rows || []).slice(0, 2).map((row) => row.key));
+        if (!this.node) {
+          this.container = document.getElementById(page);
+          park(this.container);
+          this.build();
+          this.container.append(this.node);
+        }
+        this.stage.setRows(rows);
+      };
+      const soon = () => {
+        if (asked || this.open) return;
+        asked = true;
+        whenCalm(bring);
+      };
+      this.stopKeeping = source.watch(soon);
+      bring();
+      if (page === "home") void CurtainRows.refreshContinueWatching();
+    },
+
+    /** Another profile's titles are gone before its own are known. */
+    rowsNow() {
+      const profile = ProfileManager.getActiveProfileId();
+      if (this.stage && this.profile !== profile) this.stage.setRows([]);
+      this.profile = profile;
+      return source.page(page);
+    },
+
     showRows() {
       if (!this.open) return;
-      const rows = source.page(page);
+      const rows = this.rowsNow();
       const loaded = rows?.some((row) => row.items.length);
       this.isInitialHomeLoading = page === "home" && (!loaded || HomePicture.standing());
       if (!rows) return;
@@ -88,6 +130,7 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
     },
 
     rested(item) {
+      if (!this.open) return void learnFacts(item).then((more) => more && this.stage.update(item));
       this.playTrailer();
       const near = [item, ...this.stage.neighbours()];
       near.forEach((one) => {
@@ -95,6 +138,15 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
           if (more && this.open) this.stage.update(one);
         });
       });
+      this.lookAhead(near);
+    },
+
+    lookAhead([item, ...around]) {
+      clearTimeout(this.ahead);
+      this.ahead = setTimeout(() => {
+        void prepareTitle(item, true);
+        this.ahead = setTimeout(() => around.slice(0, 2).forEach((one) => void prepareTitle(one)), AROUND_MS);
+      }, AHEAD_MS);
     },
 
     /** A trailer plays only while the page is in its rows and nothing lies over it. */
@@ -119,10 +171,12 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
 
     onKeyDown(event) {
       this.stirred = true;
+      clearTimeout(this.ahead);
       const direction = DIRECTIONS[event.keyCode];
       const held = Boolean(event.repeat);
       if (direction) {
         event.preventDefault?.();
+        leaveTitle();
         clearTimeout(this.holding);
         this.pressed = null;
         if (this.menu.focused) {
@@ -198,6 +252,7 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
 
     cleanup() {
       this.open = false;
+      clearTimeout(this.ahead);
       clearTimeout(this.holding);
       this.pressed = null;
       this.options?.destroy({ restoreFocus: false });
@@ -205,8 +260,10 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       this.stopWatching?.();
       this.stage?.frame.trailer.stop();
       this.menu?.stop();
+      if (!this.container) return;
+      if (stays) return park(this.container);
       this.node?.remove();
-      if (this.container) this.container.style.display = "none";
+      this.container.style.display = "none";
     }
   };
 }
