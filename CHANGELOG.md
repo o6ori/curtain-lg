@@ -2,6 +2,12 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.6.1
+
+- The loading circle in the player turns as one clean ring. It was drawn in torn pieces that jumped about.
+- The animation at the start is drawn by the TV's graphics chip and looks the same. Before, TVs from 2020 drew it so slowly that it held the app up as well.
+- Nothing is prepared in the background while that animation runs, and its first light comes sooner.
+
 ## 0.6.0
 
 - A spotlight at the top of Home, Shows and Movies: one title in a large box, with its picture or trailer, Play and More Info. Each page has its own, and every start of the app brings another.

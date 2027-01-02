@@ -8,7 +8,7 @@ export const TEXT = 0.885;
 
 /** Sized by the screen or by the picture, not by the interface: also on the Fire TV they are no smaller. */
 const KEEPS_SIZE =
-  /tizen|legacy-webos|home-|content-poster|poster-card|hero-media|backdrop|stream-route-(left|right|shell)|player-(ass|html)|subtitle-(overlay|cue)|loading-(sprite|indicator|spinner)|skeleton-row|ambient-|#player\b|#videoPlayer|boot|sr-only/;
+  /tizen|legacy-webos|home-|content-poster|poster-card|hero-media|backdrop|stream-route-(left|right|shell)|player-(ass|html)|subtitle-(overlay|cue)|loading-?(sprite|indicator|spinner)|skeleton-row|ambient-|#player\b|#videoPlayer|boot|sr-only/i;
 const TEXT_PROPERTY = /^(font-size|line-height|letter-spacing)$|^--.*(text|font|line-height)|^--modern-hero-.*-size$|^--detail-(?!control).*-size$/;
 const WHOLE_SCREEN = /^(100|50)v[wh]$/;
 

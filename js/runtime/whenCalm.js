@@ -3,6 +3,11 @@
 const CALM_MS = 1200;
 const LOOK_EVERY_MS = 200;
 
+/** The show at the start (curtain-opening.js): what is done beneath it makes its lights jump. */
+const showRuns = () => Boolean(globalThis.document?.getElementById?.("curtain-opening"));
+/** It lasts about three seconds. Whatever happens to it, work with a limit is done in the end. */
+const LONGEST_SHOW_MS = 8000;
+
 const waiting = [];
 let lastPress = 0;
 let following = false;
@@ -23,6 +28,7 @@ function next() {
   busy = true;
   const look = () => {
     const [first] = waiting;
+    if (showRuns() && now() < first.latest + LONGEST_SHOW_MS) return setTimeout(look, LOOK_EVERY_MS);
     if (now() - lastPress < CALM_MS && now() < first.latest) return setTimeout(look, LOOK_EVERY_MS);
     idle(async () => {
       waiting.shift();
@@ -39,7 +45,7 @@ function next() {
   look();
 }
 
-/** Runs [task] once no key was pressed for a moment, and after [within] milliseconds in any case. */
+/** Runs [task] once no key was pressed for a moment and the show at the start is over, and after [within] milliseconds in any case. */
 export function whenCalm(task, { within = Infinity } = {}) {
   follow();
   waiting.push({ task, latest: now() + within });

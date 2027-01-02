@@ -41,7 +41,10 @@
     ];
     var FLAT = 0.68;
     var LOGO_WIDTH = 882;
-    var context = canvas.getContext("2d");
+    // The graphics chip draws it: in 2D every picture of the show costs an older TV more time than it has for one. 2D is
+    // for an engine without WebGL. Alpha is premultiplied in both, so that the page shows through the hole.
+    var chip = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false });
+    var context = chip ? null : canvas.getContext("2d");
 
     function clamp(value) {
       return value < 0 ? 0 : value > 1 ? 1 : value;
@@ -66,63 +69,95 @@
       made.height = height;
       return made;
     }
-    /** A picture made point by point: [paint](x, y) from 0 to 1 gives [r, g, b, alpha]. */
-    function picture(width, height, paint) {
-      var made = surface(width, height);
-      var inside = made.getContext("2d");
-      var data = inside.createImageData(width, height);
-      for (var y = 0; y < height; y += 1) {
-        for (var x = 0; x < width; x += 1) {
-          var colour = paint((x + 0.5) / width, (y + 0.5) / height);
-          var at = (y * width + x) * 4;
-          data.data[at] = colour[0];
-          data.data[at + 1] = colour[1];
-          data.data[at + 2] = colour[2];
-          data.data[at + 3] = Math.round(clamp(colour[3]) * 255);
-        }
-      }
+    /**
+     * A picture made line by line: [fill](points, line) puts red, green, blue and alpha of a line into [points]. Plain
+     * loops, as these pictures have 200,000 points and the first light waits for them.
+     */
+    function picture(width, height, fill) {
+      var made = chip ? null : surface(width, height);
+      var inside = chip ? null : made.getContext("2d");
+      var data = chip ? { data: new Uint8Array(width * height * 4) } : inside.createImageData(width, height);
+      for (var y = 0; y < height; y += 1) fill(data.data, y);
+      if (chip) return texture(width, height, data.data);
       inside.putImageData(data, 0, 0);
       return made;
     }
-    function round(paint) {
-      return picture(192, 192, function around(x, y) {
-        return paint(Math.sqrt((x * 2 - 1) * (x * 2 - 1) + (y * 2 - 1) * (y * 2 - 1)));
+    /** What the chip draws from: [points], or the picture [width] when there are none. */
+    function texture(width, height, points) {
+      var made = chip.createTexture();
+      chip.bindTexture(chip.TEXTURE_2D, made);
+      chip.pixelStorei(chip.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      chip.texParameteri(chip.TEXTURE_2D, chip.TEXTURE_MIN_FILTER, chip.LINEAR);
+      chip.texParameteri(chip.TEXTURE_2D, chip.TEXTURE_MAG_FILTER, chip.LINEAR);
+      chip.texParameteri(chip.TEXTURE_2D, chip.TEXTURE_WRAP_S, chip.CLAMP_TO_EDGE);
+      chip.texParameteri(chip.TEXTURE_2D, chip.TEXTURE_WRAP_T, chip.CLAMP_TO_EDGE);
+      if (points) chip.texImage2D(chip.TEXTURE_2D, 0, chip.RGBA, width, height, 0, chip.RGBA, chip.UNSIGNED_BYTE, points);
+      else chip.texImage2D(chip.TEXTURE_2D, 0, chip.RGBA, chip.RGBA, chip.UNSIGNED_BYTE, width);
+      return made;
+    }
+    /** A round picture: [alpha](r) from the middle, 0, to the edge, 1, and further into the corners. */
+    function round(colour, alpha) {
+      var SIZE = 192;
+      var STEPS = 512;
+      var strong = [];
+      for (var i = 0; i <= STEPS * 1.5; i += 1) strong.push(Math.round(clamp(alpha(i / STEPS)) * 255));
+      return picture(SIZE, SIZE, function line(points, y) {
+        var down = ((y + 0.5) * 2) / SIZE - 1;
+        for (var x = 0; x < SIZE; x += 1) {
+          var across = ((x + 0.5) * 2) / SIZE - 1;
+          var at = (y * SIZE + x) * 4;
+          points[at] = colour[0];
+          points[at + 1] = colour[1];
+          points[at + 2] = colour[2];
+          points[at + 3] = strong[Math.round(Math.sqrt(across * across + down * down) * STEPS)];
+        }
       });
     }
 
     var beams = COLOURS.map(function beam(colours) {
-      return picture(96, 192, function paint(x, y) {
+      var WIDE = 96;
+      var HIGH = 192;
+      return picture(WIDE, HIGH, function line(points, row) {
+        var y = (row + 0.5) / HIGH;
         var half = 0.05 + 0.88 * y;
-        var edge = clamp((half - Math.abs(x * 2 - 1)) / (0.04 + 0.16 * y));
-        var end = 1 - part(y, 0.93, 1);
-        return [0, 1, 2]
-          .map(function channel(i) {
-            return mix(colours[0][i], colours[1][i], y);
-          })
-          .concat(mix(0.42, 0.07, y) * edge * edge * (3 - 2 * edge) * end);
+        var soft = 0.04 + 0.16 * y;
+        var strong = 255 * mix(0.42, 0.07, y) * (1 - part(y, 0.93, 1));
+        var red = mix(colours[0][0], colours[1][0], y);
+        var green = mix(colours[0][1], colours[1][1], y);
+        var blue = mix(colours[0][2], colours[1][2], y);
+        for (var x = 0; x < WIDE; x += 1) {
+          var edge = clamp((half - Math.abs(((x + 0.5) * 2) / WIDE - 1)) / soft);
+          var at = (row * WIDE + x) * 4;
+          points[at] = red;
+          points[at + 1] = green;
+          points[at + 2] = blue;
+          points[at + 3] = Math.round(strong * edge * edge * (3 - 2 * edge));
+        }
       });
     });
     var pools = COLOURS.map(function pool(colours) {
-      return round(function paint(r) {
-        var alpha = r < 0.72 ? mix(0.42, 0.26, r / 0.72) : mix(0.26, 0, part(r, 0.72, 1));
-        return colours[1].concat(alpha);
+      return round(colours[1], function alpha(r) {
+        return r < 0.72 ? mix(0.42, 0.26, r / 0.72) : mix(0.26, 0, part(r, 0.72, 1));
       });
     });
-    var light = round(function paint(r) {
-      return [0, 0, 0, r < 0.8 ? 1 : 1 - part(r, 0.8, 1)];
+    var light = chip
+      ? null
+      : round([0, 0, 0], function alpha(r) {
+          return r < 0.8 ? 1 : 1 - part(r, 0.8, 1);
+        });
+    var hole = round([0, 0, 0], function alpha(r) {
+      return 1 - part(r, 0.72, 1);
     });
-    var hole = round(function paint(r) {
-      return [0, 0, 0, 1 - part(r, 0.72, 1)];
+    var ring = round([255, 200, 130], function alpha(r) {
+      return r < 0.88 ? part(r, 0.57, 0.88) : 1 - part(r, 0.88, 1);
     });
-    var ring = round(function paint(r) {
-      return [255, 200, 130, r < 0.88 ? part(r, 0.57, 0.88) : 1 - part(r, 0.88, 1)];
-    });
+    var middle = H / 2;
     var logoHeight = (LOGO_WIDTH * logo.height) / logo.width;
     // Room for the name to grow a little while it is lit.
-    var lit = surface(720, 200);
+    var lit = chip ? null : surface(720, 200);
     var litWidth = 1080;
     var litHeight = 300;
-    var name = lit.getContext("2d");
+    var name = chip ? null : lit.getContext("2d");
     var dust = [];
     var seed = 7;
     function chance() {
@@ -133,7 +168,8 @@
       dust.push([chance() * W, chance() * H, chance() * 2 + 1, chance() * 6.28, chance() * 0.7 + 0.3]);
     }
 
-    return function draw(since, opened) {
+    /** Where everything is [since] the start and [opened] since the light began to widen. */
+    function moment(since, opened) {
       var t = opened > 0 ? HOLD + opened : Math.min(since, HOLD);
       var on = [0.1, 0.32].map(function lamp(at) {
         return t > at ? Math.min(1, 0.35 + part(t, at, at + 0.1)) : 0;
@@ -141,7 +177,6 @@
       var p = smooth(part(t, 0.45, 1.35));
       var merge = smooth(part(t, 1.3, 1.65));
       var off = 1 - part(t, 1.95, 2.3);
-      var middle = H / 2;
       var centres = [
         [
           mix(mix(430, 1180, Math.sin((p * Math.PI) / 2)), W / 2, merge) + Math.sin(p * 3.14) * 120 * (1 - merge),
@@ -153,6 +188,151 @@
         ]
       ];
       var size = mix(250, 640, merge);
+      return { t: t, on: on, off: off, centres: centres, size: size };
+    }
+
+    /** How bright the dust at [x], [y] is in the beams. */
+    function reached(now, x, y) {
+      var bright = 0;
+      now.centres.forEach(function reach(centre, i) {
+        var from = SOURCES[i];
+        var along = clamp((y - from[1]) / (centre[1] - from[1]));
+        if (y < centre[1] + now.size * 0.6) {
+          bright += now.on[i] * Math.max(0, 1 - Math.abs(x - mix(from[0], centre[0], along)) / mix(16, now.size * 0.9, along));
+        }
+      });
+      return Math.min(0.55, bright * 0.42) * now.off;
+    }
+    function dusted(now, since, paint) {
+      dust.forEach(function float(mote) {
+        var x = (mote[0] + since * 22 * mote[4]) % W;
+        var y = mote[1] + Math.sin(since * 1.3 + mote[3]) * 14;
+        var bright = reached(now, x, y);
+        if (bright > 0) paint(x - mote[2], y - mote[2], mote[2] * 2, bright);
+      });
+    }
+
+    function program(vertex, fragment, names) {
+      var made = chip.createProgram();
+      [
+        [chip.VERTEX_SHADER, vertex],
+        [chip.FRAGMENT_SHADER, "precision mediump float;" + fragment]
+      ].forEach(function add(one) {
+        var shader = chip.createShader(one[0]);
+        chip.shaderSource(shader, one[1]);
+        chip.compileShader(shader);
+        chip.attachShader(made, shader);
+      });
+      chip.bindAttribLocation(made, 0, "at");
+      chip.linkProgram(made);
+      if (!chip.getProgramParameter(made, chip.LINK_STATUS)) throw new Error("not linked: " + chip.getProgramInfoLog(made));
+      var found = { it: made };
+      names.forEach(function find(name) {
+        found[name] = chip.getUniformLocation(made, name);
+      });
+      return found;
+    }
+
+    /** The same with WebGL. SpotlightScene.kt of the Fire TV app has these shaders too. */
+    function chipPainter() {
+      var k = chip;
+      var sprite = program(
+        "attribute vec2 at; uniform vec3 across; uniform vec3 down; varying vec2 place;" +
+          "void main(){ place = at; gl_Position = vec4(dot(across, vec3(at, 1.0)), dot(down, vec3(at, 1.0)), 0.0, 1.0); }",
+        "uniform sampler2D picture; uniform vec4 tint; varying vec2 place;" +
+          "void main(){ gl_FragColor = texture2D(picture, place) * tint; }",
+        ["across", "down", "tint"]
+      );
+      // The name is there only where light falls on it. [spots] holds both middles, [lamps] how bright each light is.
+      var sign = program(
+        "attribute vec2 at; uniform vec4 box; uniform vec4 spots; uniform vec2 size; varying vec2 place; varying vec2 one; varying vec2 two;" +
+          "void main(){ place = at; vec2 on = box.xy + at * box.zw; one = (on - spots.xy) / size; two = (on - spots.zw) / size;" +
+          "gl_Position = vec4(on.x / 960.0 - 1.0, 1.0 - on.y / 540.0, 0.0, 1.0); }",
+        "uniform sampler2D picture; uniform vec2 lamps; uniform float strong; varying vec2 place; varying vec2 one; varying vec2 two;" +
+          "float dark(vec2 spot, float lamp){ return 1.0 - lamp * clamp((1.0 - length(spot)) * 5.0, 0.0, 1.0); }" +
+          "void main(){ gl_FragColor = texture2D(picture, place) * ((1.0 - dark(one, lamps.x) * dark(two, lamps.y)) * strong); }",
+        ["box", "spots", "size", "lamps", "strong"]
+      );
+      var white = texture(1, 1, new Uint8Array([255, 255, 255, 255]));
+      var written = texture(logo);
+      k.bindBuffer(k.ARRAY_BUFFER, k.createBuffer());
+      k.bufferData(k.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), k.STATIC_DRAW);
+      k.enableVertexAttribArray(0);
+      k.vertexAttribPointer(0, 2, k.FLOAT, false, 0, 0);
+      k.enable(k.BLEND);
+      k.clearColor(8 / 255, 6 / 255, 10 / 255, 1);
+
+      /** A picture from its top left corner, with where its right and its bottom go, on the 1920 x 1080 stage. */
+      function quad(picture, x, y, rightX, rightY, downX, downY, r, g, b, a) {
+        k.bindTexture(k.TEXTURE_2D, picture);
+        k.uniform3f(sprite.across, (rightX * 2) / W, (downX * 2) / W, (x * 2) / W - 1);
+        k.uniform3f(sprite.down, (-rightY * 2) / H, (-downY * 2) / H, 1 - (y * 2) / H);
+        k.uniform4f(sprite.tint, r, g, b, a);
+        k.drawArrays(k.TRIANGLE_STRIP, 0, 4);
+      }
+      function box(picture, x, y, halfWidth, halfHeight, strong) {
+        quad(picture, x - halfWidth, y - halfHeight, halfWidth * 2, 0, 0, halfHeight * 2, strong, strong, strong, strong);
+      }
+
+      return function paint(now, since) {
+        var t = now.t;
+        var size = now.size;
+        k.viewport(0, 0, canvas.width, canvas.height);
+        k.clear(k.COLOR_BUFFER_BIT);
+        k.useProgram(sprite.it);
+        k.blendFunc(k.ONE, k.ONE);
+        if (now.off > 0) {
+          now.centres.forEach(function shine(centre, i) {
+            var strong = now.on[i] * now.off;
+            if (strong <= 0) return;
+            var from = SOURCES[i];
+            var dx = centre[0] - from[0];
+            var dy = centre[1] - from[1];
+            var long = Math.sqrt(dx * dx + dy * dy);
+            // The picture's right goes across the beam, its bottom along it.
+            var rx = (dy / long) * size * 1.64;
+            var ry = (-dx / long) * size * 1.64;
+            quad(beams[i], from[0] - rx / 2, from[1] - ry / 2, rx, ry, dx, dy, strong, strong, strong, strong);
+            box(pools[i], centre[0], centre[1], size, size * FLAT, strong);
+          });
+          dusted(now, since, function speck(x, y, wide, a) {
+            quad(white, x, y, wide, 0, 0, wide, a, a * 0.92, a * 0.82, a);
+          });
+        }
+        var shown = 1 - part(t, 1.92, 2.12);
+        if (shown > 0) {
+          var grown = 1 + 0.03 * Math.min(since, 4);
+          var wide = LOGO_WIDTH * grown;
+          var high = logoHeight * grown;
+          k.useProgram(sign.it);
+          k.blendFunc(k.ONE, k.ONE_MINUS_SRC_ALPHA);
+          k.bindTexture(k.TEXTURE_2D, written);
+          k.uniform4f(sign.box, (W - wide) / 2, (H - high) / 2, wide, high);
+          k.uniform4f(sign.spots, now.centres[0][0], now.centres[0][1], now.centres[1][0], now.centres[1][1]);
+          k.uniform2f(sign.size, size, size * FLAT);
+          k.uniform2f(sign.lamps, now.on[0], now.on[1]);
+          k.uniform1f(sign.strong, shown);
+          k.drawArrays(k.TRIANGLE_STRIP, 0, 4);
+        }
+        // The light opens: a hole in the stage, with the page behind it.
+        var open = part(t, 1.98, 2.7);
+        if (open > 0) {
+          var r = mix(330, 1600, open * open * (1.6 - 0.6 * open));
+          k.useProgram(sprite.it);
+          k.blendFunc(k.ZERO, k.ONE_MINUS_SRC_ALPHA);
+          box(hole, W / 2, middle, r, r, soon(part(t, 1.98, 2.25)));
+          k.blendFunc(k.ONE, k.ONE);
+          box(ring, W / 2, middle, r * 1.05, r * 1.05, (1 - open) * 0.5 * part(t, 1.98, 2.1));
+        }
+      };
+    }
+
+    function flatPainter(now, since) {
+      var t = now.t;
+      var on = now.on;
+      var off = now.off;
+      var centres = now.centres;
+      var size = now.size;
       var scale = canvas.width / W;
       var k = context;
       k.setTransform(scale, 0, 0, scale, 0, 0);
@@ -177,20 +357,9 @@
       });
       if (off > 0) {
         k.fillStyle = "#ffebd2";
-        dust.forEach(function float(mote) {
-          var x = (mote[0] + since * 22 * mote[4]) % W;
-          var y = mote[1] + Math.sin(since * 1.3 + mote[3]) * 14;
-          var bright = 0;
-          centres.forEach(function reach(centre, i) {
-            var from = SOURCES[i];
-            var along = clamp((y - from[1]) / (centre[1] - from[1]));
-            if (y < centre[1] + size * 0.6) {
-              bright += on[i] * Math.max(0, 1 - Math.abs(x - mix(from[0], centre[0], along)) / mix(16, size * 0.9, along));
-            }
-          });
-          if (bright <= 0) return;
-          k.globalAlpha = Math.min(0.55, bright * 0.42) * off;
-          k.fillRect(x - mote[2], y - mote[2], mote[2] * 2, mote[2] * 2);
+        dusted(now, since, function speck(x, y, wide, bright) {
+          k.globalAlpha = bright;
+          k.fillRect(x, y, wide, wide);
         });
       }
 
@@ -236,6 +405,11 @@
         k.globalAlpha = (1 - open) * 0.5 * part(t, 1.98, 2.1);
         k.drawImage(ring, W / 2 - r * 1.05, middle - r * 1.05, r * 2.1, r * 2.1);
       }
+    }
+
+    var paint = chip ? chipPainter() : flatPainter;
+    return function draw(since, opened) {
+      paint(moment(since, opened), since);
       return opened < OPENING;
     };
   }

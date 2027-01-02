@@ -35,3 +35,17 @@ test("a press puts it off, but not for ever", async () => {
   await wait(400);
   assert.deepEqual(done, ["calm", "late"]);
 });
+
+test("nothing is done beneath the show at the start", async () => {
+  const done = [];
+  let shows = true;
+  globalThis.document = { getElementById: (id) => (shows && id === "curtain-opening" ? {} : null) };
+  await wait(1300);
+  whenCalm(() => done.push("after"), { within: 50 });
+  await wait(500);
+  assert.deepEqual(done, []);
+  shows = false;
+  await wait(400);
+  assert.deepEqual(done, ["after"]);
+  delete globalThis.document;
+});
