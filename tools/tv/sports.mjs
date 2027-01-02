@@ -72,7 +72,7 @@ export default async (tv) => {
     await tv.wait(2500);
     await tv.shot("g0-home");
     if (!(await tv.js("!!document.querySelector('.cp-menu-item.focused')"))) await tv.key("back");
-    await tv.key("right", 4);
+    await tv.key("right", 5);
     await press("ok", /#sports/);
     await tv.until("document.querySelectorAll('.sp-card').length > 3", 25000);
     await tv.wait(1500);

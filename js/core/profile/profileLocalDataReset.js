@@ -22,6 +22,7 @@ const PROFILE_MAP_KEYS = new Set([
   "episodeShuffle",
   "homeLibraryPremieres",
   "libraryBadgeIndex",
+  "curtainSpotlights",
   "homeContinueWatchingNoNextUpSeeds",
   "homeContinueWatchingOlderSeedChecks",
   "usenetSources",

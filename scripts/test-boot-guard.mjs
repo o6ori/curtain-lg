@@ -461,7 +461,7 @@ test("an error is never covered by the spotlights", () => {
 });
 
 test("the Home of last time stands there only where the start goes past the profiles", () => {
-  const kept = JSON.stringify({ format: 1, profile: "1", width: 1920, locale: "en", html: "<div></div>" });
+  const kept = JSON.stringify({ format: 2, profile: "1", width: 1920, locale: "en", html: "<div></div>" });
   const start = (storage) =>
     createHarness({
       userAgent: MODERN_WEBOS,

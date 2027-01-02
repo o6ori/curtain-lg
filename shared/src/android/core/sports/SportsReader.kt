@@ -28,6 +28,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -105,9 +107,13 @@ class SportsReader @Inject constructor(client: OkHttpClient, private val moshi: 
         Identity.Unreachable
     }
 
-    suspend fun read(link: SportsLink): SportsAnswer = try {
+    /**
+     * What [link] offers now. An addon can have many lists, and one of them may take long: [soFar] hears what there is
+     * after each, possibly on another thread.
+     */
+    suspend fun read(link: SportsLink, soFar: suspend (SportsAnswer.Found) -> Unit = {}): SportsAnswer = try {
         when (link) {
-            is SportsLink.Addon -> addonEvents(link)
+            is SportsLink.Addon -> addonEvents(link, soFar)
             is SportsLink.Playlist -> when (val list = ask(link.url) { playlist(it, link.url) }) {
                 is PlaylistResult.Channels -> SportsAnswer.Found(channelEvents(link, list.channels), list.more)
                 PlaylistResult.OneStream -> SportsAnswer.Found(listOf(streamEvent(link)))
@@ -135,15 +141,34 @@ class SportsReader @Inject constructor(client: OkHttpClient, private val moshi: 
         return if (links.isEmpty()) null else LiveRequest(event.title, links)
     }
 
-    private suspend fun addonEvents(link: SportsLink.Addon): SportsAnswer = coroutineScope {
-        val addon = manifest(link.url) ?: return@coroutineScope SportsAnswer.Nothing
+    private suspend fun addonEvents(link: SportsLink.Addon, soFar: suspend (SportsAnswer.Found) -> Unit): SportsAnswer = coroutineScope {
+        val started = System.nanoTime()
+        // Counts and times only: an address or a list's name can hold a key.
+        fun said(what: String) { android.util.Log.i("Sports", "$what after ${(System.nanoTime() - started) / 1_000_000} ms") }
+        val addon = try {
+            manifest(link.url)
+        } catch (failed: IOException) {
+            said("no manifest (${failed.javaClass.simpleName})")
+            throw failed
+        } ?: return@coroutineScope SportsAnswer.Nothing
         val asked = catalogs(addon)
-        val answers = asked.map { catalog ->
+        said("${asked.size} of ${addon.catalogs.size} lists")
+        val parts = arrayOfNulls<List<SportsEvent>>(asked.size)
+        val telling = Mutex()
+        val answers = asked.mapIndexed { at, catalog ->
             async {
                 try {
                     json(address(link.url, "catalog", catalog.apiType, catalog.id), CatalogResponseDto::class.java)?.metas.orEmpty()
                         .mapNotNull { meta -> meta?.let { event(link, catalog, it) } }
-                } catch (_: IOException) {
+                        .also { found ->
+                            said("list ${at + 1}: ${found.size} entries")
+                            if (found.isNotEmpty()) telling.withLock {
+                                parts[at] = found
+                                soFar(SportsAnswer.Found(parts.filterNotNull().flatten().distinctBy { it.id }))
+                            }
+                        }
+                } catch (failed: IOException) {
+                    said("list ${at + 1}: none (${failed.javaClass.simpleName})")
                     null
                 }
             }

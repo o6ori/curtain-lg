@@ -30,6 +30,7 @@ export default async (tv) => {
   await tv.open();
   await tv.until("document.querySelectorAll('.cp-card.drawn').length > 5", 20000).catch(() => {});
   await tv.wait(1500);
+  await tv.rows();
   if (process.env.START === "card") {
     await tv.key("right");
     await tv.js("window.__asked=[]");

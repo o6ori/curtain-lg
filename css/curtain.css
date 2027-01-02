@@ -4,7 +4,11 @@
 @font-face { font-family: "Figtree"; font-weight: 700; font-display: block; src: url("../assets/fonts/Figtree-bold.ttf") format("truetype"); }
 
 /* --cp is half a dp of the Fire TV app, which draws its interface at 75 percent: the screen is 2560 of them wide. */
-:root { --cp: calc(100vw / 2560); --home-poster-radius: 0px; }
+/* Posters: width, height, width of the wide frame, corners. Settings change them (posterLook.js). */
+:root {
+  --cp: calc(100vw / 2560); --home-poster-radius: 0px;
+  --pw: calc(461.33 * var(--cp)); --ph: calc(690.67 * var(--cp)); --fw: calc(1229.33 * var(--cp)); --pr: 0px;
+}
 .cp-page {
   position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   overflow: hidden;
@@ -24,7 +28,7 @@
 }
 .cp-track { top: calc(78 * var(--cp)); left: calc(48 * var(--cp)); }
 .cp-card {
-  position: absolute; top: 0; left: 0; width: calc(461.33 * var(--cp)); height: calc(690.67 * var(--cp));
+  position: absolute; top: 0; left: 0; width: var(--pw); height: var(--ph); border-radius: var(--pr);
   overflow: hidden; background: #1a1f24; will-change: transform; contain: strict;
 }
 /* The same way of slowing down as on the Fire TV: evenly, in 260 ms. */
@@ -45,14 +49,21 @@
   position: absolute; top: calc(16 * var(--cp)); right: calc(16 * var(--cp)); padding: calc(4 * var(--cp)) calc(16 * var(--cp));
   border-radius: calc(60 * var(--cp)); background: rgba(0, 0, 0, 0.7); font-size: calc(24 * var(--cp)); line-height: calc(34 * var(--cp)); font-weight: 500;
 }
+.cp-card.named .cp-card-name { visibility: visible; text-shadow: 0 0 calc(10 * var(--cp)) rgba(0, 0, 0, 0.9); z-index: 1; }
+.cp-card-logo { position: absolute; left: calc(24 * var(--cp)); bottom: calc(24 * var(--cp)); width: 55%; height: 34%; object-fit: contain; object-position: left bottom; }
+/* A bookmark: on the viewer's list. */
+.cp-saved {
+  position: absolute; right: calc(18 * var(--cp)); bottom: calc(18 * var(--cp)); width: calc(48 * var(--cp)); height: calc(48 * var(--cp)); border-radius: 50%; z-index: 1;
+  background: rgba(0, 0, 0, 0.7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z'/%3E%3C/svg%3E") center / 60% no-repeat;
+}
 .cp-progress, .cp-frame-progress {
   position: absolute; left: 0; bottom: 0; width: 100%; height: calc(6 * var(--cp)); background: #e50914; transform-origin: 0 0;
 }
 .cp-frame-progress { height: calc(8 * var(--cp)); }
 
 .cp-frame {
-  position: absolute; top: calc(210 * var(--cp)); left: calc(48 * var(--cp)); width: calc(1229.33 * var(--cp)); height: calc(690.67 * var(--cp));
-  overflow: hidden; background: #1a1f24; contain: strict; will-change: transform;
+  position: absolute; top: calc(210 * var(--cp)); left: calc(48 * var(--cp)); width: var(--fw); height: var(--ph); border-radius: var(--pr);
+  overflow: hidden; background: #1a1f24; contain: strict; will-change: transform, opacity;
 }
 .cp-frame-pictures, .cp-frame-words, .cp-frame-trailer, .cp-frame-edge, .cp-picture, .cp-title { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .cp-frame-trailer iframe, .cp-frame-trailer video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; object-fit: cover; pointer-events: none; }
@@ -66,7 +77,7 @@
 .cp-title.on, .cp-details-sheet.on { opacity: 1; transition: opacity 120ms linear; }
 .cp-frame-pictures { z-index: 1; }
 .cp-frame-words { z-index: 2; background: linear-gradient(rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.72)); }
-.cp-frame-edge { z-index: 3; box-sizing: border-box; border: calc(5 * var(--cp)) solid var(--edge-color, #fff); opacity: 0; }
+.cp-frame-edge { z-index: 3; box-sizing: border-box; border: calc(5 * var(--cp)) solid var(--edge-color, #fff); border-radius: var(--pr); opacity: 0; }
 .cp-page.in-rows .cp-frame-edge { opacity: 1; }
 .cp-logo {
   position: absolute; left: calc(32 * var(--cp)); bottom: calc(24 * var(--cp)); width: calc(516 * var(--cp)); height: calc(207 * var(--cp));
@@ -78,7 +89,42 @@
 }
 .cp-title.letters .cp-name { visibility: visible; }
 
-.cp-details { position: absolute; top: calc(923 * var(--cp)); left: calc(48 * var(--cp)); width: calc(1376 * var(--cp)); height: calc(178 * var(--cp)); }
+.cp-details { position: absolute; top: calc(232.33 * var(--cp) + var(--ph)); left: calc(48 * var(--cp)); width: calc(1376 * var(--cp)); height: calc(178 * var(--cp)); }
+/* The remote is on the spotlight: the rows wait further down, and what belongs to the chosen title with them. */
+.cp-frame, .cp-details { transition: transform 260ms cubic-bezier(0.333, 0.667, 0.667, 1), opacity 180ms linear; }
+.cp-stage.spot .cp-frame, .cp-stage.spot .cp-details { transform: translate3d(0, calc(1139 * var(--cp)), 0); opacity: 0; pointer-events: none; }
+.cp-spot {
+  position: absolute; top: calc(-1139 * var(--cp)); left: calc(48 * var(--cp)); width: calc(2464 * var(--cp)); height: calc(1113 * var(--cp)); border-radius: var(--pr);
+  overflow: hidden; background: #1a1f24; contain: strict; will-change: transform;
+}
+.cp-spot-picture, .cp-spot-trailer, .cp-spot-shade, .cp-spot-edge { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.cp-spot-picture { transition: opacity 120ms linear; }
+.cp-spot.playing .cp-spot-picture { opacity: 0; transition-duration: 480ms; }
+.cp-spot-wide { object-position: 50% 22%; }
+/* A trailer is 16:9 and fills the width; what is too high goes above and below. */
+.cp-spot-trailer iframe, .cp-spot-trailer video { position: absolute; top: calc(-136.5 * var(--cp)); left: 0; width: 100%; height: calc(1386 * var(--cp)); border: 0; object-fit: cover; pointer-events: none; }
+.cp-spot-shade { background: radial-gradient(120% 130% at 0% 100%, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.5) 32%, rgba(0, 0, 0, 0) 62%); }
+.cp-spot:not(.known) .cp-spot-shade, .cp-spot:not(.known) .cp-spot-words { visibility: hidden; }
+.cp-spot-words { position: absolute; left: calc(48 * var(--cp)); bottom: calc(48 * var(--cp)); width: calc(1300 * var(--cp)); }
+.cp-spot-head { position: relative; height: calc(252 * var(--cp)); }
+.cp-spot-logo { position: absolute; left: 0; bottom: 0; width: calc(660 * var(--cp)); height: calc(252 * var(--cp)); object-fit: contain; object-position: left bottom; }
+.cp-spot-name {
+  position: absolute; left: 0; bottom: 0; max-height: calc(200 * var(--cp)); overflow: hidden;
+  font-size: calc(84 * var(--cp)); line-height: calc(100 * var(--cp)); font-weight: 700; visibility: hidden;
+}
+.cp-spot.letters .cp-spot-name { visibility: visible; }
+.cp-spot .cp-spot-facts { height: calc(44 * var(--cp)); margin: calc(28 * var(--cp)) 0 calc(30 * var(--cp)); color: #e2e2e2; font-size: calc(33 * var(--cp)); line-height: calc(44 * var(--cp)); }
+.cp-spot-pills { display: flex; }
+.cp-spot-pill {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: calc(256 * var(--cp)); height: calc(104 * var(--cp)); margin-right: calc(16 * var(--cp)); padding: 0 calc(48 * var(--cp)); border-radius: calc(52 * var(--cp));
+  background: rgba(109, 109, 110, 0.62); font-size: calc(38 * var(--cp)); font-weight: 600; white-space: nowrap;
+}
+.cp-spot-pill.play::before {
+  content: ""; margin-right: calc(20 * var(--cp)); border: calc(17 * var(--cp)) solid transparent; border-left: calc(28 * var(--cp)) solid currentColor; border-right: 0;
+}
+.cp-page.in-rows .cp-stage.spot .cp-spot-pill.on { background: #fff; color: #000; }
+.cp-spot-edge { box-sizing: border-box; border: calc(4 * var(--cp)) solid #fff; border-radius: var(--pr); opacity: 0.2; }
+.cp-page.in-rows .cp-stage.spot .cp-spot-edge { opacity: 0.85; }
 .cp-details-sheet { position: absolute; top: 0; left: 0; width: 100%; max-height: 100%; overflow: hidden; }
 .cp-facts, .cp-reason, .cp-badges { font-size: calc(28 * var(--cp)); line-height: calc(38 * var(--cp)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cp-facts { color: #b3b3b3; font-weight: 500; white-space: pre; }
@@ -123,7 +169,7 @@
 #nuvio-startup-splash.is-home-picture { background: #0d0d0f; transition: none; }
 #nuvio-startup-splash.is-home-picture > :not(.cp-page) { display: none; }
 #nuvio-startup-splash.is-home-picture .cp-page img { height: 100%; margin: 0; transform: none; top: 0; left: 0; }
-#nuvio-startup-splash.is-home-picture .cp-page .cp-logo { top: auto; left: calc(32 * var(--cp)); height: calc(207 * var(--cp)); }
+#nuvio-startup-splash.is-home-picture .cp-page .cp-spot-logo { top: auto; height: calc(252 * var(--cp)); }
 
 /* For you */
 .fy-pictures, .fy-picture, .fy-shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }

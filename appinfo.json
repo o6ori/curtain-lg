@@ -1,6 +1,6 @@
 {
   "id": "tv.curtain.app",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "vendor": "Curtain",
   "type": "web",
   "main": "index.html",

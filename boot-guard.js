@@ -194,7 +194,7 @@
       var kept = JSON.parse(storage.getItem("nuvio.homePicture") || "null");
       if (
         !kept ||
-        kept.format !== 1 ||
+        kept.format !== 2 ||
         kept.width !== window.innerWidth ||
         // Otherwise the profiles come first.
         storage.getItem("openWithLastProfile") !== "true" ||

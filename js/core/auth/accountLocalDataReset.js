@@ -16,6 +16,7 @@ const ACCOUNT_LOCAL_STORAGE_KEYS = new Set([
   "installedAddonEnabledStates",
   "watchedItems",
   "savedLibraryItems",
+  "curtainSpotlights",
   "savedLibraryPendingSync",
   "watchProgressItems",
   "streamPreferences",

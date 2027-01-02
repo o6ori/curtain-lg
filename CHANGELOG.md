@@ -2,6 +2,16 @@
 
 What was new in NuvioWeb up to 1.8.2, which this app is built on, is in [its own list](https://github.com/NuvioMedia/NuvioWeb/blob/main/CHANGELOG.md).
 
+## 0.6.0
+
+- A spotlight at the top of Home, Shows and Movies: one title in a large box, with its picture or trailer, Play and More Info. Each page has its own, and every start of the app brings another.
+- My List has a page of its own in the top bar, next to Movies: what you added, the newest first, with films and shows apart if you like. "Library" is called My List wherever you add or remove a title.
+- The settings under Poster Card work on Home, Shows, Movies and the services' pages: width, corners, landscape posters, logos on them and the bookmark on titles of your list.
+- Skipping while the film is still loading waits for your last press, so it loads once and not for each press.
+- The animation at the start no longer jumps or loses its beginning when the TV is busy, and never leaves a black screen behind.
+- Row titles have a capital on every main word.
+- Sports: a link with many games no longer stops the page. Its lists show up one by one as they arrive, and games with an old or empty date are shown too. The page also says which links have not answered yet, and which list games but none for now or the coming week.
+
 ## 0.5.0
 
 - Pages open at once: Movies, Shows, Search, Settings, For you and the page of the title you rest on are built before you press OK.

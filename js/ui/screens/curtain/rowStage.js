@@ -2,14 +2,21 @@
  * The rows of a Curtain page. Everything moves by transform alone, with transitions the TV's graphics chip carries out,
  * so script that runs late doesn't show. Only the cards near the chosen one exist.
  */
-import { loadPicture, posterAddress } from "./pictures.js";
-import { cardAfter, cardAt, cardsNear, rowAfter, rowAt, rowsAt, trackAt } from "./stageGeometry.js";
+import { isItemInLibrary } from "../../../core/tracking/libraryBadgeIndex.js";
+import { titleCase } from "../../../core/text/titleCase.js";
+import { I18n } from "../../../i18n/index.js";
+import { loadPicture, logoAddress, posterAddress, wideCardAddress } from "./pictures.js";
+import { PosterLook } from "./posterLook.js";
+import { Spotlight } from "./spotlight.js";
+import { STAGE, cardAfter, cardAt, cardsNear, rowAfter, rowAt, rowsAt, trackAt } from "./stageGeometry.js";
 import { TitleFrame, ownerOf } from "./titleFrame.js";
 
 const REST_MS = 220;
 const HELD_STEP_MS = 95;
 /** On screen are the chosen row and the one after it; the one before slides out. */
 const ROWS_SEEN = [1, 1];
+/** Rows of wide cards are lower, and a third one begins to show. */
+const WIDE_ROWS_SEEN = [1, 2];
 /** Made while nothing moves, so that a press finds them there. */
 const ROWS_READY = [1, 2];
 
@@ -28,9 +35,12 @@ const place = (node, axis, at) => {
   node.style.transform = axis === "x" ? `translate3d(${px}px,0,0)` : `translate3d(0,${px}px,0)`;
 };
 
+/** What a card shows of [item]: its poster, or its wide picture when Settings asks for wide cards. */
+export const cardPicture = (item) => (STAGE.wide && wideCardAddress(item.landscapePoster || item.background)) || posterAddress(item.poster);
+
 export class RowStage {
-  /** [onRest] is told the chosen row and card once the page stands still; [onNeed] which rows should be read. */
-  constructor({ onRest, onNeed, onMore }) {
+  /** [onRest] is told the chosen title and its row once the page stands still, without a row when it is the one in the spotlight; [onNeed] which rows should be read. */
+  constructor({ onRest, onNeed, onMore, spot = false }) {
     this.onRest = onRest;
     this.onNeed = onNeed;
     this.onMore = onMore;
@@ -38,6 +48,9 @@ export class RowStage {
     this.view = make("cp-view");
     this.list = make("cp-rows");
     this.frame = new TitleFrame();
+    this.spot = spot ? new Spotlight() : null;
+    this.hasSpot = this.atSpot = spot;
+    if (this.spot) this.list.append(this.spot.node);
     this.view.append(this.list);
     this.node.append(this.view, this.frame.node, this.frame.details);
     this.rows = [];
@@ -59,7 +72,45 @@ export class RowStage {
   }
 
   get item() {
+    return this.atSpot ? this.spot.item : this.rowItem;
+  }
+
+  get rowItem() {
     return this.row?.items[this.card] || null;
+  }
+
+  /** The trailer that may play where the remote is; the other one doesn't. */
+  get trailers() {
+    const { frame, spot, atSpot } = this;
+    return atSpot ? [spot.trailer, frame.trailer] : [frame.trailer, spot?.trailer];
+  }
+
+  /** The title in the spotlight: undefined while it isn't known, null when there is none and the rows have the page to themselves. */
+  setSpot(item) {
+    if (!this.spot) return;
+    this.hasSpot = item !== null;
+    if (!this.hasSpot) this.atSpot = false;
+    else if (!this.touched) this.atSpot = true;
+    this.spot.node.style.display = this.hasSpot ? "" : "none";
+    this.spot.show(item || null);
+  }
+
+  /** For another viewer the page starts at its top. */
+  startOver() {
+    this.touched = false;
+    this.selected = 0;
+    this.chosen.clear();
+    this.atSpot = this.hasSpot = Boolean(this.spot);
+    this.spot?.show(null);
+  }
+
+  /** With other sizes or marks every card is made anew. */
+  fit() {
+    const look = PosterLook.now();
+    if (look === this.look) return;
+    this.look = look;
+    for (const { node } of this.built.values()) node.remove();
+    this.built.clear();
   }
 
   get moving() {
@@ -74,7 +125,8 @@ export class RowStage {
     }
     this.waiting = null;
     const key = this.row?.key;
-    const title = this.item && ownerOf(this.item);
+    const title = this.rowItem && ownerOf(this.rowItem);
+    this.fit();
     this.rows = rows;
     const same = rows.findIndex((row) => row.key === key);
     // Before anyone moved, the page starts at whatever comes to stand at its top.
@@ -94,11 +146,19 @@ export class RowStage {
         if (card.node !== node || card.placeholder) continue;
         this.selected = this.rows.findIndex((row) => row.key === key);
         this.chosen.set(key, index);
+        this.atSpot = false;
         this.moved();
         return true;
       }
     }
     return false;
+  }
+
+  goToSpot() {
+    if (!this.hasSpot || this.atSpot) return;
+    this.selected = 0;
+    this.atSpot = true;
+    this.moved();
   }
 
   /** A press on the remote: true when something moved. */
@@ -107,6 +167,14 @@ export class RowStage {
     const now = Date.now();
     if (held && now - this.steppedAt < HELD_STEP_MS) return true;
     const before = this.selected;
+    if (this.atSpot) {
+      if (direction === "up") return false;
+      if (direction !== "down") return this.spot.step(direction === "right" ? 1 : -1), true;
+      this.atSpot = false;
+      this.moved();
+      return true;
+    }
+    if (direction === "up" && !before && this.hasSpot) return this.goToSpot(), true;
     if (direction === "up" || direction === "down") {
       this.selected = rowAfter(this.selected, this.rows.length, direction === "down" ? 1 : -1);
       if (this.selected === before) return false;
@@ -136,15 +204,17 @@ export class RowStage {
   draw(glide) {
     this.list.classList.toggle("glide", glide);
     this.node.classList.toggle("empty", !this.row);
-    place(this.list, "y", rowsAt(this.selected));
-    const [first, last] = cardsNear(this.selected, this.rows.length, ...ROWS_SEEN);
+    this.node.classList.toggle("spot", this.atSpot);
+    place(this.list, "y", rowsAt(this.selected, this.atSpot));
+    const [first, last] = cardsNear(this.selected, this.rows.length, ...(STAGE.wide ? WIDE_ROWS_SEEN : ROWS_SEEN));
     for (let at = first; at <= last; at += 1) this.drawRow(at, 2, 5);
     // Rows out of sight only have to stand right for the next step.
     for (const [key, built] of this.built) {
       const at = this.rows.findIndex((row) => row.key === key);
       if (at > last || (at >= 0 && at < first)) place(built.node, "y", rowAt(at, this.selected));
     }
-    this.frame.show(this.item);
+    this.frame.show(this.rowItem);
+    this.trailers[1]?.stop();
   }
 
   drawRow(at, before, after) {
@@ -158,8 +228,11 @@ export class RowStage {
       place(built.node, "y", rowAt(at, this.selected));
       this.list.append(built.node);
     }
-    if (built.title.textContent !== row.title) built.title.textContent = row.title;
-    const open = at === this.selected;
+    if (built.said !== row.title) {
+      built.said = row.title;
+      built.title.textContent = titleCase(row.title, I18n.getLocale());
+    }
+    const open = at === this.selected && !this.atSpot;
     const chosen = Math.min(this.chosen.get(row.key) || 0, Math.max(0, row.items.length - 1));
     place(built.node, "y", rowAt(at, this.selected));
     place(built.track, "x", trackAt(chosen));
@@ -194,8 +267,9 @@ export class RowStage {
   buildCard(built, row, index, chosen, open) {
     const item = row.items[index];
     const card = { node: make("cp-card"), owner: ownerOf(item) };
-    const poster = posterAddress(item.poster);
     card.node.append(make("cp-card-name", item.title));
+    // A picture without words in it gets the title's logo; one of its own says it already.
+    if (STAGE.wide && item.type !== "folder" && (!item.landscapePoster || PosterLook.namedOnly)) this.nameCard(card.node, item);
     if (row.ranked) card.node.append(make("cp-rank", String(index + 1)));
     if (item.label) card.node.append(make("cp-label", item.label));
     if (item.progress > 0) {
@@ -204,7 +278,9 @@ export class RowStage {
       card.node.append(bar);
     }
     if (item.watched) card.node.append(make("cp-watched", "✓"));
-    void loadPicture(poster).then((image) => {
+    card.item = item;
+    this.markCard(card);
+    void loadPicture(cardPicture(item)).then((image) => {
       if (!image) return;
       image.className = "cp-poster";
       card.node.prepend(image);
@@ -213,6 +289,31 @@ export class RowStage {
     place(card.node, "x", cardAt(index, chosen, open));
     built.cards.set(index, card);
     built.track.append(card.node);
+  }
+
+  /** The logo on a wide card, or the title in letters where there is none. */
+  nameCard(node, item) {
+    node.classList.add("named");
+    void loadPicture(logoAddress(item.logo)).then((image) => {
+      if (!image) return;
+      image.className = "cp-card-logo";
+      node.append(image);
+      node.classList.remove("named");
+    });
+  }
+
+  /** A bookmark on what is on the viewer's list. */
+  markCard({ node, item }) {
+    const saved = Boolean(item) && item.type !== "folder" && PosterLook.badge && isItemInLibrary(item);
+    const mark = node.querySelector(".cp-saved");
+    if (saved === Boolean(mark)) return;
+    if (mark) mark.remove();
+    else node.append(make("cp-saved"));
+  }
+
+  /** The list changed. */
+  markSaved() {
+    for (const { cards } of this.built.values()) for (const card of cards.values()) this.markCard(card);
   }
 
   /** What can wait until nothing moves: cards and pictures for the next presses, and taking away those far off. */
@@ -236,11 +337,10 @@ export class RowStage {
       }
     }
     this.onNeed?.(this.rows.slice(this.selected, this.selected + 6).map((row) => row.key));
-    const { row, card, item } = this;
+    const { row, card, item, rowItem, atSpot } = this;
     if (row?.hasMore && row.items.length - card < 12) this.onMore?.(row.key);
-    if (!item) return;
-    this.frame.prepare(this.neighbours());
-    this.onRest?.(item, row);
+    if (rowItem) this.frame.prepare(this.neighbours());
+    if (item) this.onRest?.(item, atSpot ? null : row);
   }
 
   /** One row after the other, so that a press never waits for more than one. */
@@ -254,12 +354,14 @@ export class RowStage {
   neighbours() {
     const at = (row) => row?.items[Math.min(this.chosen.get(row.key) || 0, row.items.length - 1)];
     const { row, card } = this;
+    if (this.atSpot) return [at(row)].filter(Boolean);
     return [row.items[card + 1] || (row.items.length > 1 ? row.items[0] : null), at(this.rows[this.selected + 1]), row.items[card - 1], at(this.rows[this.selected - 1])].filter(Boolean);
   }
 
   /** More became known about a title that is on the page. */
   update(item) {
     this.frame.update(item);
+    this.spot?.update(item);
   }
 
   destroy() {
@@ -267,6 +369,7 @@ export class RowStage {
     clearTimeout(this.toMake);
     this.timer = null;
     this.frame.clear();
+    this.spot?.clear();
     this.node.remove();
   }
 }

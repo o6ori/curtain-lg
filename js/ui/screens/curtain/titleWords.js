@@ -16,6 +16,18 @@ export function dateOf(item) {
   return known(item.releaseInfo).replace(/[-–]$/, "");
 }
 
+/** The line in the spotlight: short, and only what is known. */
+export function spotFacts(item) {
+  const [year] = known(item.released || item.releaseInfo || item.year).match(/\d{4}/) || [];
+  return [
+    isSeries(item.type) ? t("type_series", "Series") : t("type_movie", "Movie"),
+    known(item.genres?.[0]),
+    year,
+    formatRuntimeText(item.runtime ?? item.runtimeMinutes),
+    known(item.ageRating)
+  ].filter(Boolean);
+}
+
 /** The lines under the wide frame: what it is, why it is here, its badges and what it is about. */
 export function titleWords(item) {
   if (item.type === "folder") return { facts: [item.collection?.title].filter(Boolean), reason: "", badges: [], imdb: "", about: "" };

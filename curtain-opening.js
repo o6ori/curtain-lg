@@ -18,6 +18,8 @@
   var HOLD = 1.9;
   var OPENING = 0.85;
   var SKIP_MS = 200;
+  /** So much longer than it should take, and the page no longer waits for the show. */
+  var SPARE_MS = 2500;
 
   /** Draws on [canvas]; self-contained, because its text is also the thread's. Times are seconds since the start. */
   function stage(canvas, logo, HOLD, OPENING) {
@@ -238,29 +240,68 @@
     };
   }
 
+  /**
+   * The show's own clock, which starts with its first picture: neither the time until the drawing could start nor a
+   * moment in which the TV draws nothing is missing from it. Self-contained as well.
+   */
+  function showClock(HOLD) {
+    var LONGEST_STEP = 0.1;
+    var at = 0;
+    var last = 0;
+    var openFrom = -1;
+    var clock = {
+      wanted: false,
+      /** Seconds until the light opens, if nothing holds it up. */
+      untilOpen: function untilOpen() {
+        return Math.max(0, HOLD - at);
+      },
+      /** [now] in milliseconds. Gives how long the show has run and how long the light has been opening. */
+      step: function step(now) {
+        if (last) at += Math.min(LONGEST_STEP, Math.max(0, now - last) / 1000);
+        last = now;
+        if (clock.wanted && openFrom < 0 && at >= HOLD) openFrom = at;
+        return { since: at, opened: openFrom < 0 ? 0 : at - openFrom };
+      }
+    };
+    return clock;
+  }
+
   /** The thread: gets the canvas and the picture, draws until the page stands free. */
-  function thread(scope, stage) {
-    var openAt = 0;
+  function thread(scope, stage, showClock) {
+    var clock = null;
+    var wanted = false;
+    var sayWhen = function sayWhen() {
+      clock.wanted = true;
+      scope.postMessage({ openAt: Date.now() + clock.untilOpen() * 1000 });
+    };
     scope.onmessage = function hear(event) {
       var data = event.data;
-      if (data.openAt) {
-        openAt = data.openAt;
+      if (data === "open") {
+        wanted = true;
+        if (clock) sayWhen();
         return;
       }
-      createImageBitmap(data.logo).then(function begin(logo) {
-        var draw = stage(data.canvas, logo, data.hold, data.opening);
-        var next = scope.requestAnimationFrame
-          ? scope.requestAnimationFrame.bind(scope)
-          : function later(call) {
-              setTimeout(call, 16);
-            };
-        (function frame() {
-          var now = Date.now();
-          var going = draw((now - data.start) / 1000, openAt ? Math.max(0, (now - openAt) / 1000) : 0);
-          if (going) next(frame);
-          else scope.postMessage("over");
-        })();
-      });
+      createImageBitmap(data.logo)
+        .then(function begin(logo) {
+          var draw = stage(data.canvas, logo, data.hold, data.opening);
+          var next = scope.requestAnimationFrame
+            ? scope.requestAnimationFrame.bind(scope)
+            : function later(call) {
+                setTimeout(call, 16);
+              };
+          clock = showClock(data.hold);
+          scope.postMessage({ begun: Date.now() });
+          if (wanted) sayWhen();
+          (function frame() {
+            var time = clock.step(Date.now());
+            if (draw(time.since, time.opened)) next(frame);
+            else scope.postMessage("over");
+          })();
+        })
+        // A stage nobody can draw on would only stand in front of the page.
+        .catch(function failed() {
+          scope.postMessage("over");
+        });
     };
   }
 
@@ -272,15 +313,17 @@
   }
 
   /** Both sounds through one quiet mixer. Without sound on the TV the picture plays all the same. */
-  function openSound(start, wanted) {
+  function openSound(wanted) {
     var Context = window.AudioContext || window.webkitAudioContext;
-    var silent = { open: function open() {}, stop: function stop() {}, end: function end() {} };
+    var silent = { begin: function begin() {}, open: function open() {}, stop: function stop() {}, end: function end() {} };
     if (!wanted || !Context) return silent;
     try {
       var mixer = new Context();
       var volume = mixer.createGain();
       volume.connect(mixer.destination);
       var stopped = false;
+      var arriving = null;
+      var begun = 0;
       var opening = null;
       var openAt = 0;
       var place = function place(buffer, at) {
@@ -291,6 +334,11 @@
         if (wait >= 0) source.start(mixer.currentTime + wait);
         else if (-wait < buffer.duration) source.start(0, -wait);
       };
+      var playArriving = function playArriving() {
+        if (stopped || !arriving || !begun) return;
+        place(arriving, begun);
+        arriving = null;
+      };
       var playOpening = function playOpening() {
         if (stopped || !opening || !openAt) return;
         place(opening, openAt);
@@ -300,7 +348,8 @@
       mixer.decodeAudioData(
         bytes(ARRIVE_SOUND),
         function ready(buffer) {
-          if (!stopped) place(buffer, start);
+          arriving = buffer;
+          playArriving();
         },
         nothing
       );
@@ -316,6 +365,11 @@
         if (mixer.state !== "closed") mixer.close();
       };
       return {
+        /** The show's first picture came at [at]. */
+        begin: function begin(at) {
+          begun = at;
+          playArriving();
+        },
         open: function open(at) {
           openAt = at;
           playOpening();
@@ -338,12 +392,12 @@
     }
   }
 
-  function startThread(canvas, start) {
+  function startThread(canvas) {
     if (!canvas.transferControlToOffscreen || !window.Worker || !window.createImageBitmap) return null;
     var address = "";
     try {
       address = window.URL.createObjectURL(
-        new window.Blob(["(" + thread + ")(self," + stage + ")"], { type: "text/javascript" })
+        new window.Blob(["(" + thread + ")(self," + stage + "," + showClock + ")"], { type: "text/javascript" })
       );
       var worker = new window.Worker(address);
       var offscreen = canvas.transferControlToOffscreen();
@@ -351,7 +405,6 @@
         {
           canvas: offscreen,
           logo: new window.Blob([bytes(LOGO)], { type: "image/webp" }),
-          start: start,
           hold: HOLD,
           opening: OPENING
         },
@@ -368,8 +421,8 @@
    * ownThread: whether it stays smooth while the app is still being read.
    */
   function start(options) {
-    var begun = Date.now();
     var openAt = 0;
+    var clock = null;
     var stands = false;
     var gone = false;
     var swallowed = 0;
@@ -380,9 +433,8 @@
     box.innerHTML = '<div class="curtain-opening-dark"></div><canvas width="1280" height="720"></canvas>';
     document.body.appendChild(box);
     var canvas = box.querySelector("canvas");
-    var worker = startThread(canvas, begun);
-    if (!worker) begun = 0;
-    var sound = openSound(begun, options.sound && worker);
+    var worker = startThread(canvas);
+    var sound = openSound(options.sound);
 
     function remove() {
       if (gone) return;
@@ -430,8 +482,22 @@
       remove();
     }
 
+    /** The light opens at [at]. Whatever happens to the drawing, the page comes free. */
+    function opensAt(at) {
+      openAt = at;
+      sound.open(at);
+      window.setTimeout(over, at - Date.now() + OPENING * 1000 + SPARE_MS);
+    }
+
     if (worker) {
-      worker.onmessage = over;
+      worker.onmessage = function told(event) {
+        var data = event.data;
+        if (gone) return;
+        if (data.begun) sound.begin(data.begun);
+        else if (data.openAt) {
+          if (!openAt) opensAt(data.openAt);
+        } else over();
+      };
       // A thread that never came leaves nothing behind.
       worker.onerror = over;
     } else {
@@ -448,15 +514,14 @@
           remove();
           return;
         }
-        begun = Date.now();
-        if (!openAt) sound = openSound(begun, options.sound);
+        clock = showClock(HOLD);
+        sound.begin(Date.now());
         if (stands) open();
         (function frame() {
           if (gone) return;
-          var now = Date.now();
-          if (draw((now - begun) / 1000, openAt ? Math.max(0, (now - openAt) / 1000) : 0)) {
-            window.requestAnimationFrame(frame);
-          } else over();
+          var time = clock.step(Date.now());
+          if (draw(time.since, time.opened)) window.requestAnimationFrame(frame);
+          else over();
         })();
       };
       picture.onload = play;
@@ -471,13 +536,18 @@
     document.addEventListener("visibilitychange", hidden);
 
     function open() {
+      if (gone || openAt) return;
+      if (worker) {
+        if (stands) return;
+        worker.postMessage("open");
+        window.setTimeout(function never() {
+          if (!openAt) over();
+        }, HOLD * 1000 + SPARE_MS);
+      } else if (clock) {
+        clock.wanted = true;
+        opensAt(Date.now() + clock.untilOpen() * 1000);
+      }
       stands = true;
-      if (gone || openAt || !begun) return;
-      openAt = Math.max(Date.now(), begun + HOLD * 1000);
-      sound.open(openAt);
-      if (worker) worker.postMessage({ openAt: openAt });
-      // Whatever happens to the drawing, the page comes free.
-      window.setTimeout(over, openAt - Date.now() + OPENING * 1000 + 1500);
     }
 
     return {

@@ -1,4 +1,6 @@
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { titleCase } from "../../../core/text/titleCase.js";
+import { I18n } from "../../../i18n/index.js";
 import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import * as internals from "./catalogSeeAllScreen.js";
 
@@ -309,7 +311,7 @@ export function createCatalogSeeAllScreenMethods02() {
     },
     render() {
       const descriptor = this.params || {};
-      const title = descriptor.catalogName || "Catalog";
+      const title = titleCase(descriptor.catalogName || "Catalog", I18n.getLocale());
 
       this.container.innerHTML = `
           <div class="seeall-shell">

@@ -6,6 +6,10 @@ const TMDB = /^(https?:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/.+)$/i;
 
 export const posterAddress = (url) => String(url || "").replace(TMDB, "$1w342$2");
 export const wideAddress = (url) => String(url || "").replace(TMDB, "$1w1280$2");
+/** The spotlight's box is much wider than high, and TMDB cuts pictures to just that. */
+export const spotAddress = (url) => String(url || "").replace(TMDB, "$1w1920_and_h800_multi_faces$2");
+/** For a wide card. */
+export const wideCardAddress = (url) => String(url || "").replace(TMDB, "$1w780$2");
 export const logoAddress = (url) => String(url || "").replace(TMDB, "$1w500$2");
 
 /** For a style; empty for what isn't a picture on the network. */

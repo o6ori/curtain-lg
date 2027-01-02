@@ -97,3 +97,51 @@ test("scores with the owner's key: games, points, following, hiding, tables", as
   assert.doesNotMatch(JSON.stringify(it.page), /0123456789abcdef/);
   it.core.sportsHidden();
 });
+
+test("games with an old or empty date are shown, and a link whose games are all far away says so", async () => {
+  const day = 86_400_000;
+  const on = (ms) => new Date(Date.now() + ms).toISOString();
+  const addon = (name, metas) => (path) =>
+    path.endsWith("/manifest.json")
+      ? { body: { id: name, name, version: "1.0.0", resources: ["catalog", "stream"], types: ["events"], catalogs: [{ type: "events", id: "all", name: "Football" }] } }
+      : { body: { metas: metas.map(([title, released]) => ({ id: title, type: "events", name: title, released })) } };
+  const hosts = {
+    "old.example": addon("Old Dates", [["Empty Date", "1970-01-01T00:00:00.000Z"], ["Last Week", on(-6 * day)], ["Ended", on(-day)]]),
+    "far.example": addon("Far Games", [["Next Month", on(30 * day)]])
+  };
+  const it = start({ answers: ({ url }) => hosts[new URL(url).host]?.(new URL(url).pathname) || null });
+  let page = null;
+  const stop = it.core.sportsPage("all", (now) => { page = now; });
+  await it.core.loadSports();
+  for (const host of Object.keys(hosts)) assert.equal(await it.core.addSportsLink(`https://${host}/manifest.json`), "SAVED");
+  await until(() => page?.rows.length && page.links.length === 2 && !page.waiting.length);
+  assert.deepEqual(page.rows.flatMap((row) => row.cards).map(({ event }) => event.title), ["Empty Date", "Last Week"]);
+  assert.deepEqual(page.notNow, ["Far Games"]);
+  stop();
+});
+
+test("an addon's lists are shown as each arrives, not when the slowest has", async () => {
+  let release;
+  const slow = new Promise((done) => { release = done; });
+  const it = start({
+    answers: async ({ url }) => {
+      const at = new URL(url);
+      if (at.host !== "lists.example") return null;
+      if (at.pathname.endsWith("/manifest.json"))
+        return { body: { id: "l", name: "Lists", version: "1.0.0", resources: ["catalog", "stream"], types: ["events"], catalogs: ["Fast", "Slow"].map((name) => ({ type: "events", id: name, name })) } };
+      const name = at.pathname.match(/(Fast|Slow)\.json/)[1];
+      if (name === "Slow") await slow;
+      return { body: { metas: [{ id: name, type: "events", name: `${name} Game` }] } };
+    }
+  });
+  let page = null;
+  const stop = it.core.sportsPage("all", (now) => { page = now; });
+  await it.core.loadSports();
+  assert.equal(await it.core.addSportsLink("https://lists.example/manifest.json"), "SAVED");
+  const titles = () => page?.rows.flatMap((row) => row.cards).map(({ event }) => event.title) || [];
+  await until(() => titles().length);
+  assert.deepEqual(titles(), ["Fast Game"]);
+  release();
+  await until(() => titles().length === 2);
+  stop();
+});

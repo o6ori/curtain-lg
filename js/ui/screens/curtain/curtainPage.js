@@ -9,9 +9,12 @@ import { PosterOptionsDialogController } from "../../components/posterOptionsMen
 import { HomePicture } from "./homePicture.js";
 import { KidsNote } from "./kidsNote.js";
 import { CurtainRows } from "./curtainRows.js";
+import { LocalStore } from "../../../core/storage/localStore.js";
+import { refreshLibraryBadgeIndex } from "../../../core/tracking/libraryBadgeIndex.js";
 import { RowStage } from "./rowStage.js";
+import { Spotlights } from "./spotlights.js";
 import { learnFacts } from "./titleFacts.js";
-import { backFromMenu, openMenuPage, leaveTitle, openTitle, prepareTitle } from "./openPages.js";
+import { backFromMenu, openMenuPage, leaveTitle, openTitle, playTitle, prepareTitle } from "./openPages.js";
 import { whenCalm } from "../../../runtime/whenCalm.js";
 import { park, unpark } from "../../navigation/parked.js";
 import { TopMenu } from "./topMenu.js";
@@ -22,7 +25,7 @@ const AHEAD_MS = 250;
 const AROUND_MS = 1500;
 const DIRECTIONS = { 37: "left", 38: "up", 39: "right", 40: "down" };
 
-export function createCurtainPage(page, { source = CurtainRows, makeMenu = () => new TopMenu(page), stays = true } = {}) {
+export function createCurtainPage(page, { source = CurtainRows, makeMenu = () => new TopMenu(page), stays = true, spot = true } = {}) {
   return {
     container: null,
 
@@ -35,7 +38,13 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       this.open = true;
       this.stirred = false;
       this.menu.start();
-      const stops = [source.watch(() => this.showRows()), KidsNote.watch(() => this.showRows())];
+      const stops = [
+        source.watch(() => this.showRows()),
+        KidsNote.watch(() => this.showRows()),
+        LocalStore.watch("libraryBadgeIndex", () => this.stage.markSaved())
+      ];
+      void refreshLibraryBadgeIndex();
+      this.stage.markSaved();
       this.stopWatching = () => stops.forEach((stop) => stop());
       if (page === "home") void CurtainRows.refreshContinueWatching();
       this.showRows();
@@ -48,6 +57,7 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       this.note = document.createElement("div");
       this.note.className = "cp-note";
       this.stage = new RowStage({
+        spot,
         onRest: (item, row) => this.rested(item, row),
         onNeed: (keys) => source.need(keys),
         onMore: (key) => source.more(key)
@@ -72,7 +82,7 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
           this.build();
           this.container.append(this.node);
         }
-        this.stage.setRows(rows);
+        this.giveRows(rows, soon);
       };
       const soon = () => {
         if (asked || this.open) return;
@@ -87,9 +97,18 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
     /** Another profile's titles are gone before its own are known. */
     rowsNow() {
       const profile = ProfileManager.getActiveProfileId();
-      if (this.stage && this.profile !== profile) this.stage.setRows([]);
+      if (this.stage && this.profile !== profile) {
+        this.stage.setRows([]);
+        this.stage.startOver();
+      }
       this.profile = profile;
       return source.page(page);
+    },
+
+    /** [again] is told when a title for the spotlight was found after all. */
+    giveRows(rows, again) {
+      if (spot) this.stage.setSpot(rows.length ? Spotlights.of(page, rows, { given: page === "home" ? HomePicture.spot() : null, again }) : null);
+      this.stage.setRows(rows);
     },
 
     showRows() {
@@ -98,7 +117,7 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       const loaded = rows?.some((row) => row.items.length);
       this.isInitialHomeLoading = page === "home" && (!loaded || HomePicture.standing());
       if (!rows) return;
-      this.stage.setRows(rows);
+      this.giveRows(rows, () => this.showRows());
       if (page === "home") PosterWall.remember(rows);
       const kids = KidsNote.text();
       this.note.textContent = rows.length
@@ -129,12 +148,14 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       });
     },
 
-    rested(item) {
-      if (!this.open) return void learnFacts(item).then((more) => more && this.stage.update(item));
+    rested(item, row) {
+      // The spotlight's line has more in it than a row's answer says.
+      const learn = (one) => learnFacts(one, { all: one === item && !row });
+      if (!this.open) return void learn(item).then((more) => more && this.stage.update(item));
       this.playTrailer();
       const near = [item, ...this.stage.neighbours()];
       near.forEach((one) => {
-        void learnFacts(one).then((more) => {
+        void learn(one).then((more) => {
           if (more && this.open) this.stage.update(one);
         });
       });
@@ -149,11 +170,16 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       }, AHEAD_MS);
     },
 
-    /** A trailer plays only while the page is in its rows and nothing lies over it. */
+    /** A trailer plays only where the remote is, and while nothing lies over the page. */
     playTrailer() {
-      const { trailer } = this.stage.frame;
-      if (this.open && !this.options && !this.menu.focused && this.stage.item) trailer.rest(this.stage.item);
-      else trailer.stop();
+      const [here, other] = this.stage.trailers;
+      other?.stop();
+      if (this.open && !this.options && !this.menu.focused && this.stage.item) here.rest(this.stage.item);
+      else here.stop();
+    },
+
+    stopTrailers() {
+      this.stage?.trailers.forEach((trailer) => trailer?.stop());
     },
 
     toRows() {
@@ -164,7 +190,7 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
     },
 
     toMenu() {
-      this.stage.frame.trailer.stop();
+      this.stopTrailers();
       this.node.classList.remove("in-rows");
       if (!this.menu.focused) this.menu.focus();
     },
@@ -191,17 +217,18 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       event.preventDefault?.();
       if (held || this.pressed) return;
       const item = this.menu.focused ? null : this.stage.item;
-      this.pressed = { route: this.menu.focused, item };
+      this.pressed = { route: this.menu.focused, item, play: this.stage.atSpot && this.stage.spot.chosen === "play" };
       if (item && item.type !== "folder") this.holding = setTimeout(() => this.openOptions(item), HOLD_MS);
     },
 
     onKeyUp(event) {
       if (event.keyCode !== 13 || !this.pressed) return;
-      const { route, item } = this.pressed;
+      const { route, item, play } = this.pressed;
       this.pressed = null;
       clearTimeout(this.holding);
       if (route) this.choose(route);
-      else if (item) openTitle(item);
+      else if (item && play) void playTitle(item);
+      else if (item) void openTitle(item);
     },
 
     choose(route) {
@@ -233,10 +260,21 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       const word = target?.closest?.(".cp-menu-item");
       if (word) return this.choose(word.dataset.route), true;
       if (target?.closest?.(".cp-frame") && this.stage.item) return void openTitle(this.stage.item), true;
+      if (target?.closest?.(".cp-spot")) return this.pointAtSpot(target.closest(".cp-spot-pill")?.dataset.pill), true;
       const card = target?.closest?.(".cp-card");
       if (!card || !this.stage.chooseNode(card)) return false;
       this.toRows();
       return true;
+    },
+
+    pointAtSpot(pill) {
+      const { spot, item, atSpot } = this.stage;
+      this.stage.goToSpot();
+      spot.choose(pill);
+      this.toRows();
+      if (!pill || !atSpot || !item) return;
+      if (pill === "play") void playTitle(item);
+      else void openTitle(item);
     },
 
     onSidebarReselect() {
@@ -258,7 +296,7 @@ export function createCurtainPage(page, { source = CurtainRows, makeMenu = () =>
       this.options?.destroy({ restoreFocus: false });
       this.options = null;
       this.stopWatching?.();
-      this.stage?.frame.trailer.stop();
+      this.stopTrailers();
       this.menu?.stop();
       if (!this.container) return;
       if (stays) return park(this.container);

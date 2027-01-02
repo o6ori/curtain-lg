@@ -214,9 +214,15 @@
 .sr-wall { top: calc(260 * var(--cp)); left: calc(836 * var(--cp)); right: 0; bottom: 0; overflow: hidden; }
 .sr-track { position: absolute; top: calc(12 * var(--cp)); left: calc(12 * var(--cp)); transition: transform 220ms cubic-bezier(0.333, 0.667, 0.667, 1); will-change: transform; }
 .sr-waiting .sr-track { opacity: 0.35; }
-.sr-card { position: absolute; top: 0; left: 0; width: calc(382.67 * var(--cp)); height: calc(573.33 * var(--cp)); overflow: hidden; background: #1a1f24; }
+/* My List: six across, under the page's name. */
+.ml-page .sr-title { left: calc(48 * var(--cp)); width: calc(900 * var(--cp)); }
+.ml-page .sr-wall { left: calc(36 * var(--cp)); }
+.ml-filters { position: absolute; top: calc(166 * var(--cp)); right: calc(51 * var(--cp)); display: flex; }
+.ml-filters.absent { display: none; }
+.ml-filters .fy-tab:last-child { margin-right: 0; }
+.sr-card { position: absolute; top: 0; left: 0; width: calc(382.67 * var(--cp)); height: calc(573.33 * var(--cp)); border-radius: var(--pr); overflow: hidden; background: #1a1f24; }
 .sr-card.drawn .cp-card-name { visibility: hidden; }
-.sr-card.sr-focus::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border: calc(6 * var(--cp)) solid var(--edge-color, #fff); }
+.sr-card.sr-focus::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border: calc(6 * var(--cp)) solid var(--edge-color, #fff); border-radius: var(--pr); }
 .sr-score {
   position: absolute; top: calc(14 * var(--cp)); left: calc(14 * var(--cp)); display: flex; align-items: center; padding: calc(5 * var(--cp)) calc(12 * var(--cp)) calc(5 * var(--cp)) calc(6 * var(--cp));
   border-radius: calc(8 * var(--cp)); background: rgba(0, 0, 0, 0.78); font-size: calc(26 * var(--cp)); line-height: calc(32 * var(--cp)); font-weight: 600;

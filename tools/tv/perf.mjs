@@ -78,6 +78,10 @@ export default async (tv) => {
   const seen = (selector) => `[...document.querySelectorAll(${JSON.stringify(selector)})].some(n=>n.offsetWidth)`;
   if (!PART || PART === "rows") {
     await measure("rest", 1, () => tv.wait(5000));
+    await measure("spotlight", 6, async () => {
+      for (const key of ["down", "up", "down", "up", "down", "up"]) await tv.key(key, 1, 900);
+    });
+    await tv.rows();
     await measure("right", 8, () => tv.key("right", 8, 900));
     await measure("right quick", 8, () => tv.key("right", 8, 230));
     await tv.wait(1500);

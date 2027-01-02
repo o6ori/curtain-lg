@@ -164,8 +164,8 @@
     <string name="hero_writer">Writer: %1$s</string>
     <string name="hero_play">Play</string>
     <string name="hero_play_episode">Play S%1$d E%2$d</string>
-    <string name="hero_add_to_library">Add to library</string>
-    <string name="hero_remove_from_library">Remove from library</string>
+    <string name="hero_add_to_library">Add to My List</string>
+    <string name="hero_remove_from_library">Remove from My List</string>
     <string name="hero_mark_watched">Mark as watched</string>
     <string name="hero_mark_unwatched">Mark as unwatched</string>
     <string name="hero_play_trailer">Play trailer</string>
@@ -188,8 +188,8 @@
     <string name="episodes_open_comments">Open episode comments</string>
     <string name="play_manually">Play manually</string>
     <string name="episodes_season_actions">Season actions</string>
-    <string name="detail_added_to_library">Added to library</string>
-    <string name="detail_removed_from_library">Removed from library</string>
+    <string name="detail_added_to_library">Added to My List</string>
+    <string name="detail_removed_from_library">Removed from My List</string>
     <string name="detail_episode_marked_watched">Episode marked as watched</string>
     <string name="detail_episode_marked_unwatched">Episode marked as unwatched</string>
     <string name="detail_lists_updated">Lists updated</string>
@@ -904,8 +904,8 @@
     <string name="layout_show_unaired_next_up_sub">Include upcoming episodes in Continue Watching before they air.</string>
     <string name="layout_show_premieres_in_cw">Show Premieres in Continue Watching</string>
     <string name="layout_show_premieres_in_cw_sub">Show the first episode of new series from your library in Continue Watching.</string>
-    <string name="layout_show_library_badge">Show \"In Library\" Badge</string>
-    <string name="layout_show_library_badge_sub">Mark posters of titles in your library with a bookmark badge.</string>
+    <string name="layout_show_library_badge">Show \"My List\" Badge</string>
+    <string name="layout_show_library_badge_sub">Mark posters of titles on your list with a bookmark badge.</string>
     <string name="layout_cw_sort_mode">Sort Order</string>
     <string name="layout_cw_sort_mode_sub">How Continue Watching items are arranged</string>
     <string name="layout_cw_sort_default">Default</string>
@@ -2867,8 +2867,8 @@
     <string name="detail.director">Director</string>
     <string name="detail.pressBackToReturn">Press back to return to details</string>
     <string name="detail.noDescription">No description.</string>
-    <string name="detail.addToLibrary">Add to Library</string>
-    <string name="detail.removeFromLibrary">Remove from Library</string>
+    <string name="detail.addToLibrary">Add to My List</string>
+    <string name="detail.removeFromLibrary">Remove from My List</string>
     <string name="detail.searchSimilar">Search Similar</string>
     <string name="detail.seasons">Seasons</string>
     <string name="detail.episodes">Episodes</string>
@@ -4284,8 +4284,11 @@
     <string name="autoplay_mode_quality">Best quality</string>
     <string name="autoplay_mode_quality_desc">Rank sources by resolution, HDR, source type, audio (lossless first) and container, then play the top pick.</string>
     <string name="nav_shows">Shows</string>
-    <string name="nav_for_you">For you</string>
+    <string name="nav_for_you">For You</string>
     <string name="search_near_matches">Close matches for “%1$s”</string>
+    <string name="nav_my_list">My List</string>
+    <string name="my_list_empty">Nothing in My List yet.\nOpen a film or a show and choose Add to My List, and it will be here.</string>
+    <string name="curtain_more_info">More Info</string>
     <string name="curtain_no_rows">There is nothing to show here yet. Add an add-on in Settings to fill this page.</string>
     <string name="curtain_startup_animation">Startup animation</string>
     <string name="curtain_startup_animation_subtitle">Spotlights find Curtain\'s name when the app opens. Any button skips them</string>
@@ -4431,6 +4434,8 @@
     <string name="sports_empty_body">Your links have no games and no channels at the moment.</string>
     <string name="sports_unreachable">Not reachable right now: %1$s</string>
     <string name="sports_link_nothing">No games and no channels at the moment: %1$s</string>
+    <string name="sports_link_waiting">Waiting for an answer: %1$s</string>
+    <string name="sports_link_not_now">Lists games, but none for now or the coming week: %1$s</string>
     <string name="sports_list_cut">%1$s is very long. Only its first %2$d channels are shown.</string>
     <string name="sports_game_title">%1$s at %2$s</string>
     <string name="sports_reminder">Starts at %1$s</string>

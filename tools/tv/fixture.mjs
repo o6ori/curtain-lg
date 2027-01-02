@@ -163,6 +163,11 @@ export function fixture(url, req, res) {
     const r = (req.headers.range || "").match(/bytes=(\d+)-(\d*)/);
     const a = r ? +r[1] : 0,
       b = r && r[2] ? +r[2] : size - 1;
+    if (a >= size) {
+      res.writeHead(416, { ...cors, "content-range": `bytes */${size}` });
+      res.end();
+      return true;
+    }
     res.writeHead(r ? 206 : 200, {
       ...cors,
       "content-type": "video/webm",

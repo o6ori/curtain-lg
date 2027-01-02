@@ -12,6 +12,7 @@ const APP_SHELL = `
     <div id="forYou" class="screen"></div>
     <div id="scout" class="screen"></div>
     <div id="service" class="screen"></div>
+    <div id="myList" class="screen"></div>
     <div id="sports" class="screen"></div>
     <div id="firstRun" class="screen"></div>
     <div id="phoneSetup" class="screen"></div>

@@ -10,6 +10,7 @@ export default async (tv) => {
   await tv.wait(2500);
   await tv.shot("1-home");
   console.log("home:", await text(tv));
+  await tv.rows();
   await tv.key("right", 2);
   await tv.key("down", 1);
   await tv.wait(700);

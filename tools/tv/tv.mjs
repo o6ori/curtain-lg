@@ -251,6 +251,12 @@ export async function openTv(engine, outDir, { dist = process.env.DIST || path.j
     /** What the TV's keyboard does: the text arrives in one piece. */
     type: (text) => tv.js(`document.execCommand("insertText", false, ${JSON.stringify(text)})`),
     /** Keeps [name] down for [ms]; the TV repeats a held key about 20 times a second. */
+    /** From the spotlight at the top of a page to its first row. */
+    async rows() {
+      if (!(await tv.js("[...document.querySelectorAll('.screen:not(.parked) .cp-page.in-rows .cp-stage.spot .cp-spot')].some((n)=>n.offsetWidth)"))) return;
+      await tv.key("down");
+      await tv.wait(400);
+    },
     async hold(name, ms) {
       const code = KEY[name];
       const send1 = (type, autoRepeat = false) =>

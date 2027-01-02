@@ -11,7 +11,7 @@ import { whenCalm } from "../../runtime/whenCalm.js";
 const FILM_AFTER_MS = 4000;
 const POINTED_AFTER_MS = 120;
 const ROW_PAGES = ["home", "movies", "shows"];
-const MENU_PAGES = [...ROW_PAGES, "search", "settings", "forYou", "sports"];
+const MENU_PAGES = [...ROW_PAGES, "search", "settings", "myList", "forYou", "sports"];
 let here = null;
 let cameFrom = null;
 let pointed = null;

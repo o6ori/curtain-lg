@@ -54,7 +54,7 @@ internal fun sportsOut(state: SportsUiState, filter: SportsFilter): dynamic = ma
     "teams" to state.choices.teams.entries.toList().outEach { made("key" to it.key, "name" to it.value) },
     "hideScores" to state.choices.hideScores, "hasKey" to state.hasGamesKey, "problem" to state.gamesProblem?.name,
     "links" to state.links.outEach { it.name }, "waiting" to state.waiting.toTypedArray(), "unreachable" to state.unreachable.toTypedArray(),
-    "nothing" to state.nothing.toTypedArray(), "cut" to state.cut.toTypedArray(), "opening" to state.opening, "notPlaying" to state.notPlaying,
+    "nothing" to state.nothing.toTypedArray(), "notNow" to state.notNow.toTypedArray(), "cut" to state.cut.toTypedArray(), "opening" to state.opening, "notPlaying" to state.notPlaying,
     "pairing" to state.pairing?.id
 )
 

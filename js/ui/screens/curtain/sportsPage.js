@@ -3,6 +3,7 @@
  * league and for each link. What it shows is worked out by the shared code; this file draws it and passes presses on.
  */
 import { SharedCore } from "../../../core/shared/sharedCore.js";
+import { titleCase } from "../../../core/text/titleCase.js";
 import { I18n } from "../../../i18n/index.js";
 import { Router } from "../../navigation/routerState.js";
 import { gameParams } from "../player/playerTwoGames.js";
@@ -91,6 +92,9 @@ export const SportsPage = {
       hint: t("sports_hint"),
       after: [
         told.unreachable.length && t("sports_unreachable", [names(told.unreachable)]),
+        // With an empty page the circle says it.
+        !waiting && told.waiting.length && t("sports_link_waiting", [names(told.waiting)]),
+        told.notNow.length && t("sports_link_not_now", [names(told.notNow)]),
         told.nothing.length && t("sports_link_nothing", [names(told.nothing)]),
         told.cut.length && t("sports_list_cut", [names(told.cut), LONGEST_LIST])
       ].filter(Boolean)
@@ -285,7 +289,7 @@ export const SportsPage = {
         make(
           `sp-dot ${row.title === "live" ? "live" : games || row.title === "soon" ? "soon" : ""}`
         ),
-        make("sp-row-name", name),
+        make("sp-row-name", titleCase(name, this.words.locale)),
         make("sp-row-note", note)
       );
       part.cards = make("sp-cards");

@@ -9,6 +9,7 @@ export default async (tv) => {
   await tv.open();
   await tv.until("document.querySelectorAll('.cp-card.drawn').length > 5", 20000);
   await tv.wait(1500);
+  await tv.rows();
   await tv.key("right");
   await tv.wait(500);
   await tv.key("ok");
@@ -33,6 +34,16 @@ export default async (tv) => {
   await tv.key("left", 1, 200);
   jumps = await tv.js("__jumps");
   check("what is loaded comes at once", jumps === 1, { jumps });
+  await loaded(false);
+  // The TV is still fetching the part of the last jump.
+  await tv.js(`Object.defineProperty(${v},'seeking',{configurable:true,get:()=>true})`);
+  from = await tv.js(`${v}.currentTime`);
+  await tv.key("right", 3, 650);
+  await tv.wait(1200);
+  at = await tv.js(`${v}.currentTime`);
+  jumps = await tv.js("__jumps");
+  check("slower taps during loading are one jump too", jumps === 1 && at - from > 20, { jumps, from, at });
+  await tv.js(`Object.defineProperty(${v},'seeking',{configurable:true,get:()=>false})`);
   await loaded(false);
   await tv.hold("right", 1200);
   await tv.wait(200);

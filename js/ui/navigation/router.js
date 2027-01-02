@@ -6,6 +6,7 @@ import { PhoneSetupScreen } from "../screens/setup/phoneSetupScreen.js";
 import { ForYouPage } from "../screens/curtain/forYouPage.js";
 import { ScoutPage } from "../screens/curtain/scoutPage.js";
 import { ServicePage } from "../screens/curtain/servicePage.js";
+import { MyListPage } from "../screens/curtain/myListPage.js";
 import { SportsPage } from "../screens/curtain/sportsPage.js";
 import { SignInScreen } from "../screens/account/signInScreen.js";
 import { ProfileSelectionScreen } from "../../core/profile/profileSelectionScreen.js";
@@ -164,6 +165,7 @@ Object.assign(Router, {
     home: createCurtainPage("home"),
     shows: createCurtainPage("shows"),
     movies: createCurtainPage("movies"),
+    myList: MyListPage,
     forYou: ForYouPage,
     sports: SportsPage,
     scout: ScoutPage,

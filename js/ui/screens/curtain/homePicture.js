@@ -6,13 +6,16 @@ import { ProfileGuard } from "../../../core/profile/profileGuard.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { LocalStore } from "../../../core/storage/localStore.js";
 import { I18n } from "../../../i18n/index.js";
-import { logoAddress, posterAddress, wideAddress } from "./pictures.js";
+import { logoAddress, spotAddress } from "./pictures.js";
 import { isServiceArt } from "./serviceArt.js";
-import { RowStage } from "./rowStage.js";
+import { PosterLook } from "./posterLook.js";
+import { RowStage, cardPicture } from "./rowStage.js";
+import { widePictureOf } from "./spotlightPick.js";
+import { Spotlights } from "./spotlights.js";
 
 /** Read by boot-guard.js, which knows its name and shape. */
 const KEY = "nuvio.homePicture";
-const FORMAT = 1;
+const FORMAT = 2;
 const LONGEST_WAIT_MS = 1500;
 const CARDS = 6;
 
@@ -28,32 +31,31 @@ const picture = (className, src) => {
 /** Without its pictures nothing is loaded while the page is only written down. */
 const bare = (item) => ({ ...item, poster: "", background: "", landscapePoster: "", logo: "" });
 
-function markup(rows, menu) {
+function markup(rows, item, menu) {
   const paper = document.implementation.createHTMLDocument("");
   const page = paper.importNode(menu.closest(".cp-page").cloneNode(false), false);
   page.classList.add("in-rows");
-  const stage = new RowStage({});
+  PosterLook.writeOn(page);
+  const stage = new RowStage({ spot: true });
   stage.rows = rows.map((row) => ({ ...row, items: row.items.map(bare) }));
+  stage.setSpot(bare(item));
   stage.draw(false);
   clearTimeout(stage.frame.timer);
-  const [item] = rows[0].items;
   const stageNodes = paper.importNode(stage.node, true);
   stage.destroy();
   stageNodes.querySelectorAll(".cp-row").forEach((node, at) => {
     const cards = [...node.querySelectorAll(".cp-card:not(.waiting)")];
     cards.forEach((card, index) => {
-      const poster = posterAddress(rows[at].items[index].poster);
+      const poster = cardPicture(rows[at].items[index]);
       if (index >= CARDS) return card.remove();
       if (!poster || isServiceArt(poster)) return;
       card.prepend(paper.importNode(picture("cp-poster", poster), false));
       card.classList.add("drawn");
     });
   });
-  const wide = wideAddress(item.background || item.landscapePoster);
-  if (wide && !isServiceArt(wide)) stageNodes.querySelector(".cp-picture").append(picture("cp-wide", wide));
-  const title = stageNodes.querySelector(".cp-title");
-  if (item.logo) title.append(picture("cp-logo", logoAddress(item.logo)));
-  else title.classList.add("letters");
+  stageNodes.querySelector(".cp-spot-picture").append(picture("cp-wide cp-spot-wide", spotAddress(widePictureOf(item))));
+  if (item.logo) stageNodes.querySelector(".cp-spot-head").append(picture("cp-spot-logo", logoAddress(item.logo)));
+  else stageNodes.querySelector(".cp-spot").classList.add("letters");
   const words = paper.importNode(menu, true);
   words.querySelectorAll(".focused").forEach((one) => one.classList.remove("focused"));
   words.querySelectorAll(".cp-private").forEach((one) => one.classList.add("absent"));
@@ -70,6 +72,9 @@ const opensAtHome = (id) =>
   !ProfileGuard.asksAtStart(id) &&
   ProfileManager.isRememberLastProfileEnabled() && ProfileManager.hasEverSelectedProfile();
 
+/** Whose start was written down since the app was opened. */
+let kept = null;
+
 const guard = () => globalThis.NuvioBootGuard;
 
 export const HomePicture = {
@@ -77,9 +82,16 @@ export const HomePicture = {
   keep(rows, menu, changed) {
     const id = activeId();
     if (!opensAtHome(id)) return HomePicture.forget();
-    if (!changed && LocalStore.get(KEY, null)) return;
-    LocalStore.set(KEY, { format: FORMAT, profile: id, width: innerWidth, locale: I18n.getLocale(), html: markup(rows.slice(0, 2), menu) });
+    if (!changed && kept === id && LocalStore.get(KEY, null)) return;
+    // The next start has another title in the spotlight than this one.
+    const spot = Spotlights.next("home", rows);
+    if (!spot) return HomePicture.forget();
+    kept = id;
+    LocalStore.set(KEY, { format: FORMAT, profile: id, width: innerWidth, locale: I18n.getLocale(), spot, html: markup(rows.slice(0, 2), spot, menu) });
   },
+
+  /** The title in its spotlight, while it stands there. */
+  spot: () => (HomePicture.standing() && LocalStore.get(KEY, null)?.spot) || null,
 
   forget: () => LocalStore.remove(KEY),
 
@@ -90,12 +102,10 @@ export const HomePicture = {
   handOver(stage, done) {
     const since = Date.now();
     const look = () => {
-      const { frame, row } = stage;
-      const sheet = frame.sheets.get(frame.shown);
+      const { spot, row } = stage;
       const cards = row ? [...(stage.built.get(row.key)?.cards.values() || [])].slice(0, 3) : [];
       const drawn = cards.length > 0 && cards.every(({ node }) => node.classList.contains("drawn"));
-      const complete = sheet && (sheet.pictureShown || !(sheet.item.background || sheet.item.landscapePoster)) && (sheet.logoShown || !sheet.item.logo);
-      if ((drawn && complete) || Date.now() - since > LONGEST_WAIT_MS) return done(guard().takeHomePicture());
+      if ((drawn && spot.complete) || Date.now() - since > LONGEST_WAIT_MS) return done(guard().takeHomePicture());
       setTimeout(look, 30);
     };
     look();

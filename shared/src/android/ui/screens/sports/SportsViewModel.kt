@@ -23,8 +23,8 @@ import com.nuvio.tv.core.sports.SportsRow
 import com.nuvio.tv.core.sports.SportsSchedule
 import com.nuvio.tv.core.sports.SportsTeam
 import com.nuvio.tv.core.sports.TableGroup
-import com.nuvio.tv.core.sports.matchGame
 import com.nuvio.tv.core.sports.sportsRows
+import com.nuvio.tv.core.sports.withRealStart
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +54,8 @@ data class SportsUiState(
     val waiting: List<String> = emptyList(),
     val unreachable: List<String> = emptyList(),
     val nothing: List<String> = emptyList(),
+    /** Names of links that list games, but none for now or the coming week. */
+    val notNow: List<String> = emptyList(),
     /** Names of lists of which only the first part is shown. */
     val cut: List<String> = emptyList(),
     val opening: String? = null,
@@ -68,8 +70,7 @@ data class GamesRow(val competition: Competition, val games: List<GameCard>)
 
 /** A league's games: followed teams first, then what is on, what is coming and what is over. */
 internal fun gamesRows(games: List<ScheduledGame>, events: List<SportsEvent>, choices: ScoreChoices, now: Long): List<GamesRow> {
-    val linked = HashMap<String, SportsEvent>()
-    events.forEach { event -> matchGame(event, games, now)?.let { linked.putIfAbsent(it.id, event) } }
+    val linked = com.nuvio.tv.core.sports.matchGames(events, games, now)
     return games.groupBy { it.competition }.entries.mapNotNull { (id, played) -> Competitions.of(id)?.let { it to played } }
         .sortedBy { (competition, _) -> choices.competitions.indexOf(competition.id) }
         .map { (competition, played) ->
@@ -98,6 +99,8 @@ class SportsViewModel @Inject constructor(
 
     private val answers = LinkedHashMap<SportsLink, SportsAnswer?>()
     private val reading = HashMap<SportsLink, Job>()
+    /** Links whose answer is still coming in, part by part. */
+    private val growing = HashSet<SportsLink>()
     private var readAt = 0L
     private var opening: Job? = null
     private var watching: Job? = null
@@ -169,7 +172,17 @@ class SportsViewModel @Inject constructor(
         if (readAt == 0L) readAt = SystemClock.elapsedRealtime()
         answers.putIfAbsent(link, null)
         reading[link] = viewModelScope.launch {
-            val answer = reader.read(link)
+            val answer = reader.read(link) { part ->
+                // What an earlier look found is more than the first part of a new one.
+                withContext(Dispatchers.Main.immediate) {
+                    if (answers[link] !is SportsAnswer.Found || link in growing) {
+                        growing += link
+                        answers[link] = part
+                        show()
+                    }
+                }
+            }
+            growing -= link
             val before = answers[link]
             answers[link] = if (answer == SportsAnswer.Unreachable && before is SportsAnswer.Found) before else answer
             reading.remove(link)
@@ -209,11 +222,14 @@ class SportsViewModel @Inject constructor(
     /** One at a time: an older look that takes longer must not put back what has changed since. */
     private suspend fun show() = showing.withLock {
         val now = answers.toMap()
-        val events = now.values.filterIsInstance<SportsAnswer.Found>().flatMap { it.events }
         val time = System.currentTimeMillis()
         val choices = scores.choices.value
         val games = schedule.state.value
-        val (rows, played) = withContext(Dispatchers.Default) { sportsRows(events, time) to gamesRows(games.games, events, choices, time) }
+        val (rows, played) = withContext(Dispatchers.Default) {
+            val events = now.values.filterIsInstance<SportsAnswer.Found>().flatMap { it.events }.map { it.withRealStart(time) }
+            sportsRows(events, time) to gamesRows(games.games, events, choices, time)
+        }
+        val seen = (rows.flatMap { it.events } + played.flatMap { row -> row.games.mapNotNull { it.event } }).mapTo(HashSet()) { it.source.url }
         fun named(which: (SportsAnswer?) -> Boolean) = now.filterValues(which).keys.map { it.name }
         _state.update {
             it.copy(
@@ -226,6 +242,7 @@ class SportsViewModel @Inject constructor(
                 waiting = named { answer -> answer == null },
                 unreachable = named { answer -> answer == SportsAnswer.Unreachable },
                 nothing = named { answer -> answer == SportsAnswer.Nothing },
+                notNow = now.filter { (link, answer) -> answer is SportsAnswer.Found && link.url !in seen }.keys.map { it.name },
                 cut = named { answer -> answer is SportsAnswer.Found && answer.more }
             )
         }

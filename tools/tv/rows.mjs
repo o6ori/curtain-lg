@@ -19,6 +19,7 @@ export default async (tv) => {
   await tv.wait(2000);
   const say = async (what) => console.log(what, "->", await tv.js(title), await tv.js("location.hash"));
 
+  await tv.rows();
   await tv.until("document.querySelector('.cp-frame.playing')", 25000).catch((e) => console.log(e.message));
   await tv.wait(700);
   await tv.shot("r1-trailer");

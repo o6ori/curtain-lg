@@ -13,6 +13,7 @@ export default async (tv) => {
     await tv.key(right > 0 ? "right" : "left", Math.abs(right));
     await tv.key("ok");
     await tv.wait(2500);
+    await tv.rows();
     await tv.key("ok");
     await tv.wait(3000);
     console.log(name, await say(tv));

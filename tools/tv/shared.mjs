@@ -11,6 +11,7 @@ export default async (tv) => {
   await tv.until("document.querySelectorAll('.cp-card.drawn').length > 5", 20000).catch(() => {});
   await tv.wait(2500);
   console.log("shared code:", await state(tv));
+  await tv.rows();
   await tv.key("down", 1);
   await tv.wait(700);
   await tv.key("ok");

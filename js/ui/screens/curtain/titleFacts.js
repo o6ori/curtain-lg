@@ -6,9 +6,9 @@ const asked = new BoundedCache(300);
 
 const missing = (item) => !item.entry && item.type !== "folder" && (!item.logo || !item.runtime || !item.description || !(item.background || item.landscapePoster));
 
-/** Writes what else is known onto the title itself, so every page has it. Resolves with whether there was any. */
-export async function learnFacts(item) {
-  if (!missing(item)) return false;
+/** Writes what else is known onto the title itself, so every page has it. Resolves with whether there was any. [all] asks for its age rating too. */
+export async function learnFacts(item, { all = false } = {}) {
+  if (!missing(item) && !(all && !item.ageRating && !item.entry && item.type !== "folder")) return false;
   const key = `${item.type}:${item.id}`;
   let answer = asked.get(key);
   if (!answer) {

@@ -15,6 +15,8 @@ const UI_TICK_MIN_INTERVAL_MS = 250;
 // repeat events are firing, releasing commits much faster.
 const SEEK_PREVIEW_COMMIT_DELAY_MS = 650;
 const SEEK_AFTER_TAP_MS = 450;
+/** While the film is still loading after a jump, the next one waits longer: it would throw away what was loaded. */
+const SEEK_AFTER_TAP_LOADING_MS = 900;
 const SEEK_PREVIEW_REPEAT_COMMIT_DELAY_MS = 250;
 // Safety bound for commit-on-release seek previews (Left/Right): if a TV
 // remote drops keyup or focus leaves the progress zone without a release
@@ -366,7 +368,7 @@ export function createPlayerScreenMethods32() {
       const target = Number(this.seekPreviewSeconds);
       const isThere = Array.from({ length: loaded?.length || 0 }).some((_, at) => target >= loaded.start(at) && target < loaded.end(at) - 1);
       if (isThere || Number(this.seekRepeatCount) > 1) this.commitSeekPreview();
-      else this.scheduleSeekPreviewCommit(SEEK_AFTER_TAP_MS);
+      else this.scheduleSeekPreviewCommit(PlayerController.video?.seeking || PlayerController.video?.readyState < 3 ? SEEK_AFTER_TAP_LOADING_MS : SEEK_AFTER_TAP_MS);
     },
     commitSeekPreview() {
       if (this.expireStaleSeekPreviewIfNeeded()) {

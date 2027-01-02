@@ -915,7 +915,7 @@ function setupPluginServiceLifecycle() {
 }
 
 let firstPageStands = false;
-const FROM_THE_MENU = ["home", "movies", "shows", "search", "settings", "forYou"];
+const FROM_THE_MENU = ["home", "movies", "shows", "search", "settings", "myList", "forYou"];
 
 /** What the menu opens stands beside the screen already, also again after a visit. */
 function havePagesReady() {

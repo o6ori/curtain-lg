@@ -1,4 +1,6 @@
 /** The rows of a page next to For you (SheetRow in shared/src/lg/ScoutSheet.kt), and where the remote goes in them. */
+import { titleCase } from "../../../core/text/titleCase.js";
+import { I18n } from "../../../i18n/index.js";
 import { loadPicture, posterAddress } from "./pictures.js";
 
 const TILE = /^(https?:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)/i;
@@ -41,7 +43,7 @@ export class ScoutRow {
     const sameItems = this.row && this.row.items.length === row.items.length && this.row.items.every((item, i) => nameOf(item) === nameOf(row.items[i]));
     this.row = row;
     this.node.className = `sc-row sc-${row.look}`;
-    this.label.textContent = row.label;
+    this.label.textContent = titleCase(row.label || "", I18n.getLocale());
     this.label.style.display = row.label ? "" : "none";
     if (sameItems && ADDRESS[row.look]) this.words();
     else this.draw();

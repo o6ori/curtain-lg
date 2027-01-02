@@ -24,7 +24,8 @@ const ITEMS = [
   { route: "home", side: "middle", label: ["nav_home", "Home"] },
   { route: "shows", side: "middle", label: ["nav_shows", "Shows"] },
   { route: "movies", side: "middle", label: ["nav_movies", "Movies"] },
-  { route: "forYou", side: "middle", label: ["nav_for_you", "For you"], shown: ForYouMenu.shown },
+  { route: "myList", side: "middle", label: ["nav_my_list", "My List"] },
+  { route: "forYou", side: "middle", label: ["nav_for_you", "For You"], shown: ForYouMenu.shown },
   { route: "sports", side: "middle", label: ["nav_sports", "Sports"], shown: SportsMenu.shown },
   { route: "settings", side: "right", icon: "settings", label: ["nav_settings", "Settings"] }
 ];

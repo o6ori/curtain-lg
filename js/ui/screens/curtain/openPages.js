@@ -8,7 +8,7 @@ import { loadContinueWatching } from "../../navigation/lateParts.js";
 const SERVICES = "streaming_services";
 /** The one of ScoutMixCatalogProvider: each tile is a mix of the viewer's own. */
 const MIXES = "scout_mixes";
-const PAGES = new Set(["home", "shows", "movies", "forYou", "sports"]);
+const PAGES = new Set(["home", "shows", "movies", "myList", "forYou", "sports"]);
 
 const titleParams = (item) => ({
   itemId: item.id,
@@ -52,6 +52,9 @@ export function openTitle(item) {
   if (item.entry) return loadContinueWatching().then((part) => part.open(item.entry));
   return Router.navigate("detail", titleParams(item));
 }
+
+/** Starts the film, or the episode that comes next, by way of the title's page: Back from the film leads there. */
+export const playTitle = (item) => (item.entry || item.type === "folder" ? openTitle(item) : Router.navigate("detail", { ...titleParams(item), playOnLoad: true }));
 
 /** From one page of the menu to another nothing is left behind; the other pages come back to where they were opened. */
 export function openMenuPage(route, here) {

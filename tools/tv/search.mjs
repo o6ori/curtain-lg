@@ -53,7 +53,7 @@ export default async (tv) => {
   const chosen = await on(tv);
   await tv.key("ok");
   await tv.wait(2500);
-  check("OK opens the title", await tv.js("!!document.querySelector('#detail').offsetParent"));
+  check("OK opens the title", await tv.js("!!document.querySelector('#detail:not(.parked)')&&document.querySelector('#detail').offsetWidth>0"));
   await tv.key("back");
   await tv.wait(1500);
   check("Back returns to the same poster and words", (await on(tv)) === chosen && (await tv.js(words)) === "north", await on(tv));

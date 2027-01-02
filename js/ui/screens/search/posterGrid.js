@@ -1,7 +1,6 @@
-/** Posters four across that move up and down under a title. Only the rows near the chosen one exist. */
+/** Posters side by side that move up and down under a title. Only the rows near the chosen one exist. */
 import { loadPicture, posterAddress } from "../curtain/pictures.js";
 
-const ACROSS = 4;
 const STEP_X = 413.33;
 const STEP_Y = 604;
 const ROWS_BEFORE = 1;
@@ -20,8 +19,9 @@ const make = (className, text) => {
 };
 
 export class PosterGrid {
-  /** [score] gives the text of a title's mark, [watched] whether it was seen. */
-  constructor({ score, watched }) {
+  /** [across] is how many stand side by side, [score] gives the text of a title's mark, [watched] whether it was seen. */
+  constructor({ across = 4, score, watched }) {
+    this.across = across;
     this.score = score;
     this.watched = watched;
     this.node = make("sr-wall");
@@ -48,14 +48,14 @@ export class PosterGrid {
 
   /** "left" or "up" when the press leaves the posters, otherwise nothing. */
   press(direction) {
-    const column = this.at % ACROSS;
+    const column = this.at % this.across;
     if (direction === "left" && !column) return "left";
-    if (direction === "up" && this.at < ACROSS) return "up";
+    if (direction === "up" && this.at < this.across) return "up";
     const last = this.items.length - 1;
     if (direction === "left") this.at -= 1;
-    else if (direction === "right" && column < ACROSS - 1) this.at = Math.min(last, this.at + 1);
-    else if (direction === "up") this.at -= ACROSS;
-    else if (direction === "down" && Math.floor(this.at / ACROSS) < Math.floor(last / ACROSS)) this.at = Math.min(last, this.at + ACROSS);
+    else if (direction === "right" && column < this.across - 1) this.at = Math.min(last, this.at + 1);
+    else if (direction === "up") this.at -= this.across;
+    else if (direction === "down" && Math.floor(this.at / this.across) < Math.floor(last / this.across)) this.at = Math.min(last, this.at + this.across);
     this.draw();
     return null;
   }
@@ -71,9 +71,9 @@ export class PosterGrid {
   }
 
   draw() {
-    const row = Math.floor(this.at / ACROSS);
-    const first = Math.max(0, (row - ROWS_BEFORE) * ACROSS);
-    const last = Math.min(this.items.length, (row + ROWS_AFTER) * ACROSS);
+    const row = Math.floor(this.at / this.across);
+    const first = Math.max(0, (row - ROWS_BEFORE) * this.across);
+    const last = Math.min(this.items.length, (row + ROWS_AFTER) * this.across);
     for (const [at, card] of this.cards) {
       if (at >= first && at < last && this.items[at] && this.look(card.item) === this.look(this.items[at])) {
         card.item = this.items[at];
@@ -82,7 +82,7 @@ export class PosterGrid {
       card.node.remove();
       this.cards.delete(at);
     }
-    const seen = Math.min(last, (row + ROWS_SEEN) * ACROSS);
+    const seen = Math.min(last, (row + ROWS_SEEN) * this.across);
     for (let at = first; at < seen; at += 1) if (!this.cards.has(at)) this.build(at);
     clearTimeout(this.making);
     if (seen < last) this.making = setTimeout(() => this.makeUnseen(seen, last), REST_MS);
@@ -102,7 +102,7 @@ export class PosterGrid {
   build(at) {
     const item = this.items[at];
     const node = make("sr-card");
-    node.style.transform = `translate3d(calc(${(at % ACROSS) * STEP_X} * var(--cp)),calc(${Math.floor(at / ACROSS) * STEP_Y} * var(--cp)),0)`;
+    node.style.transform = `translate3d(calc(${(at % this.across) * STEP_X} * var(--cp)),calc(${Math.floor(at / this.across) * STEP_Y} * var(--cp)),0)`;
     node.append(make("cp-card-name", item.title));
     const score = this.score(item);
     if (score) {

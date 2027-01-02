@@ -2,6 +2,7 @@ export const SIDEBAR_ROOT_ROUTES = new Set([
   "home",
   "shows",
   "movies",
+  "myList",
   "forYou",
   "sports",
   "search",

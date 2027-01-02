@@ -12,7 +12,7 @@ export default async (tv) => {
   };
   const standing = "Boolean(window.NuvioBootGuard&&NuvioBootGuard.isHomePicture())";
   const live = `!(${standing})&&document.querySelectorAll('#home .cp-card.drawn').length>2`;
-  const title = "(document.querySelector('#home .cp-title.on .cp-name')||{}).textContent";
+  const title = "[...document.querySelectorAll('#home .cp-spot-name, #home .cp-spot-pill.on')].map(n=>n.textContent).join(' ')";
   const again = async () => {
     await tv.open();
     await tv.until("window.NuvioBootGuard&&document.body", 20000);
@@ -26,6 +26,7 @@ export default async (tv) => {
   const first = await tv.js(title);
 
   await tv.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  const kept = await tv.js("JSON.parse(localStorage.getItem('nuvio.homePicture')).spot.title");
   say(await again(), "the picture stands at the second start");
   await tv.shot("picture");
   say(await tv.js("getComputedStyle(document.querySelector('#nuvio-startup-splash .cp-frame')).visibility==='visible'"), "it shows Home");
@@ -35,7 +36,7 @@ export default async (tv) => {
   await tv.wait(1500);
   await tv.shot("live");
   const second = await tv.js(title);
-  say(Boolean(second) && second !== first, "moved Home once it was there", `${first} > ${second}`);
+  say(second === `${kept} More Info` && !first.startsWith(kept), "moved the spotlight once it was there, which is another one than last time", `${first} > ${second}`);
   say(await tv.js("!document.getElementById('nuvio-startup-splash')"), "the picture is gone");
   await tv.send("Emulation.setCPUThrottlingRate", { rate: 1 });
 

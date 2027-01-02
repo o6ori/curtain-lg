@@ -8,7 +8,7 @@ export default async (tv) => {
   await tv.until("document.querySelectorAll('.cp-card.drawn').length > 5", 20000);
   await tv.wait(500);
   await tv.key("back");
-  await tv.key("right", 3);
+  await tv.key("right", 4);
   await tv.key("ok");
   await tv.until("document.querySelectorAll('.fy-tile').length > 3", 20000).catch((e) => console.log(e.message));
   await tv.wait(1500);

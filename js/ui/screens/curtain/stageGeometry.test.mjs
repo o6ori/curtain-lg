@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CARD_STEP, FRAME_EXTRA, STAGE, cardAfter, cardAt, cardsNear, rowAt, rowsAt, trackAt } from "./stageGeometry.js";
+import { CARD_STEP, FRAME_EXTRA, SPOT, STAGE, setPosters, cardAfter, cardAt, cardsNear, rowAt, rowsAt, trackAt } from "./stageGeometry.js";
 
 // The sizes are thirds of a poster, so the last digits may differ.
 const same = (one, other) => assert.ok(Math.abs(one - other) < 0.001, `${one} is not ${other}`);
@@ -32,4 +32,20 @@ test("the end of a row loops back, but not under a held key or while more is com
   assert.equal(cardAfter(0, 10, -1), 0);
   assert.equal(cardAfter(0, 1, 1), 0);
   assert.deepEqual(cardsNear(1, 5, 3, 9), [0, 4]);
+});
+
+test("on the spotlight the first row begins right below the box", () => {
+  same(rowsAt(0, true) + STAGE.top, SPOT.top + SPOT.height + SPOT.below);
+  same(rowsAt(3, false), -rowAt(3, 3));
+});
+
+test("the poster settings change every size along, and the usual width is the size it always was", () => {
+  const before = { ...STAGE };
+  setPosters({ width: 104 });
+  same(STAGE.posterWidth / before.posterWidth, 104 / 126);
+  same(CARD_STEP, STAGE.posterWidth + STAGE.gap);
+  setPosters({ wide: true });
+  same(FRAME_EXTRA, 0);
+  setPosters();
+  assert.deepEqual(STAGE, before);
 });

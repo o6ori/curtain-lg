@@ -22,7 +22,7 @@ export default async (tv) => {
   await tv.wait(2500);
   await tv.shot("v1-service");
   check("the service's name is at the top", (await tv.js("document.querySelector('.cp-service-name').textContent")) === card, card);
-  check("it starts in its first row", (await tv.js(top)) === "Popular shows", await tv.js(top));
+  check("it starts in its first row", (await tv.js(top)) === "Popular Shows", await tv.js(top));
   check("there is no grid and no tab", !(await tv.js("!!document.querySelector('.folder-detail-tab, .seeall-card')")));
   const seen = [await tv.js(top)];
   for (let i = 0; i < 6; i += 1) {
@@ -30,7 +30,7 @@ export default async (tv) => {
     const now = await tv.js(top);
     if (now !== seen[seen.length - 1]) seen.push(now);
   }
-  check("six rows", seen.join() === "Popular shows,Popular movies,New shows,New movies,Top rated shows,Top rated movies", seen);
+  check("six rows", seen.join() === "Popular Shows,Popular Movies,New Shows,New Movies,Top Rated Shows,Top Rated Movies", seen);
   await tv.key("up", 4, 500);
   await tv.key("right", 26, 330);
   await tv.wait(900);
@@ -39,7 +39,7 @@ export default async (tv) => {
   check("further titles load on the way", /\d/.test(further), further);
   await tv.key("ok");
   await tv.wait(2500);
-  check("OK opens the title", await tv.js("!!document.querySelector('#detail').offsetParent"));
+  check("OK opens the title", await tv.js("!!document.querySelector('#detail:not(.parked)')&&document.querySelector('#detail').offsetWidth>0"));
   await tv.key("back");
   await tv.wait(1500);
   check("Back returns to it", (await tv.js(title)) === further, await tv.js(title));

@@ -32,6 +32,12 @@ class SportsRowsTest {
     }
 
     @Test
+    fun `an entry with the date it was made on is shown as something that is on`() {
+        val rows = sportsRows(listOf(event("Hawks vs Nets", now - 400 * hour, "NBA"), event("Made in 1970", 0L, "NBA")), now)
+        assertEquals(listOf("Hawks vs Nets", "Made in 1970"), rows.single().events.map { it.title })
+    }
+
+    @Test
     fun `a channel that says when it was added is still a channel`() {
         val channel = event("Ch", now - 5000 * hour, "News").copy(type = "tv")
         assertEquals(listOf("Ch"), sportsRows(listOf(channel), now).single().events.map { it.title })

@@ -21,7 +21,7 @@ const invented = (day) => {
 export const options = {
   init: `${walk.init};(${invented})(${day});`,
   outside(url) {
-    const picture = url.match(/image\.tmdb\.org\/t\/p\/w(\d+)\/([pb])(\d+)/);
+    const picture = url.match(/image\.tmdb\.org\/t\/p\/w(\d+)[^/]*\/([pb])(\d+)/);
     if (picture) return { type: "image/svg+xml", body: picture[2] === "p" ? svg(342, 513, Number(picture[3]), names[picture[3] % 20]) : svg(1280, 720, Number(picture[3]), "") };
     const answer = url.includes("api.themoviedb.org") && tmdb(url);
     return answer ? { type: "application/json", body: JSON.stringify(answer) } : null;
